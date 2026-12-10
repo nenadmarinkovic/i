@@ -409,6 +409,15 @@
   }
 }
 
+@keyframes clock-hand {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .task-strike {
     transition: none;
