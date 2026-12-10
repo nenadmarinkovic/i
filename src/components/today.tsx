@@ -40,7 +40,7 @@ export async function Today() {
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <p className="eyebrow">{greeting(now)}</p>
-      <h1 className="font-display text-[2rem] leading-tight font-normal tracking-[-0.025em] sm:text-[2.75rem] sm:leading-[1.1]">
+      <h1 className="font-display text-[2rem] leading-tight font-normal tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">
         <span className="block">
           {weekday} {date}.
         </span>

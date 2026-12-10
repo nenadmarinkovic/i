@@ -141,11 +141,15 @@ function Next({
   running,
   next,
   overdue,
+  anytime,
+  openTodos,
   today,
 }: {
   running?: { end: string };
   next?: Reminder;
   overdue: Reminder[];
+  anytime: Reminder[];
+  openTodos: number;
   today: string;
 }) {
   const label = running ? "Now" : "Next";
@@ -186,6 +190,32 @@ function Next({
         <p className="text-[0.9375rem] text-pretty">{next.text}</p>
       </>
     );
+  } else if (anytime.length > 0) {
+    body = (
+      <>
+        <p className="figure text-[2.75rem]">Today</p>
+        <p className="text-[0.9375rem] text-pretty">
+          {anytime[0].text}
+          {anytime.length > 1 && (
+            <span className="text-muted-foreground">
+              {" "}
+              and {anytime.length - 1} more
+            </span>
+          )}
+        </p>
+      </>
+    );
+  } else if (openTodos > 0) {
+    body = (
+      <>
+        <p className="figure text-[2.75rem]">
+          {openTodos} {openTodos === 1 ? "todo" : "todos"}
+        </p>
+        <p className="text-[0.9375rem] text-muted-foreground">
+          No reminders left today, just the list
+        </p>
+      </>
+    );
   } else {
     body = (
       <>
@@ -199,7 +229,13 @@ function Next({
 
   return (
     <Link
-      href={running ? "/focus" : "/reminders"}
+      href={
+        running
+          ? "/focus"
+          : !next && overdue.length === 0 && anytime.length === 0 && openTodos > 0
+            ? "/todo"
+            : "/reminders"
+      }
       className="group/next flex flex-col gap-5 outline-none"
     >
       <span className="eyebrow transition-colors group-hover/next:text-foreground">
@@ -271,6 +307,10 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
           running={running}
           next={next}
           overdue={overdue}
+          anytime={openReminders.filter(
+            (r) => r.day === today && r.time === null,
+          )}
+          openTodos={openTodos.length}
           today={today}
         />
       </div>

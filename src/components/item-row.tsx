@@ -25,7 +25,7 @@ export function ListPage({
     <div className="flex flex-col gap-10 sm:gap-12">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="flex flex-col gap-3">
-          <h1 className="font-display text-[2.25rem] leading-none tracking-[-0.025em] sm:text-[2.75rem]">
+          <h1 className="font-display text-[2.25rem] leading-none tracking-tight sm:text-[2.75rem]">
             {title}
           </h1>
           <p className="text-[0.9375rem] text-muted-foreground">{summary}</p>

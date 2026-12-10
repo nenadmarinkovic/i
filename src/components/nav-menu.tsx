@@ -14,7 +14,10 @@ export function NavMenu({
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Sections" className="-mx-2 overflow-x-auto [scrollbar-width:none] sm:mx-0">
+    <nav
+      aria-label="Sections"
+      className="-mx-2 overflow-x-auto scrollbar-none sm:mx-0"
+    >
       <ul className="flex items-center gap-0.5">
         {NAV.map((item) => {
           const badge = badges[item.href];
