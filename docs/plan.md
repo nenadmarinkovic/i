@@ -51,7 +51,7 @@ Blocking stays local, so it keeps working when the server or the internet is dow
 
 ### Scroll
 
-Focus also tracks mindless time on X and Reddit, shown on the start page as **Scroll** next to Focus. It checks the front browser window every 5 seconds through the Accessibility API (works in Chrome, Safari and Firefox), counts only while I am active, and sends stretches to `POST /api/scroll/sessions`. Considered: Apple Events (no Firefox), a manual toggle (mindless time is exactly what I would forget to log), a browser extension (three browsers). Not covered: the phone.
+Focus also tracks mindless time on X, Reddit and N1, shown on the start page as **Scroll** next to Focus. It checks the front browser window every 5 seconds through the Accessibility API (works in Chrome, Safari and Firefox), counts only while I am active, and sends stretches to `POST /api/scroll/sessions`. Considered: Apple Events (no Firefox), a manual toggle (mindless time is exactly what I would forget to log), a browser extension (three browsers). Not covered: the phone.
 
 ## Architecture
 

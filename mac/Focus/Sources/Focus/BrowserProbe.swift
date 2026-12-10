@@ -6,6 +6,7 @@ enum SocialSite {
         ("x.com", "x.com"),
         ("twitter.com", "x.com"),
         ("reddit.com", "reddit.com"),
+        ("n1info.com", "n1info.com"),
     ]
 
     static func site(forHost host: String) -> String? {

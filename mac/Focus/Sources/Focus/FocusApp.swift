@@ -31,7 +31,7 @@ struct FocusMenu: View {
             ForEach(FocusModel.durations, id: \.self) { minutes in
                 Button("Focus \(Format.duration(minutes: minutes))") { model.start(minutes: minutes) }
             }
-            Text("Close open x.com and Reddit tabs first")
+            Text("Close open X, Reddit and N1 tabs first")
         }
 
         Divider()

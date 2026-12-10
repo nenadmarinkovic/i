@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 export const SITES = {
   "x.com": "X",
   "reddit.com": "Reddit",
+  "n1info.com": "N1",
 } as const;
 
 export type Site = keyof typeof SITES;
