@@ -293,6 +293,19 @@ export async function FocusBoard() {
           </Panel>
         </div>
 
+        <Panel
+          label="Goals"
+          status={
+            streak > 0 && (
+              <Badge className="bg-signal/10 text-signal">
+                {streak} {streak === 1 ? "day" : "days"} in a row
+              </Badge>
+            )
+          }
+        >
+          <GoalsForm goals={target} />
+        </Panel>
+
         <section className="flex flex-col gap-6">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-[0.9375rem] font-medium">This week</h2>
@@ -332,19 +345,6 @@ export async function FocusBoard() {
           </Panel>
           <Panel label="Scroll by site, this week">
             <Sites items={sitesWeek.filter((s) => s.minutes > 0)} />
-          </Panel>
-          <Panel
-            label="Goals"
-            status={
-              streak > 0 && (
-                <Badge className="bg-signal/10 text-signal">
-                  {streak} {streak === 1 ? "day" : "days"} in a row
-                </Badge>
-              )
-            }
-            className="md:col-span-2"
-          >
-            <GoalsForm goals={target} />
           </Panel>
         </div>
       </div>

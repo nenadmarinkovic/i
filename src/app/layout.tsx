@@ -10,7 +10,6 @@ import { Colophon } from "@/components/colophon";
 import { Logo } from "@/components/logo";
 import { NavMenu } from "@/components/nav-menu";
 import { Overview } from "@/components/overview";
-import { NotificationBell } from "@/components/notification-bell";
 import { PageTransition } from "@/components/page-transition";
 import { PaletteButton } from "@/components/palette-button";
 import { SignOutMenuButton } from "@/components/sign-out-menu-button";
@@ -101,7 +100,6 @@ async function Shell({ children }: { children: ReactNode }) {
         </div>
         <div className="ml-auto flex items-center gap-1">
           <PaletteButton />
-          <NotificationBell />
           <ThemeToggle />
           <SignOutMenuButton />
         </div>

@@ -92,6 +92,18 @@ export function deleteTask(id: string) {
   db.prepare("DELETE FROM tasks WHERE id = ?").run(id);
 }
 
+export function deleteTasks(ids: string[]) {
+  const remove = db.prepare("DELETE FROM tasks WHERE id = ?");
+  db.exec("BEGIN");
+  try {
+    for (const id of ids) remove.run(id);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 export function renameTask(id: string, text: string) {
   db.prepare("UPDATE tasks SET text = ? WHERE id = ?").run(text, id);
 }

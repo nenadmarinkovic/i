@@ -4,7 +4,7 @@ import { TaskList } from "@/components/task-list";
 import { macSeen } from "@/lib/commands";
 import { addDays, localDay, startOfDay } from "@/lib/dates";
 import type { View } from "@/components/task-list";
-import { MORNING, projects, tasks } from "@/lib/tasks";
+import { projects, tasks } from "@/lib/tasks";
 import { clockNow } from "@/lib/when";
 
 function macInfo(now: Date) {
@@ -22,7 +22,6 @@ export async function Tasks({ by }: { by: Promise<View> }) {
       tomorrow={localDay(addDays(now, 1))}
       now={clockNow(now)}
       mac={macInfo(now)}
-      morning={MORNING}
       projects={projects()}
       by={await by}
     />

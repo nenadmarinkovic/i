@@ -117,21 +117,15 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
         >
           <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4" />
           Add
-          <Kbd className="h-5 min-w-5 rounded-full max-sm:hidden">{SHORTCUT.toUpperCase()}</Kbd>
         </Button>
       ) : (
       <Button
         size="lg"
         onClick={() => show(true)}
-        className="h-11 gap-2.5 rounded-full pr-2 pl-2 max-sm:pr-4 text-[0.9375rem] transition-colors duration-200 hover:bg-primary/85"
+        className="h-11 gap-2 rounded-full pr-5 pl-4 text-[0.9375rem] transition-[background-color,scale] duration-200 hover:bg-primary/85 active:scale-[0.97]"
       >
-        <span className="flex size-7 items-center justify-center rounded-full bg-primary-foreground/15">
-          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.25} className="size-4" />
-        </span>
+        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-[18px]" />
         New task
-        <Kbd className="ml-0.5 h-6 min-w-6 rounded-full bg-primary-foreground/12 text-primary-foreground/70 max-sm:hidden">
-          {SHORTCUT.toUpperCase()}
-        </Kbd>
       </Button>
       )}
       <DialogContent

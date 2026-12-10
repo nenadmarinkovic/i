@@ -7,20 +7,27 @@ import {
   CheckListIcon,
   CheckmarkCircle02Icon,
   Clock01Icon,
+  Delete02Icon,
   Folder01Icon,
   FolderLibraryIcon,
   Idea01Icon,
   InfinityIcon,
-  Notification03Icon,
   RepeatIcon,
   Search01Icon,
   Sun03Icon,
   SunriseIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { startTransition, useOptimistic, useState } from "react";
+import { startTransition, useEffect, useOptimistic, useState } from "react";
 
-import { deleteTask, renameTask, setTaskDone, updateTask } from "@/app/actions";
+import {
+  deleteTask,
+  deleteTasks,
+  renameTask,
+  setTaskDone,
+  updateTask,
+} from "@/app/actions";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import {
   DateField,
   EditorRow,
@@ -54,6 +61,7 @@ import {
   useSettledOrder,
 } from "@/components/task-filters";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Priority } from "@/lib/priority";
@@ -122,7 +130,8 @@ type Change =
   | { type: "toggle"; id: string; done: boolean }
   | { type: "rename"; id: string; text: string }
   | ({ type: "update"; id: string } & Fields)
-  | { type: "delete"; id: string };
+  | { type: "delete"; id: string }
+  | { type: "delete-many"; ids: string[] };
 
 function apply(items: Task[], change: Change): Task[] {
   switch (change.type) {
@@ -149,6 +158,10 @@ function apply(items: Task[], change: Change): Task[] {
       );
     case "delete":
       return items.filter((t) => t.id !== change.id);
+    case "delete-many": {
+      const gone = new Set(change.ids);
+      return items.filter((t) => !gone.has(t.id));
+    }
   }
 }
 
@@ -191,6 +204,15 @@ export function useTaskRows(
   projects: string[] = [],
 ) {
   const [tasks, change] = useOptimistic(items, apply);
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+
+  const toggleSelected = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   function run(next: Change, action: () => Promise<void>) {
     startTransition(async () => {
@@ -318,11 +340,26 @@ export function useTaskRows(
             renameTask(task.id, value),
           )
         }
+        selected={selected?.has(task.id)}
+        onSelect={selected ? () => toggleSelected(task.id) : undefined}
       />
     );
   };
 
-  return { tasks, row };
+  const selection = {
+    active: selected !== null,
+    ids: selected ?? new Set<string>(),
+    start: () => setSelected(new Set()),
+    stop: () => setSelected(null),
+    set: (ids: string[]) => setSelected(new Set(ids)),
+    remove: (ids: string[]) => {
+      setSelected(null);
+      if (ids.length === 0) return;
+      run({ type: "delete-many", ids }, () => deleteTasks(ids));
+    },
+  };
+
+  return { tasks, row, selection };
 }
 
 export function TaskList({
@@ -331,7 +368,6 @@ export function TaskList({
   tomorrow,
   now,
   mac,
-  morning,
   projects,
   by: initialBy,
 }: {
@@ -340,11 +376,16 @@ export function TaskList({
   tomorrow: string;
   now: string;
   mac: { seen: string; age: number } | null;
-  morning: string;
   projects: string[];
   by: View;
 }) {
-  const { tasks, row } = useTaskRows(items, today, tomorrow, now, projects);
+  const { tasks, row, selection } = useTaskRows(
+    items,
+    today,
+    tomorrow,
+    now,
+    projects,
+  );
   const [by, setBy] = useState<View>(initialBy);
   const show = (view: View, anchor?: string) => {
     setBy(view);
@@ -443,6 +484,21 @@ export function TaskList({
     },
   ].filter((group) => group.count > 0);
 
+  const picked = visible.filter((t) => selection.ids.has(t.id));
+  const allPicked = visible.length > 0 && picked.length === visible.length;
+  const { active: selecting, stop: stopSelecting } = selection;
+
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (document.querySelector("[role=dialog], [role=alertdialog]")) return;
+      stopSelecting();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selecting, stopSelecting]);
+
   const overdue = open.filter(late).length;
   const dueToday = open.filter((t) => t.day === today && !late(t)).length;
   const clear = () => {
@@ -517,13 +573,7 @@ export function TaskList({
               </ul>
             </Panel>
           )}
-          <Panel title="Notifications" icon={Notification03Icon}>
-            <MacStatus mac={mac} />
-            <p className="text-sm text-muted-foreground">
-              Tasks with a date remind you at their time, or {morning} when they
-              have none. Also in the bell at the top.
-            </p>
-          </Panel>
+          <MacStatus mac={mac} />
           <Panel title="Tips" icon={Idea01Icon}>
             <Keys
               items={[
@@ -546,34 +596,105 @@ export function TaskList({
       {sorted.length > 0 && (
         <div className="flex flex-col gap-3 px-4 pb-2">
           <SearchField value={query} onChange={setQuery} shortcut="/" />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Views value={by} onChange={(view) => show(view)} />
-            <div className="flex flex-wrap items-center gap-2">
-              <ProjectFilter
-                value={project}
-                onChange={setProject}
-                projects={names}
-                none
-              />
-              <PriorityFilter value={priority} onChange={setPriority} />
-              <Toggle
-                pressed={showDone}
-                onPressedChange={setShowDone}
-                size="sm"
-                aria-label="Show done tasks"
-                className="h-8 gap-1.5 rounded-full bg-transparent px-3 text-[0.8125rem] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
-              >
-                <HugeiconsIcon
-                  icon={CheckmarkCircle02Icon}
-                  size={14}
-                  strokeWidth={1.75}
-                  className={showDone ? "text-foreground" : "text-faint"}
+          {selecting ? (
+            <div className="flex h-8 items-center justify-between gap-3.5 animate-in fade-in duration-200 motion-reduce:animate-none">
+              <label className="flex min-w-0 cursor-pointer items-center gap-3.5 select-none">
+                <Checkbox
+                  checked={allPicked}
+                  indeterminate={picked.length > 0 && !allPicked}
+                  onCheckedChange={() =>
+                    selection.set(allPicked ? [] : visible.map((t) => t.id))
+                  }
+                  aria-label={allPicked ? "Select none" : "Select all"}
+                  className="size-5 rounded-md border-[1.5px] border-foreground/25 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
                 />
-                Done
-                <span className="text-faint tabular-nums">{done.length}</span>
-              </Toggle>
+                <span className="truncate text-[0.9375rem] tabular-nums">
+                  {picked.length > 0 ? (
+                    <>
+                      {picked.length}{" "}
+                      <span className="text-muted-foreground">
+                        of {visible.length} selected
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      Select all {visible.length}
+                    </span>
+                  )}
+                </span>
+              </label>
+              <div className="-mr-3 flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={selection.stop}
+                  className="h-8 rounded-full px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+                >
+                  Cancel
+                </button>
+                <ConfirmDelete
+                  title={`Delete ${picked.length} ${picked.length === 1 ? "task" : "tasks"}?`}
+                  description="They will be gone for good."
+                  onConfirm={() => selection.remove(picked.map((t) => t.id))}
+                  trigger={
+                    <button
+                      type="button"
+                      disabled={picked.length === 0}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] text-destructive outline-none transition-colors hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-destructive/35 disabled:pointer-events-none disabled:opacity-40"
+                    >
+                      <HugeiconsIcon
+                        icon={Delete02Icon}
+                        size={14}
+                        strokeWidth={1.75}
+                      />
+                      Delete
+                    </button>
+                  }
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Views value={by} onChange={(view) => show(view)} />
+              <div className="flex flex-wrap items-center gap-2">
+                <ProjectFilter
+                  value={project}
+                  onChange={setProject}
+                  projects={names}
+                  none
+                />
+                <PriorityFilter value={priority} onChange={setPriority} />
+                <Toggle
+                  pressed={showDone}
+                  onPressedChange={setShowDone}
+                  size="sm"
+                  aria-label="Show done tasks"
+                  className="h-7 gap-1.5 rounded-full bg-transparent px-3 text-[0.8125rem] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
+                >
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    size={14}
+                    strokeWidth={1.75}
+                    className={showDone ? "text-foreground" : "text-faint"}
+                  />
+                  Done
+                  <span className="text-faint tabular-nums">{done.length}</span>
+                </Toggle>
+                <button
+                  type="button"
+                  onClick={selection.start}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+                >
+                  <HugeiconsIcon
+                    icon={CheckListIcon}
+                    size={14}
+                    strokeWidth={1.75}
+                    className="text-faint"
+                  />
+                  Select
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
       <div

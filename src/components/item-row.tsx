@@ -72,20 +72,19 @@ export function Group({
     <section id={id} className="flex scroll-mt-24 flex-col gap-1 py-2">
       <h2
         className={cn(
-          "flex h-10 items-center gap-2.5 px-4 text-sm font-medium text-muted-foreground",
+          "flex h-10 items-center gap-3.5 px-4 text-sm font-medium text-muted-foreground",
           tone === "signal" && "text-signal",
         )}
       >
-        <HugeiconsIcon
-          icon={icon}
-          size={17}
-          strokeWidth={1.75}
-          className="shrink-0"
-        />
-        {label}
-        {count !== undefined && (
-          <span className="font-normal text-faint tabular-nums">{count}</span>
-        )}
+        <span className="flex w-5 shrink-0 justify-center">
+          <HugeiconsIcon icon={icon} size={17} strokeWidth={1.75} />
+        </span>
+        <span className="flex items-baseline gap-2.5">
+          {label}
+          {count !== undefined && (
+            <span className="font-normal text-faint tabular-nums">{count}</span>
+          )}
+        </span>
       </h2>
       <ul className="relative flex flex-col">
         <AnimatePresence mode="popLayout" initial={false}>
@@ -107,6 +106,8 @@ export function ItemRow({
   onToggle,
   onDelete,
   onRename,
+  selected = false,
+  onSelect,
 }: {
   ref?: Ref<HTMLLIElement>;
   text: string;
@@ -118,7 +119,10 @@ export function ItemRow({
   onToggle: () => void;
   onDelete: () => void;
   onRename?: (text: string) => void;
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
+  const selecting = onSelect !== undefined;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
   const [pop, setPop] = useState(false);
@@ -138,33 +142,48 @@ export function ItemRow({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
       transition={SPRING}
-      className="group/row relative flex min-h-13 items-center gap-3.5 rounded-xl px-4 transition-colors hover:bg-muted/60"
+      onClick={selecting ? onSelect : undefined}
+      className={cn(
+        "group/row relative flex min-h-13 items-center gap-3.5 rounded-xl px-4 transition-colors hover:bg-muted/60",
+        selecting && "cursor-pointer select-none",
+        selected && "bg-muted hover:bg-muted",
+      )}
     >
       <motion.span
         className="flex shrink-0"
         whileHover={{ scale: 1.12 }}
         whileTap={{ scale: 0.82 }}
         transition={PRESS}
+        onClick={selecting ? (event) => event.stopPropagation() : undefined}
       >
-      <Checkbox
-        checked={done}
-        onCheckedChange={() => {
-          setPop(true);
-          onToggle();
-        }}
-        onAnimationEnd={() => setPop(false)}
-        aria-label={
-          done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
-        }
-        className={cn(
-          "size-5 cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out [&_[data-slot=checkbox-indicator]>svg]:size-3",
-          pop && "task-pop",
-          !done &&
-            (urgent
-              ? "border-signal/70 hover:border-signal hover:bg-signal/10"
-              : "border-foreground/25 hover:border-foreground/60 hover:bg-foreground/5"),
+        {selecting ? (
+          <Checkbox
+            checked={selected}
+            onCheckedChange={onSelect}
+            aria-label={selected ? `Unselect "${text}"` : `Select "${text}"`}
+            className="size-5 cursor-pointer rounded-md border-[1.5px] border-foreground/25 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
+          />
+        ) : (
+          <Checkbox
+            checked={done}
+            onCheckedChange={() => {
+              setPop(true);
+              onToggle();
+            }}
+            onAnimationEnd={() => setPop(false)}
+            aria-label={
+              done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
+            }
+            className={cn(
+              "size-5 cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out [&_[data-slot=checkbox-indicator]>svg]:size-3",
+              pop && "task-pop",
+              !done &&
+                (urgent
+                  ? "border-signal/70 hover:border-signal hover:bg-signal/10"
+                  : "border-foreground/25 hover:border-foreground/60 hover:bg-foreground/5"),
+            )}
+          />
         )}
-      />
       </motion.span>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:gap-4">
@@ -187,7 +206,7 @@ export function ItemRow({
           />
         ) : (
           <span
-            onClick={() => onRename && !done && setEditing(true)}
+            onClick={() => !selecting && onRename && !done && setEditing(true)}
             className={cn(
               "min-w-0 flex-1 text-[0.9375rem] leading-snug text-pretty text-foreground transition-colors duration-300",
               onRename && !done && "cursor-text",
@@ -222,7 +241,12 @@ export function ItemRow({
         )}
       </div>
 
-      <div className="-mr-2 flex shrink-0 items-center">
+      <div
+        className={cn(
+          "-mr-2 flex shrink-0 items-center",
+          selecting && "invisible",
+        )}
+      >
         {!done && editor ? (
           editor
         ) : (

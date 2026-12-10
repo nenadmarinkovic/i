@@ -26,7 +26,7 @@ Below the weather, "Your day" sits next to Focus and Scroll and sums up what's o
 - On Today, Tasks can be filtered (All, Today including overdue, Later, Anytime, Done) and by project, and searched (the search button or `/`).
 - The Tasks page has a search field (`/` focuses it, Esc clears it), filters for project and priority, and a Done toggle to show or hide what's finished today.
 - Notes (`/notes`) are sticky notes: plain text, the first line is the title, they save as you type, and an emptied note is deleted. Each has a colour (yellow, pink, blue, green, lilac, peach) picked in the open note; new notes take the next colour. The latest four are on Today; clicking one (or Add) opens it right there, growing out of the note.
-- The bell in the header lists tasks that are due, with a Done button. While i is open in a tab it also shows a small pop-up and, once allowed ("Turn on browser notifications" in the bell), a browser notification. The Mac app sends its own notifications even when no tab is open; the Tasks page shows whether the Mac is connected.
+- Reminders come only from the Mac app, as macOS notifications, even when no tab is open. The Tasks page shows whether the Mac is connected.
 - Tasks with a date can repeat: `every day`, `every weekday`, `every mon 9:00`, `every 1st`, `weekly`, `monthly`, `yearly`. Ticking one off creates the next one; unticking removes it again.
 - Set a daily focus goal and a scroll budget at the bottom of the Focus page. Today then shows progress, a streak and how much scroll time is left.
 - ⌘K (or Search in the header) opens a command palette: go to a page, add a task or note, start or stop focus, open a link, switch theme or ask the chat.

@@ -93,6 +93,15 @@ export async function deleteTask(taskId: string) {
   refresh();
 }
 
+export async function deleteTasks(taskIds: unknown) {
+  await requireAuth();
+  if (!Array.isArray(taskIds) || taskIds.length > 5000) throw new Error("Invalid ids");
+  const ids = [...new Set(taskIds.map(id))];
+  if (ids.length === 0) return;
+  tasks.deleteTasks(ids);
+  refresh();
+}
+
 export async function renameTask(taskId: string, value: string) {
   await requireAuth();
   const body = text(value, 300);

@@ -24,7 +24,6 @@ import { deleteNote, saveNote } from "@/app/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PRESS, SPRING } from "@/components/motion";
 import { Button } from "@/components/ui/button";
-import { Kbd } from "@/components/ui/kbd";
 import {
   COLOR_NAMES,
   NOTE_COLORS,
@@ -561,19 +560,14 @@ export function NoteBoard({
         <Button
           size="lg"
           onClick={() => create()}
-          className="h-11 gap-2.5 rounded-full pr-2 pl-2 text-[0.9375rem] transition-colors duration-200 hover:bg-primary/85 max-sm:pr-4"
+          className="h-11 gap-2 rounded-full pr-5 pl-4 text-[0.9375rem] transition-[background-color,scale] duration-200 hover:bg-primary/85 active:scale-[0.97]"
         >
-          <span className="flex size-7 items-center justify-center rounded-full bg-primary-foreground/15">
-            <HugeiconsIcon
-              icon={PlusSignIcon}
-              strokeWidth={2.25}
-              className="size-4"
-            />
-          </span>
+          <HugeiconsIcon
+            icon={PlusSignIcon}
+            strokeWidth={2}
+            className="size-[18px]"
+          />
           New note
-          <Kbd className="ml-0.5 h-6 min-w-6 rounded-full bg-primary-foreground/12 text-primary-foreground/70 max-sm:hidden">
-            N
-          </Kbd>
         </Button>
       </header>
 

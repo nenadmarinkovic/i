@@ -1,12 +1,9 @@
 "use client";
 
-import { Logout03Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 export function SignOutMenuButton() {
   const router = useRouter();
@@ -22,14 +19,11 @@ export function SignOutMenuButton() {
   return (
     <Button
       variant="ghost"
-      size="icon"
       onClick={signOut}
       disabled={pending}
-      aria-label="Sign out"
-      title="Sign out"
-      className="text-muted-foreground"
+      className="h-9 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
     >
-      {pending ? <Spinner size={17} /> : <HugeiconsIcon icon={Logout03Icon} size={17} strokeWidth={1.75} />}
+      {pending ? "Signing out…" : "Sign out"}
     </Button>
   );
 }

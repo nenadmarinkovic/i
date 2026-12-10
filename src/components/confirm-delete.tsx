@@ -38,8 +38,8 @@ export function ConfirmDelete({
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="mx-0 mb-0 flex-row justify-end gap-2 rounded-none bg-transparent p-0">
-          <AlertDialogCancel variant="ghost" className="h-9 rounded-full px-4">
+        <AlertDialogFooter className="mx-0 mb-0 flex-row justify-end gap-1 rounded-none bg-transparent p-0">
+          <AlertDialogCancel variant="ghost" className="h-9 rounded-full px-3">
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
