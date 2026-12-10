@@ -81,12 +81,10 @@ export function TodaySkeleton() {
     <Loading label="Loading today">
       <div className="flex flex-col gap-16">
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-5">
-            <Skeleton className="h-4 w-28" />
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-11 w-[28rem] max-w-full" />
-              <Skeleton className="h-11 w-[22rem] max-w-full" />
-            </div>
+          <Skeleton className="h-4 w-28" />
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-11 w-[28rem] max-w-full" />
+            <Skeleton className="h-11 w-[22rem] max-w-full" />
           </div>
           <div className="flex gap-4">
             {["w-10", "w-10", "w-14", "w-14", "w-40"].map((width, i) => (
@@ -96,10 +94,10 @@ export function TodaySkeleton() {
         </div>
         <div className="grid gap-x-16 gap-y-16 lg:grid-cols-2">
           <div className="flex flex-col gap-5">
-            <Heading />
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-11/12" />
-            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-4 w-24" />
+            {["w-3/4", "w-2/3", "w-1/2"].map((width) => (
+              <Skeleton key={width} className={cn("h-6", width)} />
+            ))}
           </div>
           <div className="grid grid-cols-2 items-start gap-x-8 sm:gap-x-16">
             <Figure />
@@ -124,9 +122,9 @@ export function TodaySkeleton() {
           <DepartureSkeleton />
           <div className="flex flex-col gap-5">
             <Heading />
-            <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+            <div className="grid grid-cols-2 gap-x-8 gap-y-6">
               {Array.from({ length: 8 }, (_, i) => (
-                <Skeleton key={i} className="h-6 w-28" />
+                <Skeleton key={i} className="h-6 w-32" />
               ))}
             </div>
           </div>

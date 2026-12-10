@@ -10,14 +10,25 @@ import { clockNow, dayLabel, isOverdue } from "@/lib/when";
 
 export const SOON_DAYS = 3;
 
-export type Soon = { id: string; text: string; when: string; kind: "task"; overdue: boolean };
+export type Soon = {
+  id: string;
+  text: string;
+  when: string;
+  kind: "task";
+  overdue: boolean;
+};
 
 export type Day = {
   overdue: number;
   dueToday: number;
   soon: Soon[];
   focus: { today: number; yesterday: number; goal: number | null };
-  scroll: { today: number; yesterday: number; budget: number | null; top: string | null };
+  scroll: {
+    today: number;
+    yesterday: number;
+    budget: number | null;
+    top: string | null;
+  };
 };
 
 export function day(now: Date): Day {
@@ -30,21 +41,49 @@ export function day(now: Date): Day {
 
   const open = tasks(start).filter((t) => !t.done);
   const overdue = open.filter((t) => isOverdue(t, today, time));
-  const dated = open.filter((t) => t.day !== null && t.day <= until && !isOverdue(t, today, time));
+  const dated = open.filter(
+    (t) => t.day !== null && t.day <= until && !isOverdue(t, today, time),
+  );
 
-  const label = (d: string, t: string | null) => `${dayLabel(d, today)}${t ? ` ${t}` : ""}`;
+  const label = (d: string, t: string | null) =>
+    `${dayLabel(d, today)}${t ? ` ${t}` : ""}`;
   const soon: Soon[] = [
-    ...overdue.map((t) => ({ id: t.id, text: t.text, when: label(t.day!, t.time), kind: "task" as const, overdue: true, key: `0${t.day}${t.time ?? ""}` })),
-    ...dated.map((t) => ({ id: t.id, text: t.text, when: label(t.day!, t.time), kind: "task" as const, overdue: false, key: `1${t.day}${t.time ?? "99"}` })),
+    ...overdue.map((t) => ({
+      id: t.id,
+      text: t.text,
+      when: label(t.day!, t.time),
+      kind: "task" as const,
+      overdue: true,
+      key: `0${t.day}${t.time ?? ""}`,
+    })),
+    ...dated.map((t) => ({
+      id: t.id,
+      text: t.text,
+      when: label(t.day!, t.time),
+      kind: "task" as const,
+      overdue: false,
+      key: `1${t.day}${t.time ?? "99"}`,
+    })),
   ]
     .sort((a, b) => a.key.localeCompare(b.key))
     .map(({ key, ...rest }) => (void key, rest));
 
   const focus = sessionsSince(yesterday);
   const scroll = scrollSince(yesterday);
-  const within = (items: Array<{ start: string; end: string }>, from: Date, to: number) => minutesWithin(items, from.getTime(), to, nowMs);
+  const within = (
+    items: Array<{ start: string; end: string }>,
+    from: Date,
+    to: number,
+  ) => minutesWithin(items, from.getTime(), to, nowMs);
   const top = (Object.keys(SITES) as Site[])
-    .map((site) => ({ name: SITES[site], minutes: within(scroll.filter((s) => s.site === site), start, nowMs + 1) }))
+    .map((site) => ({
+      name: SITES[site],
+      minutes: within(
+        scroll.filter((s) => s.site === site),
+        start,
+        nowMs + 1,
+      ),
+    }))
     .sort((a, b) => b.minutes - a.minutes)[0];
   const target = goals();
 
@@ -52,7 +91,11 @@ export function day(now: Date): Day {
     overdue: overdue.length,
     dueToday: dated.filter((t) => t.day === today).length,
     soon,
-    focus: { today: within(focus, start, nowMs + 1), yesterday: within(focus, yesterday, start.getTime()), goal: target.focus },
+    focus: {
+      today: within(focus, start, nowMs + 1),
+      yesterday: within(focus, yesterday, start.getTime()),
+      goal: target.focus,
+    },
     scroll: {
       today: within(scroll, start, nowMs + 1),
       yesterday: within(scroll, yesterday, start.getTime()),
@@ -73,8 +116,17 @@ export function plainSummary(d: Day) {
     : ahead > 0
       ? `Nothing due today; ${ahead} ${ahead === 1 ? "thing" : "things"} coming up in the next ${SOON_DAYS} days.`
       : `Nothing due in the next ${SOON_DAYS} days.`;
-  const focus = d.focus.today >= 1 ? `${formatMinutes(d.focus.today)} of focus so far` : "No focus yet today";
-  const over = d.scroll.budget !== null && d.scroll.today > d.scroll.budget ? `, ${formatMinutes(d.scroll.today - d.scroll.budget)} over budget` : "";
-  const scroll = d.scroll.today >= 1 ? `${formatMinutes(d.scroll.today)} scrolling${d.scroll.top ? `, mostly ${d.scroll.top}` : ""}${over}` : "no scrolling";
+  const focus =
+    d.focus.today >= 1
+      ? `${formatMinutes(d.focus.today)} of focus so far`
+      : "No focus yet today";
+  const over =
+    d.scroll.budget !== null && d.scroll.today > d.scroll.budget
+      ? `, ${formatMinutes(d.scroll.today - d.scroll.budget)} over budget`
+      : "";
+  const scroll =
+    d.scroll.today >= 1
+      ? `${formatMinutes(d.scroll.today)} scrolling${d.scroll.top ? `, mostly ${d.scroll.top}` : ""}${over}`
+      : "no scrolling";
   return `${first} ${focus}, ${scroll}.`;
 }

@@ -1,9 +1,6 @@
-import { SparklesIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
-import { hasAI } from "@/lib/ai";
 import { Card } from "@/components/section";
 import { TodayNotes, TodayTasks } from "@/components/today-lists";
 import {
@@ -51,9 +48,9 @@ function Figure({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <span className="figure truncate text-[2rem]">{value}</span>
+        <span className="figure truncate text-[1.5rem]">{value}</span>
         <span className="truncate text-sm text-muted-foreground">{meta}</span>
       </div>
       {children}
@@ -224,24 +221,10 @@ export async function Dashboard({
           aria-labelledby="day-heading"
           className="flex h-full min-w-0 flex-col gap-5"
         >
-          <div className="flex min-h-8 items-center">
-            <h2 id="day-heading" className="text-[0.9375rem] font-medium">
-              Your day
-            </h2>
-          </div>
+          <h2 id="day-heading" className="text-[0.9375rem] font-medium">
+            Your day
+          </h2>
           {summary}
-          <p className="mt-auto flex h-5 items-center gap-1.5 text-sm text-muted-foreground">
-            <HugeiconsIcon
-              icon={SparklesIcon}
-              size={15}
-              strokeWidth={1.75}
-              aria-hidden
-              className={hasAI() ? "text-signal" : "text-faint"}
-            />
-            {hasAI()
-              ? "Written by AI from your tasks, focus and scroll time"
-              : "Add an Anthropic key for a written summary"}
-          </p>
         </section>
         <div className="grid min-w-0 grid-cols-2 items-start gap-x-8 gap-y-14 sm:gap-x-16">
           {figures}

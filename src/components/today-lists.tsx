@@ -120,8 +120,7 @@ export function TodayTasks({
           doneCount > 0 ? `All done · ${doneCount} today` : "Nothing open"
         ) : (
           <span>
-            {overdue > 0 && <span className="font-medium text-signal">{overdue} overdue · </span>}
-            {dueToday - overdue > 0 && `${dueToday - overdue} today · `}
+            {dueToday > 0 && `${dueToday} today · `}
             {open.length} open
             {doneCount > 0 && ` · ${doneCount} done`}
           </span>

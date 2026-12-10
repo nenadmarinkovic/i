@@ -17,7 +17,7 @@ npm run dev
 
 The round button at the bottom right opens a chat that knows your tasks, notes, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-opus-5-5`). It only reads data, it never changes it.
 
-Next to the weather, "Your day" sums up what's overdue and due in the next three days, and how much you focused and scrolled today. Without a key it is a plain sentence built from the numbers; with a key the same model writes it (refreshed at most hourly, and at morning, afternoon and evening).
+Below the weather, "Your day" sits next to Focus and Scroll. Without a key it lists what's overdue and due in the next three days (the first three, then how many more); with a key the same model writes a short summary of tasks, focus and scrolling (refreshed at most hourly, and at morning, afternoon and evening) that describes focus and scroll in words instead of repeating the numbers beside it.
 
 ## Tasks, notes, goals and ⌘K
 
