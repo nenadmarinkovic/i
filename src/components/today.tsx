@@ -5,6 +5,14 @@ import { connection } from "next/server";
 import { skyIcon } from "@/lib/sky";
 import { PLACE, weather } from "@/lib/weather";
 
+function greeting(now: Date) {
+  const hour = now.getHours();
+  if (hour < 5) return "Late night";
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 export async function Today() {
   await connection();
   const now = new Date();
@@ -23,6 +31,7 @@ export async function Today() {
 
   return (
     <div className="flex flex-col gap-5">
+      <p className="eyebrow">{greeting(now)}</p>
       <h1 className="max-w-[26ch] font-display text-[1.625rem] leading-[1.25] font-normal tracking-[-0.02em] text-pretty sm:max-lg:max-w-[34ch] sm:max-lg:text-[2rem] sm:max-lg:leading-[1.2] min-[1400px]:text-[1.75rem]">
         {weekday} {date}.{" "}
         {forecast ? (
@@ -36,7 +45,9 @@ export async function Today() {
               />
               {forecast.temperature}°
             </span>{" "}
-            and {forecast.condition} in {PLACE.name}.
+            <span className="text-muted-foreground">
+              and {forecast.condition} in {PLACE.name}.
+            </span>
           </>
         ) : (
           <span className="text-muted-foreground">No weather right now.</span>
@@ -46,7 +57,7 @@ export async function Today() {
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">
           {stats.map((stat) => (
             <li key={stat.label} className="inline-flex items-center gap-1.5" title={stat.label}>
-              <HugeiconsIcon icon={stat.icon} size={15} strokeWidth={1.75} aria-hidden className="text-muted-foreground/70" />
+              <HugeiconsIcon icon={stat.icon} size={15} strokeWidth={1.75} aria-hidden className="text-faint" />
               <span className="sr-only">{stat.label}</span>
               {stat.value}
             </li>

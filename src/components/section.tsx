@@ -21,12 +21,12 @@ export function Section({
 }) {
   const id = `${title.toLowerCase()}-heading`;
   return (
-    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col gap-5", className)}>
-      <h2 id={id} className="text-sm leading-none font-normal text-muted-foreground">
+    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col gap-6", className)}>
+      <h2 id={id} className="eyebrow">
         {href ? (
           <Link
             href={href}
-            className="group/title -m-1 inline-flex items-center gap-1 rounded-md p-1 outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
+            className="group/title -m-1 inline-flex items-center gap-1 rounded-md p-1 outline-none transition-colors duration-200 hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
           >
             {title}
             <HugeiconsIcon
@@ -42,6 +42,19 @@ export function Section({
       </h2>
       <Suspense fallback={fallback}>{children}</Suspense>
     </section>
+  );
+}
+
+export function Stats({ items }: { items: Array<{ label: string; value: string }> }) {
+  return (
+    <dl className="grid grid-cols-3 gap-4 border-t pt-4">
+      {items.map((item) => (
+        <div key={item.label} className="flex min-w-0 flex-col gap-1.5">
+          <dt className="text-xs text-faint">{item.label}</dt>
+          <dd className="truncate text-[0.9375rem] font-medium tabular-nums">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

@@ -8,6 +8,7 @@ import { Colophon } from "@/components/colophon";
 import { Logo } from "@/components/logo";
 import { NavMenu } from "@/components/nav-menu";
 import { Overview } from "@/components/overview";
+import { PageTransition } from "@/components/page-transition";
 import { Lines } from "@/components/section";
 import { SignOutMenuButton } from "@/components/sign-out-menu-button";
 import { ThemeColorSync } from "@/components/theme-color-sync";
@@ -105,7 +106,7 @@ async function Shell({ children }: { children: ReactNode }) {
               <Overview />
             </Suspense>
           </aside>
-          <div className="mt-14 flex w-full max-w-184 min-w-0 flex-col gap-16 sm:mt-16 lg:mt-1.5">{children}</div>
+          <PageTransition className="mt-14 flex w-full max-w-184 min-w-0 flex-col gap-20 sm:mt-16 lg:mt-1.5">{children}</PageTransition>
         </div>
       </main>
 

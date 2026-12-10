@@ -41,7 +41,7 @@ export function WeekChart({
               y={y}
               dy={12}
               textAnchor="middle"
-              className={days[index]?.isToday ? "fill-foreground font-medium" : "fill-muted-foreground"}
+              className={days[index]?.isToday ? "fill-foreground font-medium" : "fill-faint"}
             >
               {payload.value}
             </text>
@@ -49,7 +49,7 @@ export function WeekChart({
         />
         <YAxis hide domain={[0, max]} />
         <ChartTooltip
-          cursor={{ fill: "var(--muted)", radius: 4 }}
+          cursor={{ fill: "var(--muted)", radius: 6, opacity: 0.6 }}
           content={
             <ChartTooltipContent
               hideIndicator
@@ -62,7 +62,7 @@ export function WeekChart({
             />
           }
         />
-        <Bar dataKey="minutes" radius={[4, 4, 0, 0]} minPointSize={2} isAnimationActive={false} />
+        <Bar dataKey="minutes" radius={[5, 5, 2, 2]} minPointSize={2} animationDuration={550} animationEasing="ease-out" />
       </BarChart>
     </ChartContainer>
   );

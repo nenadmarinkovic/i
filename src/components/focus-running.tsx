@@ -29,14 +29,14 @@ export function FocusRunning({ end }: { end: string }) {
   }, [endMs, router]);
 
   return (
-    <p className="inline-flex items-center gap-2 text-sm font-medium">
+    <p className="inline-flex h-8 items-center gap-2 rounded-full bg-signal/10 px-3 text-sm font-medium text-signal">
       <span className="relative flex size-2">
         <span className="absolute inset-0 animate-ping rounded-full bg-signal/60 motion-reduce:animate-none" />
         <span className="relative size-2 rounded-full bg-signal" />
       </span>
       Focusing
-      <span className="text-muted-foreground tabular-nums" suppressHydrationWarning>
-        {countdown(endMs - now)} left
+      <span className="tabular-nums opacity-75" suppressHydrationWarning>
+        {countdown(endMs - now)}
       </span>
     </p>
   );

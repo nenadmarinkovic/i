@@ -27,3 +27,7 @@ export function setTodoDone(id: string, done: boolean) {
 export function deleteTodo(id: string) {
   db.prepare("DELETE FROM todos WHERE id = ?").run(id);
 }
+
+export function renameTodo(id: string, text: string) {
+  db.prepare("UPDATE todos SET text = ? WHERE id = ?").run(text, id);
+}

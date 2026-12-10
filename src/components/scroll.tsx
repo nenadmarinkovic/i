@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 
+import { Stats } from "@/components/section";
 import { WeekChart } from "@/components/week-chart";
 import { capitalize, formatMinutes, startOfDay, startOfWeek } from "@/lib/dates";
 import { sessionsSince } from "@/lib/focus";
@@ -36,35 +37,57 @@ export async function Scroll() {
     (s) => s.running && nowMs - Date.parse(s.end) < LIVE_WINDOW_MS,
   );
 
+  const elapsed = days.filter((d) => !d.isFuture);
+  const weekBySite = (Object.keys(SITES) as Site[])
+    .map((site) => ({
+      site,
+      minutes: minutesWithin(sessions.filter((s) => s.site === site), startOfWeek(now).getTime(), nowMs + 1, nowMs),
+    }))
+    .sort((a, b) => b.minutes - a.minutes);
+  const top = weekBySite[0];
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <p className="font-display text-[1.75rem] leading-none font-medium tracking-tight tabular-nums">
-          {capitalize(formatMinutes(todayMinutes))}
-          <span className="ml-2 text-base font-normal tracking-normal text-muted-foreground">
-            today
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p className="flex items-baseline gap-2">
+          <span className="figure text-[2.25rem]">{capitalize(formatMinutes(todayMinutes))}</span>
+          <span className="text-[0.9375rem] text-muted-foreground">
+            scrolled today
+            {bySite.length > 0 && (
+              <span className="text-faint"> · {bySite.map((s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`).join(", ")}</span>
+            )}
           </span>
         </p>
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {live ? (
-            <span className="font-medium text-foreground">
-              On {SITES[live.site]} now
+        {live ? (
+          <p className="inline-flex h-8 items-center gap-2 rounded-full bg-signal/10 px-3 text-sm font-medium text-signal">
+            <span className="relative flex size-2">
+              <span className="absolute inset-0 animate-ping rounded-full bg-signal/60 motion-reduce:animate-none" />
+              <span className="relative size-2 rounded-full bg-signal" />
             </span>
-          ) : bySite.length > 0 ? (
-            bySite
-              .map((s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`)
-              .join(" · ")
-          ) : (
-            "None today"
-          )}
-        </p>
+            On {SITES[live.site]} now
+          </p>
+        ) : (
+          <p className="inline-flex h-8 items-center rounded-full bg-muted px-3 text-sm text-muted-foreground">
+            {todayMinutes > 0 ? "Not scrolling" : "Clean so far"}
+          </p>
+        )}
       </div>
 
-      <WeekChart days={days} label="Scroll" color="color-mix(in oklab, var(--muted-foreground) 55%, transparent)" max={max} />
+      <WeekChart
+        days={days}
+        label="Scroll"
+        color="color-mix(in oklab, var(--muted-foreground) 22%, transparent)"
+        todayColor="color-mix(in oklab, var(--muted-foreground) 75%, transparent)"
+        max={max}
+      />
 
-      <p className="text-sm text-muted-foreground">
-        This week {formatMinutes(weekMinutes)}
-      </p>
+      <Stats
+        items={[
+          { label: "This week", value: capitalize(formatMinutes(weekMinutes)) },
+          { label: "Daily average", value: capitalize(formatMinutes(weekMinutes / Math.max(1, elapsed.length))) },
+          { label: "Mostly", value: top && top.minutes > 0 ? SITES[top.site] : "Nowhere" },
+        ]}
+      />
     </div>
   );
 }

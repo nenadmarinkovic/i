@@ -13,7 +13,7 @@ Sections, by how often they would be used:
 1. **Today**: date, weather (Open-Meteo, free, no key), later today's calendar.
 2. **Focus**: focused time today, a small bar per day of the week, the session that is running now.
 3. **Todo**: a short list, fast to add to with the keyboard.
-4. **People**: not an address book. Who to get back to, who I have not talked to in a while, upcoming birthdays.
+4. **Reminders**: things due at a time. Typed in plain words ("Call the bank fri 10:00", "in 2h", "tomorrow"), grouped into overdue, today, tomorrow and later.
 5. **Later**: notes, links, reading list.
 
 Open question: what should be the first thing I see in the morning? That goes at the top and gets built first.
@@ -66,7 +66,7 @@ Focus.app (menu bar, runs as me)
   └─ syncs sessions ─▶ POST https://i.nenadmarinkovic.com/api/focus/sessions
 
 i (Next.js on Hetzner, SQLite)
-  └─ start page: today, focus, todo, people
+  └─ start page: today, focus, todo, reminders
 ```
 
 ### Focus session sync (planned contract)
@@ -100,5 +100,5 @@ Later, the server can become the single source of Focus state, so a session can 
 1. **Focus app v1**: menu bar start and stop, countdown, local session log, today's total, open at login. Replaces the Node page.
 2. **i v1**: deploy skeleton to Hetzner behind login; Today (date, weather), Focus stats from synced sessions, Todo.
 3. **Sync**: Focus app posts sessions to i.
-4. **People**: follow-ups, birthdays.
+4. **Reminders**: natural-language times, overdue first.
 5. **Later**: calendar, notes, start Focus from the web, maybe NextDNS for the phone, maybe a Network Extension.

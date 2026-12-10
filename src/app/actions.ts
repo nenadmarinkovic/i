@@ -3,13 +3,12 @@
 import { refresh } from "next/cache";
 
 import { requireAuth } from "@/lib/auth-server";
-import { localDay } from "@/lib/dates";
-import { deletePerson, markContacted, savePerson, type PersonInput } from "@/lib/people";
+import * as reminders from "@/lib/reminders";
 import * as todos from "@/lib/todos";
 
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const MONTH_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 function id(value: unknown) {
   if (typeof value !== "string" || !UUID.test(value)) throw new Error("Invalid id");
@@ -41,26 +40,39 @@ export async function deleteTodo(todoId: string) {
   refresh();
 }
 
-export async function savePersonAction(personId: string, input: PersonInput) {
+export async function addReminder(reminderId: string, value: string, day: string, time: string | null) {
   await requireAuth();
-  const name = text(input.name, 100);
-  if (!name) throw new Error("Name is required");
-  const everyDays = Number.isInteger(input.everyDays) && input.everyDays! > 0 && input.everyDays! <= 3660 ? input.everyDays : null;
-  const lastContact = typeof input.lastContact === "string" && DAY.test(input.lastContact) ? input.lastContact : null;
-  const birthday = typeof input.birthday === "string" && MONTH_DAY.test(input.birthday) ? input.birthday : null;
-
-  savePerson(id(personId), { name, followUp: text(input.followUp, 300), everyDays, lastContact, birthday });
+  const body = text(value, 300);
+  if (!body) return;
+  if (typeof day !== "string" || !DAY.test(day)) throw new Error("Invalid day");
+  reminders.addReminder(id(reminderId), body, day, typeof time === "string" && TIME.test(time) ? time : null);
   refresh();
 }
 
-export async function markContactedAction(personId: string) {
+export async function setReminderDone(reminderId: string, done: boolean) {
   await requireAuth();
-  markContacted(id(personId), localDay(new Date()));
+  reminders.setReminderDone(id(reminderId), done === true);
   refresh();
 }
 
-export async function deletePersonAction(personId: string) {
+export async function deleteReminder(reminderId: string) {
   await requireAuth();
-  deletePerson(id(personId));
+  reminders.deleteReminder(id(reminderId));
+  refresh();
+}
+
+export async function renameTodo(todoId: string, value: string) {
+  await requireAuth();
+  const body = text(value, 300);
+  if (!body) return;
+  todos.renameTodo(id(todoId), body);
+  refresh();
+}
+
+export async function renameReminder(reminderId: string, value: string) {
+  await requireAuth();
+  const body = text(value, 300);
+  if (!body) return;
+  reminders.renameReminder(id(reminderId), body);
   refresh();
 }

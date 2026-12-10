@@ -36,15 +36,6 @@ function migrate(db: DatabaseSync) {
       created_at TEXT NOT NULL,
       done_at    TEXT
     );
-    CREATE TABLE IF NOT EXISTS people (
-      id           TEXT PRIMARY KEY,
-      name         TEXT NOT NULL,
-      follow_up    TEXT,
-      every_days   INTEGER,
-      last_contact TEXT,
-      birthday     TEXT,
-      created_at   TEXT NOT NULL
-    );
   `);
   db.exec(`
     CREATE TABLE IF NOT EXISTS scroll_sessions (
@@ -56,6 +47,15 @@ function migrate(db: DatabaseSync) {
       received_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS scroll_sessions_start ON scroll_sessions (start);
+    CREATE TABLE IF NOT EXISTS reminders (
+      id         TEXT PRIMARY KEY,
+      text       TEXT NOT NULL,
+      due_day    TEXT NOT NULL,
+      due_time   TEXT,
+      created_at TEXT NOT NULL,
+      done_at    TEXT
+    );
+    CREATE INDEX IF NOT EXISTS reminders_due ON reminders (due_day, due_time);
   `);
   if (!hasColumn(db, "focus_sessions", "running")) {
     db.exec("ALTER TABLE focus_sessions ADD COLUMN running INTEGER NOT NULL DEFAULT 0");

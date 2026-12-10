@@ -42,6 +42,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-signal: var(--signal);
+  --color-faint: var(--faint);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -66,6 +67,7 @@
   --secondary-foreground: #1f1a24;
   --muted: #f1eee8;
   --muted-foreground: #655d6a;
+  --faint: #8a818f;
   --accent: #f1eee8;
   --accent-foreground: #1f1a24;
   --destructive: oklch(0.5 0.16 25);
@@ -103,6 +105,7 @@
   --secondary-foreground: #ededed;
   --muted: #1a1a1a;
   --muted-foreground: #a1a1a1;
+  --faint: #6f6f6f;
   --accent: #1a1a1a;
   --accent-foreground: #ededed;
   --destructive: oklch(0.68 0.17 22);
@@ -122,6 +125,24 @@
   --sidebar-accent-foreground: #ededed;
   --sidebar-border: #1a1a1a;
   --sidebar-ring: #4a4a4a;
+}
+
+@utility eyebrow {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+@utility figure {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 @layer base {

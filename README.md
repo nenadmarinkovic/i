@@ -1,6 +1,6 @@
 # i
 
-Personal start page and daily organizer at i.nenadmarinkovic.com: today and weather, focus time, todo, people.
+Personal start page and daily organizer at i.nenadmarinkovic.com: today and weather, focus time, todo, reminders.
 
 - `src/` — the Next.js web app
 - `mac/Focus/` — the macOS menu bar app that blocks distracting sites and logs focus sessions
