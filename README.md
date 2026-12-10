@@ -26,6 +26,7 @@ Set `CALENDAR_URL` to a private ICS link (in Proton Calendar: Settings › Calen
 ## Reminders, goals and ⌘K
 
 - New todo (N) and New reminder (R) open a dialog with a date picker, time, repeat and priority (High, Medium, Low). Typing still works: dates and times are read from the text, and `!high`, `!med`, `!low` (or `!!!`, `!!`, `!`) set the priority. ⇧↵ adds and keeps the dialog open. The ⋯ button on a row changes those details later. Todos can have a due date and are grouped into Overdue, Today, Upcoming and Anytime.
+- The bell in the header lists reminders that are due, with a Done button. While i is open in a tab it also shows a small pop-up and, once allowed ("Turn on browser notifications" in the bell), a browser notification. The Mac app sends its own notifications even when no tab is open; the Reminders page shows whether the Mac is connected.
 - Reminders can repeat: `every day`, `every weekday`, `every mon 9:00`, `every 1st`, `weekly`, `monthly`, `yearly`. Ticking one off creates the next one; unticking removes it again.
 - Set a daily focus goal and a scroll budget at the bottom of the Focus page. Today then shows progress, a streak and how much scroll time is left.
 - ⌘K (or Search in the header) opens a command palette: go to a page, add a todo or reminder, start or stop focus, open a link, switch theme or ask the chat.

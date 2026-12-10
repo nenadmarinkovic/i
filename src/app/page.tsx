@@ -12,10 +12,10 @@ function Fallback() {
   return (
     <div className="flex flex-col gap-14 sm:gap-16">
       <Lines widths={["w-1/4", "w-3/5", "w-1/2"]} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
+      <div className="grid gap-3 lg:grid-cols-2">
+        {[0, 1].map((i) => (
           <div key={i} className="rounded-2xl bg-card p-6">
-            <Skeleton className="h-52" />
+            <Skeleton className="h-44" />
           </div>
         ))}
       </div>
@@ -38,10 +38,12 @@ export default function Home() {
           }
         />
       </Suspense>
-      <Suspense fallback={<Skeleton className="h-36" />}>
-        <Transit />
-      </Suspense>
-      <QuickLinks />
+      <div className="grid gap-14 lg:grid-cols-2 lg:gap-16">
+        <Suspense fallback={<Skeleton className="h-40" />}>
+          <Transit />
+        </Suspense>
+        <QuickLinks />
+      </div>
     </>
   );
 }

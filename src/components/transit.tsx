@@ -9,7 +9,7 @@ export async function Transit() {
   const items = await departures();
 
   return (
-    <section aria-labelledby="transit-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="transit-heading" className="flex min-w-0 flex-col gap-3">
       <BlockHeading
         id="transit-heading"
         title="Departures"
@@ -18,7 +18,7 @@ export async function Transit() {
       {items && items.length > 0 ? (
         <DepartureBoard items={items} />
       ) : (
-        <p className="rounded-2xl bg-card px-5 py-4 text-[0.9375rem] text-faint">
+        <p className="py-2.5 text-[0.9375rem] text-faint">
           {items ? "No departures right now." : "Departures are unavailable right now."}
         </p>
       )}

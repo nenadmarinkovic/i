@@ -14,7 +14,7 @@ struct FocusApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            FocusMenu(model: model, scroll: scroll)
+            FocusMenu(model: model, scroll: scroll, poller: poller)
         } label: {
             if model.active != nil {
                 Text(Format.countdown(model.remaining))
@@ -29,6 +29,7 @@ struct FocusApp: App {
 struct FocusMenu: View {
     let model: FocusModel
     let scroll: ScrollTracker
+    let poller: Poller
 
     var body: some View {
         if model.active != nil {
@@ -47,6 +48,19 @@ struct FocusMenu: View {
         Text("Scroll today: \(Format.total(scroll.todayTotal))")
         if !scroll.hasAccess {
             Button("Allow Scroll Tracking…") { scroll.requestAccess() }
+        }
+
+        Divider()
+
+        switch poller.access {
+        case .allowed:
+            Text(poller.lastContact == nil ? "Reminder notifications on, site not reached" : "Reminder notifications on")
+            Button("Send Test Notification") { poller.sendTest() }
+        case .denied:
+            Text("Reminder notifications off")
+            Button("Turn On Notifications…") { poller.openSettings() }
+        case .unknown:
+            Button("Allow Reminder Notifications…") { poller.openSettings() }
         }
 
         Divider()

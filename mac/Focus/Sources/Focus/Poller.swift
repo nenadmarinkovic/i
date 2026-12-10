@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Observation
 import UserNotifications
 
 struct PollResult: Decodable, Sendable {
@@ -24,18 +25,26 @@ struct ReminderDone: Encodable, Sendable {
     let id: String
 }
 
+enum NotificationAccess {
+    case unknown, allowed, denied
+}
+
 @MainActor
+@Observable
 final class Poller: NSObject, UNUserNotificationCenterDelegate {
     private static let interval: TimeInterval = 15
     private static let category = "reminder"
     private static let doneAction = "done"
     private static let keep = 500
 
-    private let model: FocusModel
-    private let directory: URL
-    private var timer: Timer?
-    private var polling = false
-    private var notified: [String]
+    private(set) var access = NotificationAccess.unknown
+    private(set) var lastContact: Date?
+
+    @ObservationIgnored private let model: FocusModel
+    @ObservationIgnored private let directory: URL
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var polling = false
+    @ObservationIgnored private var notified: [String]
 
     private var notifiedURL: URL { directory.appending(path: "notified.json") }
 
@@ -54,9 +63,9 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
                 intentIdentifiers: []
             ),
         ])
-        center.requestAuthorization(options: [.alert, .sound]) { granted, error in
+        center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, error in
             if let error { NSLog("Focus: notifications not allowed: \(error.localizedDescription)") }
-            else if !granted { NSLog("Focus: notifications turned off") }
+            Task { @MainActor in self?.access = granted ? .allowed : .denied }
         }
 
         timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
@@ -72,7 +81,9 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
         Task {
             let result = await sync.get("api/mac/poll", as: PollResult.self)
             polling = false
+            await refreshAccess()
             guard let result else { return }
+            lastContact = Date()
             run(result.commands)
             notify(result.reminders)
         }
@@ -115,6 +126,34 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
             try JSONEncoder().encode(notified).write(to: notifiedURL, options: .atomic)
         } catch {
             NSLog("Focus: could not save notified reminders: \(error)")
+        }
+    }
+
+    private func refreshAccess() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional: access = .allowed
+        case .denied: access = .denied
+        default: access = .unknown
+        }
+    }
+
+    func openSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.nenadmarinkovic.focus") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    func sendTest() {
+        let content = UNMutableNotificationContent()
+        content.title = "Reminders are on"
+        content.body = "This is how a due reminder from i will look."
+        content.sound = .default
+        content.categoryIdentifier = Self.category
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: "test-\(UUID().uuidString)", content: content, trigger: nil)
+        ) { error in
+            if let error { NSLog("Focus: test notification failed: \(error.localizedDescription)") }
         }
     }
 

@@ -1,5 +1,5 @@
 import { rejectUnauthorized } from "@/lib/api-auth";
-import { takeCommands } from "@/lib/commands";
+import { markMacSeen, takeCommands } from "@/lib/commands";
 import { dueReminders } from "@/lib/reminders";
 
 export async function GET(request: Request) {
@@ -7,5 +7,6 @@ export async function GET(request: Request) {
   if (rejected) return rejected;
 
   const now = new Date();
+  markMacSeen(now);
   return Response.json({ commands: takeCommands(now), reminders: dueReminders(now) });
 }

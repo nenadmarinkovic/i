@@ -34,9 +34,9 @@ export function ListPage({
         </div>
         {action}
       </header>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-6">{children}</div>
-        <aside className="flex flex-col gap-6">{aside}</aside>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-20">
+        <div className="flex min-w-0 flex-col gap-8">{children}</div>
+        <aside className="flex flex-col gap-10">{aside}</aside>
       </div>
     </div>
   );
@@ -54,10 +54,10 @@ export function Group({
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl bg-card">
+    <section className="flex flex-col">
       <h2
         className={cn(
-          "flex h-11 items-center justify-between px-5 pt-1 text-xs font-medium text-faint",
+          "flex h-9 items-center justify-between text-xs font-medium text-faint",
           tone === "signal" && "text-signal",
         )}
       >
@@ -66,7 +66,7 @@ export function Group({
           <span className="tabular-nums text-faint">{count}</span>
         )}
       </h2>
-      <ul>{children}</ul>
+      <ul className="-mx-3">{children}</ul>
     </section>
   );
 }
@@ -103,7 +103,7 @@ export function ItemRow({
   }
 
   return (
-    <li className="group/row flex min-h-13 items-center gap-4 px-5 transition-colors hover:bg-hover animate-in fade-in duration-200 motion-reduce:animate-none">
+    <li className="group/row flex min-h-12 items-center gap-3 rounded-lg px-3 transition-colors hover:bg-hover animate-in fade-in duration-200 motion-reduce:animate-none">
       <Checkbox
         checked={done}
         onCheckedChange={onToggle}
@@ -190,13 +190,13 @@ export function DoneGroup({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="overflow-hidden rounded-2xl bg-card">
+    <section className="flex flex-col">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         className={cn(
-          "flex h-11 w-full items-center justify-between px-5 text-xs font-medium text-faint outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
+          "flex h-9 w-full items-center justify-between text-xs font-medium text-faint outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
         )}
       >
         Done today
@@ -213,14 +213,14 @@ export function DoneGroup({
           />
         </span>
       </button>
-      {open && <ul>{children}</ul>}
+      {open && <ul className="-mx-3">{children}</ul>}
     </section>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-2xl bg-card px-5 py-10 text-center text-[0.9375rem] text-muted-foreground">
+    <p className="py-6 text-[0.9375rem] text-muted-foreground">
       {children}
     </p>
   );
@@ -234,7 +234,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-card p-5">
+    <section className="flex flex-col gap-3">
       <h2 className="eyebrow">{title}</h2>
       {children}
     </section>
@@ -248,11 +248,11 @@ export function Numbers({
 }) {
   return (
     <dl
-      className="grid gap-3"
+      className="grid gap-4"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((item) => (
-        <div key={item.label} className="flex flex-col gap-2 rounded-2xl bg-card p-4">
+        <div key={item.label} className="flex flex-col gap-1.5">
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
           <dd
             className={cn(

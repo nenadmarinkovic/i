@@ -44,7 +44,7 @@ function Panel({
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col gap-5 rounded-2xl bg-card p-5 sm:p-6",
+        "flex min-w-0 flex-col gap-5",
         className,
       )}
     >
@@ -68,7 +68,7 @@ function Figure({ value, meta }: { value: string; meta: ReactNode }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-card px-4 py-4 sm:px-5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <dt className="text-xs text-faint">{label}</dt>
       <dd className="truncate text-[0.9375rem] font-medium tabular-nums">
         {value}
@@ -226,7 +226,7 @@ export async function FocusBoard() {
 
   return (
     <div className="flex flex-col gap-14 sm:gap-16">
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-x-16 gap-y-14 md:grid-cols-2">
         <Panel
           label="Focus today"
           status={
@@ -288,7 +288,7 @@ export async function FocusBoard() {
           )}
         </div>
         <WeekChart data={data} max={max} />
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="Focus this week" value={minutes(focusWeek)} />
           <Stat label="Focus a day" value={minutes(average(focusDays))} />
           <Stat
@@ -308,7 +308,7 @@ export async function FocusBoard() {
         </dl>
       </section>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-x-16 gap-y-14 md:grid-cols-2">
         <Panel label="Sessions today">
           <Sessions items={todaySessions} nowMs={nowMs} />
         </Panel>

@@ -40,3 +40,12 @@ export function pendingCommand(now: Date) {
       | undefined) ?? null
   );
 }
+
+export function markMacSeen(now: Date) {
+  db.prepare("INSERT INTO settings (key, value) VALUES ('mac_seen', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(now.toISOString());
+}
+
+export function macSeen(): Date | null {
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'mac_seen'").get() as { value: string } | undefined;
+  return row ? new Date(row.value) : null;
+}

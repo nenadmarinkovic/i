@@ -18,43 +18,36 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
   }, []);
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="-mx-3 flex flex-col">
       {items.map((item) => {
         const upcoming = item.times
           .filter((time) => Date.parse(time) > now - 30_000)
           .map((time) => minutesUntil(time, now));
         const [first, ...rest] = upcoming;
+        const soon = first !== undefined && first <= 1;
         return (
           <li
             key={item.key}
-            className="flex items-center gap-4 rounded-2xl bg-card px-5 py-4 sm:px-6"
+            className="grid h-12 grid-cols-[1.75rem_minmax(0,1fr)_auto_4.5rem] items-center gap-3 rounded-lg px-3 transition-colors hover:bg-hover"
           >
-            <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-md bg-[#e3000f] px-1.5 text-sm font-bold text-white">
+            <span className="flex h-6 items-center justify-center rounded-md bg-[#e3000f] text-xs font-bold text-white">
               {item.line}
             </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate text-[0.9375rem]">{item.towards}</span>
-              <span className="truncate text-sm text-faint tabular-nums" suppressHydrationWarning>
-                {rest.length > 0 ? `then ${rest.slice(0, 3).join(", ")} min` : "Last one for now"}
-              </span>
-            </div>
-            <span
-              className={cn(
-                "figure shrink-0 text-[1.75rem]",
-                first !== undefined && first <= 1 && "text-signal",
-              )}
-              suppressHydrationWarning
-            >
+            <span className="truncate text-[0.9375rem]" title={item.towards}>
+              {item.towards}
+            </span>
+            <span className="hidden text-right text-sm text-faint tabular-nums sm:block" suppressHydrationWarning>
+              {rest.length > 0 && `then ${rest.slice(0, 2).join(" · ")}`}
+            </span>
+            <span className="flex items-baseline justify-end gap-1 tabular-nums" suppressHydrationWarning>
               {first === undefined ? (
-                "–"
+                <span className="text-faint">–</span>
               ) : first === 0 ? (
-                "now"
+                <span className="font-semibold text-signal">now</span>
               ) : (
                 <>
-                  {first}
-                  <span className="ml-1 text-base font-normal tracking-normal text-muted-foreground">
-                    min
-                  </span>
+                  <span className={cn("text-lg font-semibold", soon && "text-signal")}>{first}</span>
+                  <span className="text-sm text-muted-foreground">min</span>
                 </>
               )}
             </span>

@@ -6,6 +6,7 @@ import { deleteReminder, renameReminder, setReminderDone, updateReminder } from 
 import { DateField, ItemEditor, PriorityField, RepeatField, TimeField } from "@/components/item-fields";
 import { DoneGroup, Empty, Group, ItemRow, Keys, ListPage, Numbers, Panel } from "@/components/item-row";
 import { QuickAdd } from "@/components/quick-add";
+import { cn } from "@/lib/utils";
 import type { Priority } from "@/lib/priority";
 import { isOverdue, repeatLabel, whenLabel, type Repeat } from "@/lib/when";
 
@@ -34,7 +35,41 @@ function apply(items: Reminder[], change: Change): Reminder[] {
   }
 }
 
-export function ReminderList({ items, today, tomorrow, now }: { items: Reminder[]; today: string; tomorrow: string; now: string }) {
+function MacStatus({ mac }: { mac: { seen: string; age: number } | null }) {
+  const seen = mac?.seen ?? null;
+  const age = mac?.age ?? null;
+  const connected = age !== null && age < 120;
+  return (
+    <p className="flex items-center gap-2 text-sm">
+      <span className={cn("size-2 shrink-0 rounded-full", connected ? "bg-emerald-500" : "bg-faint/50")} />
+      {connected ? (
+        <span>
+          Mac connected<span className="text-faint"> · checked {age! < 30 ? "just now" : `${Math.round(age!)} s ago`}</span>
+        </span>
+      ) : (
+        <span className="text-muted-foreground">
+          {seen ? `Mac last seen ${new Date(seen).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : "Mac not connected yet"}
+        </span>
+      )}
+    </p>
+  );
+}
+
+export function ReminderList({
+  items,
+  today,
+  tomorrow,
+  now,
+  mac,
+  morning,
+}: {
+  items: Reminder[];
+  today: string;
+  tomorrow: string;
+  now: string;
+  mac: { seen: string; age: number } | null;
+  morning: string;
+}) {
   const [reminders, change] = useOptimistic(items, apply);
 
   function run(next: Change, action: () => Promise<void>) {
@@ -118,6 +153,14 @@ export function ReminderList({ items, today, tomorrow, now }: { items: Reminder[
               { label: "Later", value: open.length - overdue - dueToday },
             ]}
           />
+          <Panel title="Notifications">
+            <MacStatus mac={mac} />
+            <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              <li>The Focus app on your Mac notifies you when a reminder is due.</li>
+              <li>Reminders without a time notify at {morning}.</li>
+              <li>Press Done on the notification to tick it off.</li>
+            </ul>
+          </Panel>
           <Panel title="Type it naturally">
             <Keys
               items={[

@@ -31,31 +31,34 @@ export function QuickLinks() {
   }, []);
 
   return (
-    <nav aria-labelledby="links-heading" className="flex flex-col gap-4">
+    <nav aria-labelledby="links-heading" className="flex min-w-0 flex-col gap-3">
       <BlockHeading
         id="links-heading"
         title="Links"
         subtitle="Opens in a new tab"
       />
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <ul className="-mx-3 grid grid-cols-2">
         {LINKS.map((link, index) => (
-          <li key={link.href} className="overflow-hidden rounded-2xl bg-card">
+          <li key={link.href}>
             <a
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/link flex h-14 items-center gap-3 px-5 sm:px-6 text-[0.9375rem] text-muted-foreground outline-none transition-colors duration-150 hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground"
+              className="group/link flex h-12 items-center gap-3 rounded-lg px-3 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover"
             >
-              <span className="w-3 text-xs text-faint tabular-nums">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground tabular-nums">
                 {index + 1}
               </span>
-              <span className="flex-1 truncate">{link.label}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[0.9375rem] leading-tight">{link.label}</span>
+                <span className="truncate text-xs text-faint">{link.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
+              </span>
               <HugeiconsIcon
                 icon={ArrowUpRight01Icon}
                 size={14}
                 strokeWidth={2}
                 aria-hidden
-                className="text-faint opacity-0 transition-[opacity,translate] duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:opacity-100"
+                className="shrink-0 text-faint opacity-0 transition-opacity duration-150 group-hover/link:opacity-100 group-focus-visible/link:opacity-100"
               />
             </a>
           </li>

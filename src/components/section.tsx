@@ -86,21 +86,26 @@ export function ChartSkeleton() {
   return <Skeleton className="h-36 w-full" />;
 }
 
+export const HEADING = "text-[0.9375rem] font-medium text-foreground";
+export const SUBTITLE = "text-sm text-muted-foreground";
+
 export function BlockHeading({
   id,
   title,
   subtitle,
+  as: Tag = "h2",
 }: {
-  id: string;
-  title: string;
-  subtitle: ReactNode;
+  id?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  as?: "h2" | "p";
 }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-      <h2 id={id} className="text-[0.9375rem] font-medium text-foreground">
+    <div className="flex min-h-6 flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+      <Tag id={id} className={HEADING}>
         {title}
-      </h2>
-      <p className="text-sm text-muted-foreground">{subtitle}</p>
+      </Tag>
+      {subtitle && <div className={SUBTITLE}>{subtitle}</div>}
     </div>
   );
 }

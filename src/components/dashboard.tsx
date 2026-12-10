@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { FocusRunning } from "@/components/focus-running";
+import { PriorityFlag } from "@/components/item-fields";
+import { BlockHeading } from "@/components/section";
 import {
   addDays,
   capitalize,
@@ -16,10 +18,10 @@ import { sessionsSince } from "@/lib/focus";
 import { focusStreak, goals } from "@/lib/goals";
 import { reminders, type Reminder } from "@/lib/reminders";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
-import { todos } from "@/lib/todos";
+import { todos, type Todo } from "@/lib/todos";
 import { cn } from "@/lib/utils";
 import { minutesWithin, week } from "@/lib/week";
-import { clockNow, isOverdue, whenLabel } from "@/lib/when";
+import { clockNow, dayLabel, isOverdue, whenLabel } from "@/lib/when";
 
 const LIVE_WINDOW_MS = 6 * 60 * 1000;
 
@@ -53,16 +55,11 @@ function Tile({
   return (
     <Link
       href={href}
-      className="group/tile flex min-w-0 flex-col gap-5 rounded-2xl bg-card p-5 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover sm:p-6"
+      className="group/tile flex min-w-0 flex-col gap-4 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
     >
-      <div className="flex h-5 items-center justify-between gap-2">
-        <span className="eyebrow transition-colors group-hover/tile:text-foreground">
-          {label}
-        </span>
-        {status}
-      </div>
+      <BlockHeading as="p" title={label} subtitle={status} />
       <div className="flex flex-col gap-1.5">
-        <span className="figure truncate text-[2rem]">{value}</span>
+        <span className="figure truncate text-[2rem] transition-colors group-hover/tile:text-foreground/75">{value}</span>
         <span className="truncate text-sm text-muted-foreground">{meta}</span>
       </div>
       {children}
@@ -70,9 +67,60 @@ function Tile({
   );
 }
 
+type Line = { id: string; text: string; aside?: string; urgent?: boolean; priority: Todo["priority"] };
+
+function ListCard({
+  href,
+  title,
+  subtitle,
+  items,
+  more,
+  empty,
+}: {
+  href: string;
+  title: string;
+  subtitle: ReactNode;
+  items: Line[];
+  more: number;
+  empty: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group/card flex min-w-0 flex-col gap-4 rounded-2xl bg-card p-5 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover sm:p-6"
+    >
+      <BlockHeading as="p" title={title} subtitle={subtitle} />
+      {items.length > 0 ? (
+        <ul className="flex flex-col">
+          {items.map((item) => (
+            <li key={item.id} className="flex h-10 items-center gap-3 text-[0.9375rem]">
+              <span className="flex w-4 shrink-0 justify-center">
+                {item.priority > 0 ? (
+                  <PriorityFlag value={item.priority} />
+                ) : (
+                  <span className={cn("size-1.5 rounded-full", item.urgent ? "bg-signal" : "bg-foreground/25")} />
+                )}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{item.text}</span>
+              {item.aside && (
+                <span className={cn("shrink-0 text-sm tabular-nums", item.urgent ? "font-medium text-signal" : "text-muted-foreground")}>
+                  {item.aside}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="py-2 text-[0.9375rem] text-faint">{empty}</p>
+      )}
+      {more > 0 && <p className="mt-auto text-sm text-faint">{more} more</p>}
+    </Link>
+  );
+}
+
 function Meter({ value, max, over }: { value: number; max: number; over?: boolean }) {
   return (
-    <div className="mt-auto h-1.5 overflow-hidden rounded-full bg-muted" role="presentation">
+    <div className="mt-auto h-1 overflow-hidden rounded-full bg-muted" role="presentation">
       <div
         className={cn("h-full rounded-full transition-[width] duration-500", over ? "bg-signal" : "bg-foreground")}
         style={{ width: `${Math.min(100, (value / max) * 100)}%` }}
@@ -204,9 +252,7 @@ function Next({
       }
       className="group/next flex flex-col gap-5 outline-none"
     >
-      <span className="eyebrow transition-colors group-hover/next:text-foreground">
-        {label}
-      </span>
+      <BlockHeading as="p" title={label} />
       <div className="flex flex-col gap-3">
         {body}
         <Later events={later} />
@@ -278,9 +324,19 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
         : undefined;
   const later = eventsToday.filter((e) => !(overdue.length === 0 && next?.text === e.title && next.time === e.start));
   const dueToday = openReminders.filter((r) => r.day <= today);
-  const upcoming = openReminders.find((r) => !isOverdue(r, today, time) && !(r.day === today && r.time === null));
   const highTodos = openTodos.filter((t) => t.priority === 3).length;
-  const dueTodos = openTodos.filter((t) => t.day !== null && t.day <= today).length;
+  const todoRank = (t: Todo) => (t.day !== null && t.day < today ? 0 : t.day === today ? 1 : 2);
+  const topTodos = [...openTodos].sort(
+    (a, b) => todoRank(a) - todoRank(b) || b.priority - a.priority || (a.day ?? "9999").localeCompare(b.day ?? "9999"),
+  );
+  const reminderRank = (r: Reminder) => (isOverdue(r, today, time) ? 0 : r.day === today ? 1 : 2);
+  const topReminders = [...openReminders].sort(
+    (a, b) =>
+      reminderRank(a) - reminderRank(b) ||
+      (reminderRank(a) === 2 ? b.priority - a.priority : 0) ||
+      a.day.localeCompare(b.day) ||
+      (a.time ?? "").localeCompare(b.time ?? ""),
+  );
 
   const target = goals();
   const streak = target.focus ? focusStreak(target.focus, now) : 0;
@@ -306,17 +362,65 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 lg:grid-cols-2">
+        <ListCard
+          href="/todo"
+          title="Todo"
+          subtitle={
+            openTodos.length === 0
+              ? doneTodos > 0
+                ? `All done · ${doneTodos} today`
+                : "Nothing open"
+              : [`${openTodos.length} open`, highTodos > 0 && `${highTodos} high`, doneTodos > 0 && `${doneTodos} done`]
+                  .filter(Boolean)
+                  .join(" · ")
+          }
+          items={topTodos.slice(0, 4).map((todo) => ({
+            id: todo.id,
+            text: todo.text,
+            priority: todo.priority,
+            urgent: todo.day !== null && todo.day < today,
+            aside: todo.day ? (todo.day === tomorrow ? "Tomorrow" : dayLabel(todo.day, today)) : undefined,
+          }))}
+          more={topTodos.length - 4}
+          empty="Nothing to do. Press N on the Todo page to add something."
+        />
+        <ListCard
+          href="/reminders"
+          title="Reminders"
+          subtitle={
+            <span>
+              {overdue.length > 0 && <span className="font-medium text-signal">{overdue.length} overdue · </span>}
+              {dueToday.length > 0 ? `${dueToday.length} today` : "None today"}
+              {openReminders.length > dueToday.length && ` · ${openReminders.length - dueToday.length} later`}
+            </span>
+          }
+          items={topReminders.slice(0, 4).map((reminder) => ({
+            id: reminder.id,
+            text: reminder.text,
+            priority: reminder.priority,
+            urgent: isOverdue(reminder, today, time),
+            aside:
+              reminder.day === today
+                ? (reminder.time ?? "Today")
+                : reminder.day === tomorrow
+                  ? `Tomorrow${reminder.time ? ` ${reminder.time}` : ""}`
+                  : whenLabel(reminder.day, reminder.time, today),
+          }))}
+          more={topReminders.length - 4}
+          empty="Nothing to remember."
+        />
+      </div>
+
+      <div className="grid gap-x-16 gap-y-12 sm:grid-cols-2">
         <Tile
           href="/focus"
           label="Focus"
-          status={running && <Live label="Now" />}
+          status={running ? <Live label="Now" /> : target.focus ? `Goal ${formatMinutes(target.focus)}` : undefined}
           value={minutes(focusToday)}
           meta={
-            target.focus
-              ? [`Goal ${formatMinutes(target.focus)}`, streak > 0 && `${streak} ${streak === 1 ? "day" : "days"} in a row`]
-                  .filter(Boolean)
-                  .join(" · ")
+            streak > 0
+              ? `${streak} ${streak === 1 ? "day" : "days"} in a row`
               : `${capitalize(formatMinutes(focusWeek))} this week`
           }
         >
@@ -325,14 +429,14 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
         <Tile
           href="/focus"
           label="Scroll"
-          status={live && <Live label={SITES[live.site]} />}
+          status={live ? <Live label={SITES[live.site]} /> : target.scroll !== null ? `Budget ${formatMinutes(target.scroll)}` : undefined}
           value={minutes(scrollToday)}
           meta={
             target.scroll !== null ? (
               <span className={cn(overBudget && "font-medium text-signal")}>
                 {overBudget
                   ? `${formatMinutes(scrollToday - target.scroll)} over budget`
-                  : `${formatMinutes(target.scroll - scrollToday)} left of ${formatMinutes(target.scroll)}`}
+                  : `${formatMinutes(target.scroll - scrollToday)} left`}
               </span>
             ) : scrollToday > 0 && topSite ? (
               `Mostly ${SITES[topSite.site]}`
@@ -343,46 +447,6 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
         >
           {target.scroll !== null && <Meter value={scrollToday} max={target.scroll} over={overBudget} />}
         </Tile>
-        <Tile
-          href="/todo"
-          label="Todo"
-          status={
-            highTodos > 0 && (
-              <span className="text-xs font-medium text-signal">
-                {highTodos} high
-              </span>
-            )
-          }
-          value={openTodos.length > 0 ? `${openTodos.length} open` : "Clear"}
-          meta={
-            dueTodos > 0
-              ? `${dueTodos} due today · ${doneTodos} done`
-              : doneTodos > 0
-                ? `${doneTodos} done today`
-                : openTodos.length > 0
-                  ? "Nothing done yet"
-                  : "Nothing on the list"
-          }
-        >
-          {doneTodos + openTodos.length > 0 && <Meter value={doneTodos} max={doneTodos + openTodos.length} />}
-        </Tile>
-        <Tile
-          href="/reminders"
-          label="Reminders"
-          status={
-            overdue.length > 0 && (
-              <span className="text-xs font-medium text-signal">
-                {overdue.length} overdue
-              </span>
-            )
-          }
-          value={dueToday.length > 0 ? `${dueToday.length} today` : "None today"}
-          meta={
-            upcoming
-              ? `Next: ${upcoming.text}, ${upcoming.day === tomorrow ? "tomorrow" : upcoming.day === today ? "today" : whenLabel(upcoming.day, null, today)}${upcoming.time ? ` ${upcoming.time}` : ""}`
-              : "Nothing coming up"
-          }
-        />
       </div>
     </div>
   );
