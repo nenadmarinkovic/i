@@ -13,6 +13,10 @@ npm install
 npm run dev
 ```
 
+## Chat
+
+The round button at the bottom right opens a chat that knows your todos, reminders, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-opus-5-5`). It only reads data, it never changes it.
+
 ## Mac app
 
 ```bash

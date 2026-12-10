@@ -45,7 +45,18 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
               )}
               suppressHydrationWarning
             >
-              {first === undefined ? "–" : first === 0 ? "now" : `${first}′`}
+              {first === undefined ? (
+                "–"
+              ) : first === 0 ? (
+                "now"
+              ) : (
+                <>
+                  {first}
+                  <span className="ml-1 text-base font-normal tracking-normal text-muted-foreground">
+                    min
+                  </span>
+                </>
+              )}
             </span>
           </li>
         );

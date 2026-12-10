@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { Chat } from "@/components/chat";
 import { Colophon } from "@/components/colophon";
 import { Logo } from "@/components/logo";
 import { NavMenu } from "@/components/nav-menu";
@@ -84,6 +85,7 @@ async function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
       <AutoRefresh />
+      <Chat />
       <header className="sticky top-0 z-20 flex h-16 items-center gap-6 bg-background/85 px-4 backdrop-blur-md supports-backdrop-filter:bg-background/70 max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-3 sm:px-6">
         <Link href="/" aria-label="i, home" className="text-foreground transition-opacity duration-200 hover:opacity-70">
           <Logo className="h-5 w-auto" />
