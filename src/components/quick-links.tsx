@@ -37,9 +37,9 @@ export function QuickLinks() {
         title="Links"
         subtitle="Opens in a new tab"
       />
-      <ul className="grid grid-cols-2 gap-px border bg-border sm:grid-cols-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {LINKS.map((link, index) => (
-          <li key={link.href} className="bg-card">
+          <li key={link.href} className="overflow-hidden rounded-2xl bg-card">
             <a
               href={link.href}
               target="_blank"

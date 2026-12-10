@@ -28,7 +28,7 @@ The app icon is `mac/Focus/icon/AppIcon.icns`, made from the nenadmarinkovic.com
 
 ## Scroll
 
-Focus also measures mindless browsing time ("Scroll"). Every 5 seconds it checks whether the front browser window (Chrome, Safari, Firefox and other common browsers) is on one of the tracked sites while you are active (input in the last 2 minutes), reading the page address through the Accessibility API, or the window title as a fallback. Stretches less than a minute apart are merged. They are stored in `~/Library/Application Support/focus/scroll.json` and sent to `POST /api/scroll/sessions`.
+Focus also measures mindless browsing time ("Scroll"). Every 5 seconds it checks whether the front browser window (Chrome, Safari, Firefox and other common browsers) is on one of the tracked sites while you are active (input in the last 2 minutes), reading the page address through the Accessibility API, or the window title as a fallback. A stretch ends at your last input when you go idle, and breaks on sleep, screen lock or any gap of more than 15 seconds between checks, so time away is never counted. Open stretches are sent every minute. They are stored in `~/Library/Application Support/focus/scroll.json` and sent to `POST /api/scroll/sessions`.
 
 It needs the Accessibility permission: choose "Allow Scroll Tracking…" in the menu, then turn Focus on in System Settings > Privacy & Security > Accessibility. `build.sh` signs with the "Focus Local Signing" certificate from the login keychain when it exists, so the permission survives rebuilds. Without it the app is signed ad hoc and the switch must be turned off and on again after each rebuild.
 

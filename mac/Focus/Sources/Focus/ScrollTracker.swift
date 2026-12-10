@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import Observation
@@ -38,8 +39,9 @@ final class ScrollTracker {
     private static let log = Logger(subsystem: "com.nenadmarinkovic.focus", category: "scroll")
     private static let checkInterval: TimeInterval = 5
     private static let idleLimit: TimeInterval = 120
-    private static let mergeGap: TimeInterval = 60
+    private static let maxGap: TimeInterval = 15
     private static let syncRetryInterval: TimeInterval = 5 * 60
+    private static let liveSyncInterval: TimeInterval = 60
     private static let keepDays = 14
 
     private(set) var sessions: [ScrollSession]
@@ -53,6 +55,9 @@ final class ScrollTracker {
     @ObservationIgnored private var syncing = false
     @ObservationIgnored private var resyncRequested = false
     @ObservationIgnored private var lastSyncAttempt = Date.distantPast
+    @ObservationIgnored private var lastCheck = Date()
+    @ObservationIgnored private var activity: NSObjectProtocol?
+    @ObservationIgnored private var observers: [(NotificationCenter, NSObjectProtocol)] = []
 
     init(store: SessionStore = SessionStore()) {
         self.store = store
@@ -62,9 +67,15 @@ final class ScrollTracker {
             sessions[index].synced = false
             store.saveScroll(sessions)
         }
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiatedAllowingIdleSystemSleep,
+            reason: "Counting time on distracting sites"
+        )
         timer = Timer.scheduledTimer(withTimeInterval: Self.checkInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.check() }
         }
+        timer?.tolerance = 0.5
+        observe()
         syncPending()
     }
 
@@ -81,8 +92,37 @@ final class ScrollTracker {
         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
     }
 
+    private func observe() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+            observers.append((workspace, workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.interrupt() }
+            }))
+        }
+        let distributed = DistributedNotificationCenter.default()
+        observers.append((distributed, distributed.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.interrupt() }
+        }))
+    }
+
+    private func interrupt() {
+        guard let index = sessions.lastIndex(where: \.open) else { return }
+        close(index, at: sessions[index].end)
+        site = nil
+        save(Date())
+        syncPending()
+    }
+
+    private func close(_ index: Int, at end: Date) {
+        sessions[index].end = max(sessions[index].start, min(sessions[index].end, end))
+        sessions[index].open = false
+        sessions[index].synced = false
+    }
+
     private func check() {
         let now = Date()
+        let interrupted = now.timeIntervalSince(lastCheck) > Self.maxGap
+        lastCheck = now
         hasAccess = BrowserProbe.hasAccess
         let idle = Self.idleSeconds
         let probe: BrowserProbe.Probe = !hasAccess
@@ -98,25 +138,19 @@ final class ScrollTracker {
         var changed = false
 
         if let index = sessions.lastIndex(where: \.open) {
-            if sessions[index].site == current {
+            if interrupted {
+                close(index, at: sessions[index].end)
+                changed = true
+            } else if sessions[index].site == current {
                 sessions[index].end = now
             } else {
-                sessions[index].open = false
-                sessions[index].synced = false
+                close(index, at: idle >= Self.idleLimit ? now.addingTimeInterval(-idle) : now)
                 changed = true
             }
         }
 
         if let current, !sessions.contains(where: \.open) {
-            if let index = sessions.indices.last,
-               sessions[index].site == current,
-               now.timeIntervalSince(sessions[index].end) <= Self.mergeGap {
-                sessions[index].open = true
-                sessions[index].synced = false
-                sessions[index].end = now
-            } else {
-                sessions.append(ScrollSession(id: UUID(), site: current, start: now, end: now, open: true, synced: false))
-            }
+            sessions.append(ScrollSession(id: UUID(), site: current, start: now, end: now, open: true, synced: false))
             changed = true
         }
 
@@ -128,7 +162,8 @@ final class ScrollTracker {
             save(now)
         }
 
-        if now.timeIntervalSince(lastSyncAttempt) >= Self.syncRetryInterval {
+        let syncEvery = sessions.last?.open == true ? Self.liveSyncInterval : Self.syncRetryInterval
+        if now.timeIntervalSince(lastSyncAttempt) >= syncEvery {
             syncPending()
         }
     }

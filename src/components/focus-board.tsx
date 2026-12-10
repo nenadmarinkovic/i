@@ -40,7 +40,7 @@ function Panel({
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col gap-5 bg-card p-5 sm:p-6",
+        "flex min-w-0 flex-col gap-5 rounded-2xl bg-card p-5 sm:p-6",
         className,
       )}
     >
@@ -64,7 +64,7 @@ function Figure({ value, meta }: { value: string; meta: ReactNode }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 bg-card px-4 py-4 sm:px-6">
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-card px-4 py-4 sm:px-5">
       <dt className="text-xs text-faint">{label}</dt>
       <dd className="truncate text-[0.9375rem] font-medium tabular-nums">
         {value}
@@ -91,7 +91,7 @@ function Sessions({ items, nowMs }: { items: FocusSession[]; nowMs: number }) {
         return (
           <li
             key={session.id}
-            className="flex items-center gap-4 border-t py-3 first:border-t-0 first:pt-0"
+            className="flex items-center gap-4 py-2.5 first:pt-0"
           >
             <span className="w-28 shrink-0 text-sm text-muted-foreground tabular-nums">
               {clock(session.start)} – {live ? "now" : clock(session.end)}
@@ -219,7 +219,7 @@ export async function FocusBoard() {
 
   return (
     <div className="flex flex-col gap-14 sm:gap-16">
-      <div className="grid gap-px border bg-border md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         <Panel
           label="Focus today"
           status={
@@ -280,7 +280,7 @@ export async function FocusBoard() {
           )}
         </div>
         <WeekChart data={data} max={max} />
-        <dl className="grid grid-cols-2 gap-px border bg-border sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="Focus this week" value={minutes(focusWeek)} />
           <Stat label="Focus a day" value={minutes(average(focusDays))} />
           <Stat
@@ -300,7 +300,7 @@ export async function FocusBoard() {
         </dl>
       </section>
 
-      <div className="grid gap-px border bg-border md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         <Panel label="Sessions today">
           <Sessions items={todaySessions} nowMs={nowMs} />
         </Panel>

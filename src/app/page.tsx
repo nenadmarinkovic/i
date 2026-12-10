@@ -11,9 +11,9 @@ function Fallback() {
   return (
     <div className="flex flex-col gap-14 sm:gap-16">
       <Lines widths={["w-1/4", "w-3/5", "w-1/2"]} />
-      <div className="grid gap-px border bg-border sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="bg-card p-6">
+          <div key={i} className="rounded-2xl bg-card p-6">
             <Skeleton className="h-52" />
           </div>
         ))}

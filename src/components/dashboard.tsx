@@ -16,7 +16,7 @@ import { reminders, type Reminder } from "@/lib/reminders";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
 import { todos } from "@/lib/todos";
 import { cn } from "@/lib/utils";
-import { minutesWithin, week, type Day } from "@/lib/week";
+import { minutesWithin, week } from "@/lib/week";
 import { clockNow, isOverdue, whenLabel } from "@/lib/when";
 
 const LIVE_WINDOW_MS = 6 * 60 * 1000;
@@ -30,30 +30,6 @@ function Live({ label }: { label: string }) {
       </span>
       {label}
     </span>
-  );
-}
-
-function Bars({ days, strong }: { days: Day[]; strong: boolean }) {
-  const max = Math.max(1, ...days.map((d) => d.minutes));
-  return (
-    <div aria-hidden className="mt-auto flex h-8 items-end gap-1 sm:h-10">
-      {days.map((day) => (
-        <span
-          key={day.key}
-          style={{ height: `${Math.max(6, (day.minutes / max) * 100)}%` }}
-          className={cn(
-            "flex-1 rounded-xs transition-[height] duration-500 ease-out",
-            day.isToday
-              ? strong
-                ? "bg-foreground"
-                : "bg-muted-foreground"
-              : day.minutes > 0
-                ? "bg-foreground/15"
-                : "bg-foreground/6",
-          )}
-        />
-      ))}
-    </div>
   );
 }
 
@@ -75,7 +51,7 @@ function Tile({
   return (
     <Link
       href={href}
-      className="group/tile flex min-w-0 flex-col gap-5 bg-card p-5 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover sm:min-h-64 sm:p-6"
+      className="group/tile flex min-w-0 flex-col gap-5 rounded-2xl bg-card p-5 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover sm:p-6"
     >
       <div className="flex h-5 items-center justify-between gap-2">
         <span className="eyebrow transition-colors group-hover/tile:text-foreground">
@@ -108,7 +84,7 @@ function Items({
       {items.map((item) => (
         <li
           key={item.id}
-          className="flex items-baseline gap-3 border-t py-2 text-sm first:border-t-0"
+          className="flex items-baseline gap-3 py-1.5 text-sm"
         >
           <span
             aria-hidden
@@ -131,7 +107,7 @@ function Items({
         </li>
       ))}
       {more > 0 && (
-        <li className="border-t pt-2 text-sm text-faint">{more} more</li>
+        <li className="pt-1.5 text-sm text-faint">{more} more</li>
       )}
     </ul>
   );
@@ -315,16 +291,14 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
         />
       </div>
 
-      <div className="grid gap-px border bg-border sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tile
           href="/focus"
           label="Focus"
           status={running && <Live label="Now" />}
           value={minutes(focusToday)}
           meta={`${capitalize(formatMinutes(focusWeek))} this week`}
-        >
-          <Bars days={focusDays} strong />
-        </Tile>
+        />
         <Tile
           href="/focus"
           label="Scroll"
@@ -335,9 +309,7 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
               ? `Mostly ${SITES[topSite.site]}`
               : `${capitalize(formatMinutes(scrollWeek))} this week`
           }
-        >
-          <Bars days={scrollDays} strong={false} />
-        </Tile>
+        />
         <Tile
           href="/todo"
           label="Todo"

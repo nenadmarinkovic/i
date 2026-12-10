@@ -52,10 +52,10 @@ export function Group({
   children: ReactNode;
 }) {
   return (
-    <section className="border bg-card">
+    <section className="overflow-hidden rounded-2xl bg-card">
       <h2
         className={cn(
-          "flex h-10 items-center justify-between border-b bg-muted/70 px-5 text-xs font-medium text-muted-foreground",
+          "flex h-11 items-center justify-between px-5 pt-1 text-xs font-medium text-faint",
           tone === "signal" && "text-signal",
         )}
       >
@@ -97,7 +97,7 @@ export function ItemRow({
   }
 
   return (
-    <li className="group/row flex min-h-14 items-center gap-4 border-b px-5 transition-colors last:border-b-0 hover:bg-hover animate-in fade-in duration-200 motion-reduce:animate-none">
+    <li className="group/row flex min-h-13 items-center gap-4 px-5 transition-colors hover:bg-hover animate-in fade-in duration-200 motion-reduce:animate-none">
       <Checkbox
         checked={done}
         onCheckedChange={onToggle}
@@ -180,14 +180,13 @@ export function DoneGroup({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="border bg-card">
+    <section className="overflow-hidden rounded-2xl bg-card">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         className={cn(
-          "flex h-10 w-full items-center justify-between bg-muted/70 px-5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
-          open && "border-b",
+          "flex h-11 w-full items-center justify-between px-5 text-xs font-medium text-faint outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
         )}
       >
         Done today
@@ -211,7 +210,7 @@ export function DoneGroup({
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="border border-dashed px-5 py-10 text-center text-[0.9375rem] text-muted-foreground">
+    <p className="rounded-2xl bg-card px-5 py-10 text-center text-[0.9375rem] text-muted-foreground">
       {children}
     </p>
   );
@@ -225,7 +224,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 border bg-card p-5">
+    <section className="flex flex-col gap-4 rounded-2xl bg-card p-5">
       <h2 className="eyebrow">{title}</h2>
       {children}
     </section>
@@ -239,11 +238,11 @@ export function Numbers({
 }) {
   return (
     <dl
-      className="grid gap-px border bg-border"
+      className="grid gap-3"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((item) => (
-        <div key={item.label} className="flex flex-col gap-2 bg-card p-4">
+        <div key={item.label} className="flex flex-col gap-2 rounded-2xl bg-card p-4">
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
           <dd
             className={cn(

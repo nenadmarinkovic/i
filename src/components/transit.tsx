@@ -18,7 +18,7 @@ export async function Transit() {
       {items && items.length > 0 ? (
         <DepartureBoard items={items} />
       ) : (
-        <p className="border px-4 py-4 text-[0.9375rem] text-faint">
+        <p className="rounded-2xl bg-card px-5 py-4 text-[0.9375rem] text-faint">
           {items ? "No departures right now." : "Departures are unavailable right now."}
         </p>
       )}

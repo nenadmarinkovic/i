@@ -59,7 +59,7 @@ export function Stats({
   items: Array<{ label: string; value: string }>;
 }) {
   return (
-    <dl className="grid grid-cols-3 gap-4 border-t pt-4">
+    <dl className="grid grid-cols-3 gap-4 pt-4">
       {items.map((item) => (
         <div key={item.label} className="flex min-w-0 flex-col gap-1.5">
           <dt className="text-xs text-faint">{item.label}</dt>
