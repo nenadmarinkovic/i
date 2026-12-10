@@ -1,6 +1,6 @@
 "use client";
 
-import { PlusSignIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { AlarmClockIcon, CheckListIcon, CheckmarkCircle02Icon, Idea01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 
@@ -32,7 +32,7 @@ function isTyping(target: EventTarget | null) {
   );
 }
 
-export function QuickAdd({ kind }: { kind: Kind }) {
+export function QuickAdd({ kind, compact = false }: { kind: Kind; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [day, setDay] = useState<string | null | undefined>(undefined);
@@ -116,6 +116,19 @@ export function QuickAdd({ kind }: { kind: Kind }) {
 
   return (
     <Dialog open={open} onOpenChange={show}>
+      {compact ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => show(true)}
+          aria-label={kind === "todo" ? "New todo" : "New reminder"}
+          className="-my-1 -mr-2 gap-1.5 rounded-full text-muted-foreground hover:text-foreground"
+        >
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4" />
+          Add
+          <Kbd className="h-5 min-w-5 rounded-full max-sm:hidden">{SHORTCUT[kind].toUpperCase()}</Kbd>
+        </Button>
+      ) : (
       <Button
         size="lg"
         onClick={() => show(true)}
@@ -129,16 +142,21 @@ export function QuickAdd({ kind }: { kind: Kind }) {
           {SHORTCUT[kind].toUpperCase()}
         </Kbd>
       </Button>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-xl" showCloseButton={false}>
-        <DialogHeader className="sr-only">
-          <DialogTitle>{reminder ? "New reminder" : "New todo"}</DialogTitle>
-          <DialogDescription>
-            {reminder ? "Add a reminder with a date, time, repeat and priority." : "Add a todo with an optional due date and priority."}
-          </DialogDescription>
+      )}
+      <DialogContent className="gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-xl" showCloseButton={false}>
+        <DialogHeader className="flex-row items-center gap-3.5 px-7 pt-7 pb-0 text-left">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground">
+            <HugeiconsIcon icon={reminder ? AlarmClockIcon : CheckListIcon} size={22} strokeWidth={1.75} />
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <DialogTitle className="text-base font-medium">{reminder ? "New reminder" : "New todo"}</DialogTitle>
+            <DialogDescription className="text-sm">
+              {reminder ? "Your Mac and the bell will remind you." : "Something to get done, with an optional due date."}
+            </DialogDescription>
+          </div>
         </DialogHeader>
 
-        <form id="quick-add" onSubmit={onSubmit} className="flex flex-col gap-4 p-5 pb-4">
-          <p className="eyebrow">{reminder ? "New reminder" : "New todo"}</p>
+        <form id="quick-add" onSubmit={onSubmit} className="flex flex-col gap-6 px-7 pt-7 pb-6">
           <input
             ref={inputRef}
             autoFocus
@@ -156,7 +174,7 @@ export function QuickAdd({ kind }: { kind: Kind }) {
             placeholder={reminder ? "Call the bank fri 10:00" : "What needs doing?"}
             maxLength={300}
             aria-label={reminder ? "Reminder" : "Todo"}
-            className="w-full bg-transparent font-display text-2xl leading-tight tracking-tight outline-none placeholder:text-faint"
+            className="w-full bg-transparent font-display text-[1.75rem] leading-tight tracking-tight outline-none placeholder:text-faint"
           />
           <div className="flex flex-wrap items-center gap-2">
             <DateField value={values.day} onChange={setDay} today={today} optional={!reminder} />
@@ -164,36 +182,37 @@ export function QuickAdd({ kind }: { kind: Kind }) {
             {reminder && <RepeatField value={values.repeat} onChange={setRepeat} day={values.day ?? today} />}
             <PriorityField value={values.priority} onChange={setPriority} />
           </div>
-          <p className="min-h-5 text-sm text-faint">
+          <p className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground">
             {added ? (
-              <span className="inline-flex items-center gap-1.5 text-foreground">
-                <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} className="text-signal" />
-                Added “{added}”
-              </span>
-            ) : reminder ? (
-              "Or just type it: “every mon 9:00”, “in 2h”, “24.12”, “!high”"
+              <>
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} strokeWidth={1.75} className="shrink-0 text-signal" />
+                <span className="text-foreground">Added “{added}”</span>
+              </>
             ) : (
-              "Or just type it: “fri”, “tomorrow”, “!high”"
+              <>
+                <HugeiconsIcon icon={Idea01Icon} size={16} strokeWidth={1.75} className="shrink-0 text-faint" />
+                {reminder ? "Or type it: “every mon 9:00”, “in 2h”, “24.12”, “!high”" : "Or type it: “fri”, “tomorrow”, “!high”"}
+              </>
             )}
           </p>
         </form>
 
-        <DialogFooter className="m-0 flex-row items-center justify-between rounded-none border-0 bg-muted/50 px-5 py-3 sm:justify-between">
-          <p className="hidden items-center gap-3 text-xs text-muted-foreground sm:flex">
+        <DialogFooter className="m-0 flex-row items-center justify-between rounded-none border-0 bg-muted/50 px-7 py-4 sm:justify-between">
+          <p className="hidden items-center gap-4 text-xs text-muted-foreground sm:flex">
             <span className="inline-flex items-center gap-1.5">
-              <Kbd>⇧↵</Kbd> add another
+              <Kbd>⇧↵</Kbd> Add another
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Kbd>Esc</Kbd> close
+              <Kbd>Esc</Kbd> Close
             </span>
           </p>
           <div className="ml-auto flex gap-2">
-            <Button variant="ghost" onClick={() => show(false)}>
+            <Button variant="ghost" size="lg" className="rounded-full" onClick={() => show(false)}>
               Cancel
             </Button>
-            <Button type="submit" form="quick-add" disabled={!trimmed || pending}>
+            <Button type="submit" form="quick-add" size="lg" className="rounded-full pr-2.5" disabled={!trimmed || pending}>
               {reminder ? "Add reminder" : "Add todo"}
-              <Kbd className="h-4.5 bg-primary-foreground/15 text-primary-foreground/80">↵</Kbd>
+              <Kbd className="h-5 bg-primary-foreground/15 text-primary-foreground/80">↵</Kbd>
             </Button>
           </div>
         </DialogFooter>

@@ -1,16 +1,29 @@
 "use client";
 
+import {
+  AlarmClockIcon,
+  Alert02Icon,
+  AnalyticsUpIcon,
+  Calendar03Icon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  Idea01Icon,
+  Notification03Icon,
+  RepeatIcon,
+  Sun03Icon,
+  SunriseIcon,
+} from "@hugeicons/core-free-icons";
 import { startTransition, useOptimistic } from "react";
 
 import { deleteReminder, renameReminder, setReminderDone, updateReminder } from "@/app/actions";
-import { DateField, ItemEditor, PriorityField, RepeatField, TimeField } from "@/components/item-fields";
-import { DoneGroup, Empty, Group, ItemRow, Keys, ListPage, Numbers, Panel } from "@/components/item-row";
+import { DateField, EditorRow, ItemEditor, PriorityField, RepeatField, TimeField } from "@/components/item-fields";
+import { DoneGroup, Empty, Group, ItemRow, Keys, ListPage, Numbers, Panel, When } from "@/components/item-row";
 import { QuickAdd } from "@/components/quick-add";
 import { cn } from "@/lib/utils";
 import type { Priority } from "@/lib/priority";
 import { isOverdue, repeatLabel, whenLabel, type Repeat } from "@/lib/when";
 
-type Reminder = { id: string; text: string; day: string; time: string | null; repeat: Repeat | null; priority: Priority; done: boolean };
+export type Reminder = { id: string; text: string; day: string; time: string | null; repeat: Repeat | null; priority: Priority; done: boolean };
 
 type Change =
   | { type: "toggle"; id: string; done: boolean }
@@ -55,6 +68,74 @@ function MacStatus({ mac }: { mac: { seen: string; age: number } | null }) {
   );
 }
 
+export function useReminderRows(items: Reminder[], today: string, tomorrow: string, now: string) {
+  const [reminders, change] = useOptimistic(items, apply);
+
+  function run(next: Change, action: () => Promise<void>) {
+    startTransition(async () => {
+      change(next);
+      await action();
+    });
+  }
+
+  const save = (reminder: Reminder, patch: Partial<Pick<Reminder, "day" | "time" | "repeat" | "priority">>) => {
+    const next = { day: reminder.day, time: reminder.time, repeat: reminder.repeat, priority: reminder.priority, ...patch };
+    run({ type: "update", id: reminder.id, ...next }, () => updateReminder(reminder.id, next.day, next.time, next.repeat, next.priority));
+  };
+
+  const row = (reminder: Reminder, group?: string, flat = false) => {
+    const overdue = isOverdue(reminder, today, now);
+    const when =
+      !flat && (group === "today" || group === "tomorrow")
+        ? reminder.time
+        : whenLabel(reminder.day, reminder.time, today);
+    const aside =
+      reminder.repeat || when ? (
+        <>
+          {reminder.repeat && !flat && <When icon={RepeatIcon}>{repeatLabel(reminder.repeat, reminder.day)}</When>}
+          {when && <When icon={reminder.time ? Clock01Icon : Calendar03Icon}>{when}</When>}
+        </>
+      ) : undefined;
+    return (
+      <ItemRow
+        key={reminder.id}
+        text={reminder.text}
+        done={reminder.done}
+        priority={reminder.priority}
+        editor={
+          <ItemEditor
+            label={`Edit "${reminder.text}"`}
+            title={reminder.text}
+            onDelete={() => run({ type: "delete", id: reminder.id }, () => deleteReminder(reminder.id))}
+          >
+            <EditorRow label="Date">
+              <DateField value={reminder.day} onChange={(day) => save(reminder, { day: day ?? today })} today={today} />
+            </EditorRow>
+            <EditorRow label="Time">
+              <TimeField value={reminder.time} onChange={(time) => save(reminder, { time })} />
+            </EditorRow>
+            <EditorRow label="Repeat">
+              <RepeatField value={reminder.repeat} onChange={(repeat) => save(reminder, { repeat })} day={reminder.day} />
+            </EditorRow>
+            <EditorRow label="Priority">
+              <PriorityField value={reminder.priority} onChange={(priority) => save(reminder, { priority })} />
+            </EditorRow>
+          </ItemEditor>
+        }
+        urgent={overdue}
+        aside={aside}
+        onToggle={() =>
+          run({ type: "toggle", id: reminder.id, done: !reminder.done }, () => setReminderDone(reminder.id, !reminder.done))
+        }
+        onDelete={() => run({ type: "delete", id: reminder.id }, () => deleteReminder(reminder.id))}
+        onRename={(value) => run({ type: "rename", id: reminder.id, text: value }, () => renameReminder(reminder.id, value))}
+      />
+    );
+  };
+
+  return { reminders, row };
+}
+
 export function ReminderList({
   items,
   today,
@@ -70,60 +151,17 @@ export function ReminderList({
   mac: { seen: string; age: number } | null;
   morning: string;
 }) {
-  const [reminders, change] = useOptimistic(items, apply);
-
-  function run(next: Change, action: () => Promise<void>) {
-    startTransition(async () => {
-      change(next);
-      await action();
-    });
-  }
+  const { reminders, row } = useReminderRows(items, today, tomorrow, now);
 
   const open = reminders.filter((r) => !r.done);
   const groups = [
-    { key: "overdue", label: "Overdue", items: open.filter((r) => isOverdue(r, today, now)) },
-    { key: "today", label: "Today", items: open.filter((r) => r.day === today && !isOverdue(r, today, now)) },
-    { key: "tomorrow", label: "Tomorrow", items: open.filter((r) => r.day === tomorrow) },
-    { key: "later", label: "Later", items: open.filter((r) => r.day > tomorrow) },
+    { key: "overdue", label: "Overdue", icon: Alert02Icon, items: open.filter((r) => isOverdue(r, today, now)) },
+    { key: "today", label: "Today", icon: Sun03Icon, items: open.filter((r) => r.day === today && !isOverdue(r, today, now)) },
+    { key: "tomorrow", label: "Tomorrow", icon: SunriseIcon, items: open.filter((r) => r.day === tomorrow) },
+    { key: "later", label: "Later", icon: Calendar03Icon, items: open.filter((r) => r.day > tomorrow) },
   ].filter((group) => group.items.length > 0);
   const done = reminders.filter((r) => r.done);
 
-  const save = (reminder: Reminder, patch: Partial<Pick<Reminder, "day" | "time" | "repeat" | "priority">>) => {
-    const next = { day: reminder.day, time: reminder.time, repeat: reminder.repeat, priority: reminder.priority, ...patch };
-    run({ type: "update", id: reminder.id, ...next }, () => updateReminder(reminder.id, next.day, next.time, next.repeat, next.priority));
-  };
-
-  const row = (reminder: Reminder, group?: string) => {
-    const overdue = isOverdue(reminder, today, now);
-    const when =
-      group === "today" || group === "tomorrow"
-        ? reminder.time
-        : whenLabel(reminder.day, reminder.time, today);
-    const aside = [reminder.repeat && repeatLabel(reminder.repeat, reminder.day), when].filter(Boolean).join(" · ") || undefined;
-    return (
-      <ItemRow
-        key={reminder.id}
-        text={reminder.text}
-        done={reminder.done}
-        priority={reminder.priority}
-        editor={
-          <ItemEditor label={`Details of "${reminder.text}"`}>
-            <DateField value={reminder.day} onChange={(day) => save(reminder, { day: day ?? today })} today={today} />
-            <TimeField value={reminder.time} onChange={(time) => save(reminder, { time })} />
-            <RepeatField value={reminder.repeat} onChange={(repeat) => save(reminder, { repeat })} day={reminder.day} />
-            <PriorityField value={reminder.priority} onChange={(priority) => save(reminder, { priority })} />
-          </ItemEditor>
-        }
-        urgent={overdue}
-        aside={aside}
-        onToggle={() =>
-          run({ type: "toggle", id: reminder.id, done: !reminder.done }, () => setReminderDone(reminder.id, !reminder.done))
-        }
-        onDelete={() => run({ type: "delete", id: reminder.id }, () => deleteReminder(reminder.id))}
-        onRename={(value) => run({ type: "rename", id: reminder.id, text: value }, () => renameReminder(reminder.id, value))}
-      />
-    );
-  };
 
   const count = (key: string) => groups.find((g) => g.key === key)?.items.length ?? 0;
   const overdue = count("overdue");
@@ -146,38 +184,31 @@ export function ReminderList({
       action={<QuickAdd kind="reminder" />}
       aside={
         <>
-          <Numbers
-            items={[
-              { label: "Overdue", value: overdue, tone: "signal" },
-              { label: "Today", value: dueToday },
-              { label: "Later", value: open.length - overdue - dueToday },
-            ]}
-          />
-          <Panel title="Notifications">
-            <MacStatus mac={mac} />
-            <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-              <li>The Focus app on your Mac notifies you when a reminder is due.</li>
-              <li>Reminders without a time notify at {morning}.</li>
-              <li>Press Done on the notification to tick it off.</li>
-            </ul>
+          <Panel title="Overview" icon={AnalyticsUpIcon}>
+            <Numbers
+              items={[
+                { label: "Overdue", value: overdue, tone: "signal" },
+                { label: "Today", value: dueToday },
+                { label: "Later", value: open.length - overdue - dueToday },
+              ]}
+            />
           </Panel>
-          <Panel title="Type it naturally">
+          <Panel title="Notifications" icon={Notification03Icon}>
+            <MacStatus mac={mac} />
+            <p className="text-sm text-muted-foreground">
+              At the reminder&apos;s time, or {morning} when it has none. Also in the bell at the top.
+            </p>
+          </Panel>
+          <Panel title="Tips" icon={Idea01Icon}>
             <Keys
               items={[
                 ["at 15:00", "Today at a time"],
                 ["fri 10:00", "A weekday"],
                 ["in 2h", "In a while"],
-                ["tomorrow", "Tomorrow"],
                 ["24.12 9am", "A date"],
                 ["every mon 9:00", "Repeating"],
-              ]}
-            />
-          </Panel>
-          <Panel title="Shortcuts">
-            <Keys
-              items={[
+                ["!high", "Priority"],
                 ["R", "New reminder"],
-                ["Click", "Rename"],
                 ["⌘K", "Everything else"],
               ]}
             />
@@ -187,14 +218,16 @@ export function ReminderList({
     >
       {groups.length > 0 ? (
         groups.map((group) => (
-          <Group key={group.key} label={group.label} count={group.items.length} tone={group.key === "overdue" ? "signal" : undefined}>
+          <Group key={group.key} icon={group.icon} label={group.label} count={group.items.length} tone={group.key === "overdue" ? "signal" : undefined}>
             {group.items.map((r) => row(r, group.key))}
           </Group>
         ))
       ) : (
-        <Empty>{done.length > 0 ? "Nothing left to remember today." : "No reminders. Press R and type something like “Call the bank fri 10:00”."}</Empty>
+        <Empty icon={done.length > 0 ? CheckmarkCircle02Icon : AlarmClockIcon} title={done.length > 0 ? "All clear" : "No reminders"}>
+          {done.length > 0 ? "Nothing left to remember today." : "Press R and type something like “Call the bank fri 10:00”."}
+        </Empty>
       )}
-      {done.length > 0 && <DoneGroup count={done.length}>{done.map((r) => row(r))}</DoneGroup>}
+      {done.length > 0 && <DoneGroup icon={CheckmarkCircle02Icon} count={done.length}>{done.map((r) => row(r))}</DoneGroup>}
     </ListPage>
   );
 }

@@ -49,7 +49,7 @@ function Panel({
       )}
     >
       <div className="flex min-h-6 items-center justify-between gap-3">
-        <h2 className="eyebrow">{label}</h2>
+        <h2 className="text-[0.9375rem] font-medium">{label}</h2>
         {status}
       </div>
       {children}
@@ -60,7 +60,7 @@ function Panel({
 function Figure({ value, meta }: { value: string; meta: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="figure text-[3rem]">{value}</p>
+      <p className="figure text-[2.5rem]">{value}</p>
       <p className="text-[0.9375rem] text-muted-foreground">{meta}</p>
     </div>
   );
@@ -69,7 +69,7 @@ function Figure({ value, meta }: { value: string; meta: ReactNode }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <dt className="text-xs text-faint">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="truncate text-[0.9375rem] font-medium tabular-nums">
         {value}
       </dd>
@@ -225,8 +225,20 @@ export async function FocusBoard() {
   }));
 
   return (
+    <div className="flex flex-col gap-10 sm:gap-12">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="flex flex-col gap-3">
+          <h1 className="font-display text-[2.25rem] leading-none tracking-tight sm:text-[2.75rem]">Focus</h1>
+          <p className="text-[0.9375rem] text-muted-foreground">
+            {minutes(focusToday)} focused today
+            {target.focus ? ` of ${formatMinutes(target.focus)}` : ""}
+            {streak > 0 ? `, ${streak} ${streak === 1 ? "day" : "days"} in a row` : ""}
+          </p>
+        </div>
+        <FocusControls running={Boolean(running)} waiting={pendingCommand(now) !== null} />
+      </header>
     <div className="flex flex-col gap-14 sm:gap-16">
-      <div className="grid gap-x-16 gap-y-14 md:grid-cols-2">
+      <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
         <Panel
           label="Focus today"
           status={
@@ -245,7 +257,6 @@ export async function FocusBoard() {
                 : "No sessions yet"
             }
           />
-          <FocusControls running={Boolean(running)} waiting={pendingCommand(now) !== null} />
         </Panel>
         <Panel
           label="Scroll today"
@@ -277,7 +288,7 @@ export async function FocusBoard() {
 
       <section className="flex flex-col gap-6">
         <div className="flex items-baseline justify-between gap-4">
-          <h2 className="eyebrow">This week</h2>
+          <h2 className="text-[0.9375rem] font-medium">This week</h2>
           {ratio !== null && (
             <p className="text-sm text-muted-foreground">
               <span className="font-medium text-foreground tabular-nums">
@@ -288,7 +299,7 @@ export async function FocusBoard() {
           )}
         </div>
         <WeekChart data={data} max={max} />
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 pt-2 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="Focus this week" value={minutes(focusWeek)} />
           <Stat label="Focus a day" value={minutes(average(focusDays))} />
           <Stat
@@ -308,7 +319,7 @@ export async function FocusBoard() {
         </dl>
       </section>
 
-      <div className="grid gap-x-16 gap-y-14 md:grid-cols-2">
+      <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
         <Panel label="Sessions today">
           <Sessions items={todaySessions} nowMs={nowMs} />
         </Panel>
@@ -329,6 +340,7 @@ export async function FocusBoard() {
           <GoalsForm goals={target} />
         </Panel>
       </div>
+    </div>
     </div>
   );
 }

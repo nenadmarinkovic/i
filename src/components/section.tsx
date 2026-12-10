@@ -109,3 +109,43 @@ export function BlockHeading({
     </div>
   );
 }
+
+export function Card({
+  id,
+  title,
+  subtitle,
+  href,
+  plain,
+  className,
+  children,
+}: {
+  id?: string;
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  href?: string;
+  plain?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const classes = cn(
+    "flex min-w-0 flex-col gap-5",
+    !plain && "rounded-2xl bg-card p-5 sm:p-6",
+    href && !plain && "group/card outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover",
+    href && plain && "group/card outline-none",
+    className,
+  );
+  const header = title ? <BlockHeading id={id} as={href ? "p" : "h2"} title={title} subtitle={subtitle} /> : null;
+  if (href)
+    return (
+      <Link href={href} className={classes}>
+        {header}
+        {children}
+      </Link>
+    );
+  return (
+    <section aria-labelledby={title ? id : undefined} className={classes}>
+      {header}
+      {children}
+    </section>
+  );
+}

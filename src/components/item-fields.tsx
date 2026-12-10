@@ -4,6 +4,7 @@ import {
   Calendar03Icon,
   Cancel01Icon,
   Clock01Icon,
+  Delete02Icon,
   Flag02Icon,
   MoreHorizontalIcon,
   RepeatIcon,
@@ -44,15 +45,15 @@ function Chip({
       type="button"
       {...props}
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/35",
+        "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/35",
         active
           ? "bg-foreground/[0.07] font-medium text-foreground hover:bg-foreground/10 dark:bg-foreground/10 dark:hover:bg-foreground/15"
           : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
-        active && clearable && "pr-7",
+        active && clearable && "pr-8",
         className,
       )}
     >
-      <HugeiconsIcon icon={icon} size={15} strokeWidth={1.75} className={cn("shrink-0", tone ?? (active ? "text-foreground" : "text-faint"))} />
+      <HugeiconsIcon icon={icon} size={16} strokeWidth={1.75} className={cn("shrink-0", tone ?? (active ? "text-foreground" : "text-faint"))} />
       {label}
     </button>
   );
@@ -67,7 +68,7 @@ function Field({ children, onClear }: { children: ReactNode; onClear?: () => voi
           type="button"
           onClick={onClear}
           aria-label="Clear"
-          className="absolute top-1/2 right-1.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-faint outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+          className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-faint outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2.25} />
         </button>
@@ -260,7 +261,7 @@ export function PriorityField({ value, onChange }: { value: Priority; onChange: 
           key={p.value}
           value={String(p.value)}
           aria-label={`${p.label} priority`}
-          className="h-7 gap-1 rounded-full px-2.5 text-sm font-normal text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:font-medium aria-pressed:text-foreground dark:hover:bg-card/60 dark:aria-pressed:bg-card"
+          className="h-8 gap-1.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:font-medium aria-pressed:text-foreground dark:hover:bg-card/60 dark:aria-pressed:bg-card"
         >
           <HugeiconsIcon icon={Flag02Icon} size={14} strokeWidth={2} className={priorityTone(p.value)} />
           {p.short}
@@ -283,11 +284,24 @@ export function PriorityFlag({ value, className }: { value: Priority; className?
   );
 }
 
+export function EditorRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-10 items-center justify-between gap-6">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      {children}
+    </div>
+  );
+}
+
 export function ItemEditor({
   label,
+  title,
+  onDelete,
   children,
 }: {
   label: string;
+  title: string;
+  onDelete: () => void;
   children: ReactNode;
 }) {
   return (
@@ -297,15 +311,28 @@ export function ItemEditor({
           <button
             type="button"
             aria-label={label}
-            className="flex size-8 items-center justify-center rounded-full text-faint opacity-0 outline-none transition-colors group-hover/row:opacity-100 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/35 data-popup-open:opacity-100 max-sm:opacity-60"
+            className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 max-sm:opacity-60"
           >
-            <HugeiconsIcon icon={MoreHorizontalIcon} size={16} strokeWidth={2} />
+            <HugeiconsIcon icon={MoreHorizontalIcon} size={18} strokeWidth={2} />
           </button>
         }
       />
-      <PopoverContent align="end" className="w-auto min-w-56 gap-3 p-3">
-        <p className="eyebrow px-0.5">Details</p>
-        <div className="flex flex-col items-start gap-2">{children}</div>
+      <PopoverContent align="end" sideOffset={6} initialFocus={(type) => type === "keyboard"} className="w-[min(24rem,calc(100vw-2rem))] gap-0 rounded-2xl p-0">
+        <div className="flex flex-col gap-1 px-5 pt-5 pb-3">
+          <p className="text-xs font-medium text-faint">Edit</p>
+          <p className="line-clamp-2 text-[0.9375rem] font-medium text-pretty">{title}</p>
+        </div>
+        <div className="flex flex-col px-5 pb-3">{children}</div>
+        <div className="bg-muted/50 p-2">
+          <button
+            type="button"
+            onClick={onDelete}
+            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive"
+          >
+            <HugeiconsIcon icon={Delete02Icon} size={17} strokeWidth={1.75} />
+            Delete
+          </button>
+        </div>
       </PopoverContent>
     </Popover>
   );

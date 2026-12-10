@@ -25,25 +25,23 @@ function Fallback() {
 
 export default function Home() {
   return (
-    <>
-      <Suspense fallback={<Fallback />}>
-        <Dashboard
-          statement={
-            <div className="flex flex-col gap-6">
-              <Today />
-              <Suspense fallback={null}>
-                <Brief />
-              </Suspense>
-            </div>
-          }
-        />
-      </Suspense>
-      <div className="grid gap-14 lg:grid-cols-2 lg:gap-16">
-        <Suspense fallback={<Skeleton className="h-40" />}>
-          <Transit />
-        </Suspense>
-        <QuickLinks />
-      </div>
-    </>
+    <Suspense fallback={<Fallback />}>
+      <Dashboard
+        statement={
+          <div className="flex flex-col gap-6">
+            <Today />
+            <Suspense fallback={null}>
+              <Brief />
+            </Suspense>
+          </div>
+        }
+        transit={
+          <Suspense fallback={<Skeleton className="h-52 rounded-2xl" />}>
+            <Transit />
+          </Suspense>
+        }
+        links={<QuickLinks />}
+      />
+    </Suspense>
   );
 }

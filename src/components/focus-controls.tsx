@@ -24,24 +24,26 @@ export function FocusControls({ running, waiting }: { running: boolean; waiting:
   }, [waiting, router]);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       {running ? (
-        <Button variant="secondary" disabled={busy} onClick={() => startTransition(() => stopFocus())}>
+        <Button size="lg" disabled={busy} onClick={() => startTransition(() => stopFocus())} className="h-11 rounded-full px-5 text-[0.9375rem]">
           Stop focus
         </Button>
       ) : (
         LENGTHS.map((length) => (
           <Button
             key={length.minutes}
-            variant="secondary"
+            size="lg"
+            variant={length.minutes === 25 ? "default" : "secondary"}
             disabled={busy}
+            className="h-11 rounded-full px-5 text-[0.9375rem]"
             onClick={() => startTransition(() => startFocus(length.minutes))}
           >
             Focus {length.label}
           </Button>
         ))
       )}
-      {busy && <span className="text-sm text-faint">Waiting for your Mac…</span>}
+      {busy && <span className="w-full text-right text-sm text-faint">Waiting for your Mac…</span>}
     </div>
   );
 }

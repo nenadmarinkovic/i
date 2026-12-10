@@ -4,7 +4,7 @@ import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect } from "react";
 
-import { BlockHeading } from "@/components/section";
+import { Card } from "@/components/section";
 import { LINKS } from "@/lib/links";
 
 function isTyping(target: EventTarget | null) {
@@ -31,20 +31,15 @@ export function QuickLinks() {
   }, []);
 
   return (
-    <nav aria-labelledby="links-heading" className="flex min-w-0 flex-col gap-3">
-      <BlockHeading
-        id="links-heading"
-        title="Links"
-        subtitle="Opens in a new tab"
-      />
-      <ul className="-mx-3 grid grid-cols-2">
+    <Card plain id="links-heading" title="Links" subtitle="Keys 1–6 · opens in a new tab">
+      <ul className="-mx-2 -my-1 grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
         {LINKS.map((link, index) => (
           <li key={link.href}>
             <a
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/link flex h-12 items-center gap-3 rounded-lg px-3 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover"
+              className="group/link flex h-12 items-center gap-3 rounded-lg px-2 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover"
             >
               <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground tabular-nums">
                 {index + 1}
@@ -64,6 +59,6 @@ export function QuickLinks() {
           </li>
         ))}
       </ul>
-    </nav>
+    </Card>
   );
 }

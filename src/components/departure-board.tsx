@@ -18,7 +18,7 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
   }, []);
 
   return (
-    <ul className="-mx-3 flex flex-col">
+    <ul className="flex flex-col">
       {items.map((item) => {
         const upcoming = item.times
           .filter((time) => Date.parse(time) > now - 30_000)
@@ -28,7 +28,7 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
         return (
           <li
             key={item.key}
-            className="grid h-12 grid-cols-[1.75rem_minmax(0,1fr)_auto_4.5rem] items-center gap-3 rounded-lg px-3 transition-colors hover:bg-hover"
+            className="grid h-12 grid-cols-[1.75rem_minmax(0,1fr)_4.5rem] items-center gap-3 sm:grid-cols-[1.75rem_minmax(0,1fr)_auto_4.5rem]"
           >
             <span className="flex h-6 items-center justify-center rounded-md bg-[#e3000f] text-xs font-bold text-white">
               {item.line}
