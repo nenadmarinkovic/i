@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import {
   ChartContainer,
@@ -9,85 +9,125 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { capitalize, formatMinutes } from "@/lib/dates";
-import type { Day } from "@/lib/week";
 
-export function WeekChart({
-  days,
-  label,
-  color,
-  todayColor,
-  max,
-}: {
-  days: Day[];
-  label: string;
-  color: string;
-  todayColor?: string;
-  max: number;
-}) {
-  const config = { minutes: { label, color } } satisfies ChartConfig;
-  const data = days.map((day) => ({
-    day: day.name.slice(0, 3),
-    name: day.name,
-    minutes: Math.round(day.minutes * 10) / 10,
-    fill: day.isToday && todayColor ? todayColor : "var(--color-minutes)",
-  }));
+export type WeekPoint = {
+  day: string;
+  name: string;
+  focus: number;
+  scroll: number;
+  isToday: boolean;
+};
 
+const config = {
+  focus: { label: "Focus", color: "var(--foreground)" },
+  scroll: { label: "Scroll", color: "var(--signal)" },
+} satisfies ChartConfig;
+
+type Key = keyof typeof config;
+
+function axis(value: number) {
+  if (value === 0) return "0";
+  return value % 60 === 0 ? `${value / 60}h` : `${value}m`;
+}
+
+function ticks(max: number) {
+  const step = max >= 120 ? 60 : 30;
+  return Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
+}
+
+export function WeekChart({ data, max }: { data: WeekPoint[]; max: number }) {
   return (
-    <ChartContainer
-      config={config}
-      className="aspect-auto h-36 w-full"
-      aria-label={label}
-    >
-      <BarChart
-        data={data}
-        accessibilityLayer
-        margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
-        barCategoryGap="22%"
-      >
-        <XAxis
-          dataKey="day"
-          tickLine={false}
-          axisLine={false}
-          tickMargin={10}
-          tick={({ x, y, payload, index }) => (
-            <text
-              x={x}
-              y={y}
-              dy={12}
-              textAnchor="middle"
-              className={
-                days[index]?.isToday
-                  ? "fill-foreground font-medium"
-                  : "fill-faint"
-              }
-            >
-              {payload.value}
-            </text>
-          )}
-        />
-        <YAxis hide domain={[0, max]} />
-        <ChartTooltip
-          cursor={{ fill: "var(--muted)", radius: 6, opacity: 0.6 }}
-          content={
-            <ChartTooltipContent
-              hideIndicator
-              labelFormatter={(_, payload) => payload?.[0]?.payload?.name}
-              formatter={(value) => (
-                <span className="font-medium text-foreground tabular-nums">
-                  {capitalize(formatMinutes(Number(value)))}
-                </span>
-              )}
+    <div className="flex flex-col gap-5">
+      <ul className="flex items-center gap-5 text-sm text-muted-foreground">
+        {(Object.keys(config) as Key[]).map((key) => (
+          <li key={key} className="inline-flex items-center gap-2">
+            <span
+              aria-hidden
+              className="size-2.5 rounded-xs"
+              style={{ background: config[key].color }}
             />
-          }
-        />
-        <Bar
-          dataKey="minutes"
-          radius={[5, 5, 2, 2]}
-          minPointSize={2}
-          animationDuration={550}
-          animationEasing="ease-out"
-        />
-      </BarChart>
-    </ChartContainer>
+            {config[key].label}
+          </li>
+        ))}
+      </ul>
+      <ChartContainer
+        config={config}
+        className="aspect-auto h-60 w-full"
+        aria-label="Focus and scroll time this week"
+      >
+        <BarChart
+          data={data}
+          accessibilityLayer
+          margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
+          barCategoryGap="24%"
+          barGap={2}
+        >
+          <CartesianGrid vertical={false} />
+          <XAxis
+            dataKey="day"
+            tickLine={false}
+            axisLine={false}
+            tickMargin={10}
+            tick={({ x, y, payload, index }) => (
+              <text
+                x={x}
+                y={y}
+                dy={12}
+                textAnchor="middle"
+                className={
+                  data[index]?.isToday
+                    ? "fill-foreground text-xs font-medium"
+                    : "fill-faint text-xs"
+                }
+              >
+                {payload.value}
+              </text>
+            )}
+          />
+          <YAxis
+            domain={[0, max]}
+            ticks={ticks(max)}
+            tickFormatter={axis}
+            tickLine={false}
+            axisLine={false}
+            width={32}
+            tick={{ className: "fill-faint text-xs" }}
+          />
+          <ChartTooltip
+            cursor={{ fill: "var(--muted)", radius: 6, opacity: 0.6 }}
+            content={
+              <ChartTooltipContent
+                labelFormatter={(_, payload) => payload?.[0]?.payload?.name}
+                formatter={(value, name) => (
+                  <div className="flex w-full min-w-32 items-center justify-between gap-6">
+                    <span className="inline-flex items-center gap-2 text-muted-foreground">
+                      <span
+                        className="size-2 rounded-xs"
+                        style={{ background: config[name as Key]?.color }}
+                      />
+                      {config[name as Key]?.label}
+                    </span>
+                    <span className="font-medium text-foreground tabular-nums">
+                      {capitalize(formatMinutes(Number(value)))}
+                    </span>
+                  </div>
+                )}
+              />
+            }
+          />
+          {(Object.keys(config) as Key[]).map((key) => (
+            <Bar
+              key={key}
+              dataKey={key}
+              fill={`var(--color-${key})`}
+              radius={[4, 4, 1, 1]}
+              minPointSize={2}
+              animationDuration={550}
+              animationEasing="ease-out"
+            />
+          ))}
+        </BarChart>
+      </ChartContainer>
+    </div>
   );
 }

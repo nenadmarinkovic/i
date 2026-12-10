@@ -67,12 +67,12 @@
   --secondary-foreground: #1f1a24;
   --muted: #f1eee8;
   --muted-foreground: #655d6a;
-  --faint: #8a818f;
+  --faint: #766d7b;
   --accent: #f1eee8;
   --accent-foreground: #1f1a24;
   --destructive: oklch(0.5 0.16 25);
-  --border: #e6e1d8;
-  --input: #e6e1d8;
+  --border: #e4ded3;
+  --input: #ddd6cb;
   --ring: #b3a99d;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -95,7 +95,7 @@
 .dark {
   --background: #0a0a0a;
   --foreground: #ededed;
-  --card: #141414;
+  --card: #121212;
   --card-foreground: #ededed;
   --popover: #1a1a1a;
   --popover-foreground: #ededed;
@@ -103,13 +103,13 @@
   --primary-foreground: #0a0a0a;
   --secondary: #1a1a1a;
   --secondary-foreground: #ededed;
-  --muted: #1a1a1a;
-  --muted-foreground: #a1a1a1;
-  --faint: #6f6f6f;
+  --muted: #1c1c1c;
+  --muted-foreground: #a3a3a3;
+  --faint: #808080;
   --accent: #1a1a1a;
   --accent-foreground: #ededed;
   --destructive: oklch(0.68 0.17 22);
-  --border: #262626;
+  --border: #242424;
   --input: #2a2a2a;
   --ring: #4a4a4a;
   --chart-1: oklch(0.87 0 0);
@@ -133,7 +133,7 @@
     font-size: 0.75rem;
     line-height: 1;
     font-weight: 500;
-    color: var(--muted-foreground);
+    color: var(--faint);
   }
 
   .figure {

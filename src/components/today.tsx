@@ -38,9 +38,9 @@ export async function Today() {
     : [];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5">
       <p className="eyebrow">{greeting(now)}</p>
-      <h1 className="font-display text-[1.625rem] leading-tight font-normal tracking-[-0.02em] sm:max-lg:text-[2rem] sm:max-lg:leading-[1.2] min-[1400px]:text-[1.75rem]">
+      <h1 className="font-display text-[2rem] leading-tight font-normal tracking-[-0.025em] sm:text-[2.75rem] sm:leading-[1.1]">
         <span className="block">
           {weekday} {date}.
         </span>

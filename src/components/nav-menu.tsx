@@ -14,8 +14,8 @@ export function NavMenu({
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Sections">
-      <ul className="-mx-3 flex flex-col gap-0.5">
+    <nav aria-label="Sections" className="-mx-2 overflow-x-auto [scrollbar-width:none] sm:mx-0">
+      <ul className="flex items-center gap-0.5">
         {NAV.map((item) => {
           const badge = badges[item.href];
           const current = pathname === item.href;
@@ -25,17 +25,17 @@ export function NavMenu({
                 href={item.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "group/link flex h-10 items-center gap-4 rounded-xl px-3 text-[0.9375rem] outline-none transition-[background-color,color] duration-150 focus-visible:ring-3 focus-visible:ring-ring/35",
+                  "group/link flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm whitespace-nowrap outline-none transition-[background-color,color] duration-150 focus-visible:ring-3 focus-visible:ring-ring/35",
                   current
                     ? "font-medium text-foreground"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted",
                 )}
               >
-                <span className="flex-1">{item.label}</span>
+                <span>{item.label}</span>
                 {badge && (
                   <span
                     className={cn(
-                      "inline-flex items-center gap-2 text-sm font-normal tabular-nums",
+                      "inline-flex items-center gap-1.5 text-xs font-normal tabular-nums",
                       badge.tone === "signal"
                         ? "font-medium text-signal"
                         : current

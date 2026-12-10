@@ -5,6 +5,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
+
 export function SignOutMenuButton() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -17,15 +19,16 @@ export function SignOutMenuButton() {
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon"
       onClick={signOut}
       disabled={pending}
       aria-label="Sign out"
       title="Sign out"
-      className="inline-flex size-9 shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full text-muted-foreground outline-none transition-[background-color,color,scale] duration-200 ease-out select-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-[0.97] active:duration-75 disabled:opacity-50"
+      className="text-muted-foreground"
     >
-      <HugeiconsIcon icon={Logout03Icon} size={18} strokeWidth={1.75} />
-    </button>
+      <HugeiconsIcon icon={Logout03Icon} size={17} strokeWidth={1.75} />
+    </Button>
   );
 }

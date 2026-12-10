@@ -9,11 +9,9 @@ import { Logo } from "@/components/logo";
 import { NavMenu } from "@/components/nav-menu";
 import { Overview } from "@/components/overview";
 import { PageTransition } from "@/components/page-transition";
-import { Lines } from "@/components/section";
 import { SignOutMenuButton } from "@/components/sign-out-menu-button";
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Today } from "@/components/today";
 import { getAuthedFromCookie } from "@/lib/auth-server";
 import { THEME_COLORS } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -86,28 +84,23 @@ async function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
       <AutoRefresh />
-      <nav className="sticky top-0 z-20 flex h-14 items-center justify-between bg-background px-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-10 after:bg-linear-to-b after:from-background after:to-transparent sm:px-6">
+      <header className="sticky top-0 z-20 flex h-16 items-center gap-6 bg-background/85 px-4 backdrop-blur-md supports-backdrop-filter:bg-background/70 max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-3 sm:px-6">
         <Link href="/" aria-label="i, home" className="text-foreground transition-opacity duration-200 hover:opacity-70">
           <Logo className="h-5 w-auto" />
         </Link>
-        <div className="flex items-center gap-1">
+        <div className="order-last w-full sm:order-none sm:w-auto">
+          <Suspense fallback={<NavMenu />}>
+            <Overview />
+          </Suspense>
+        </div>
+        <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
           <SignOutMenuButton />
         </div>
-      </nav>
+      </header>
 
       <main className="flex flex-1 flex-col px-4 sm:px-6">
-        <div className="w-full pt-10 pb-32 lg:grid lg:gap-x-16 lg:pb-40 lg:max-[1399px]:grid-cols-[22rem_minmax(0,1fr)] min-[1400px]:grid-cols-[minmax(26rem,1fr)_46rem_minmax(0,1fr)] min-[1400px]:gap-x-24">
-          <aside className="flex flex-col gap-10 lg:sticky lg:top-24 lg:self-start lg:gap-12">
-            <Suspense fallback={<Lines widths={["w-4/5", "w-3/5", "w-2/5"]} />}>
-              <Today />
-            </Suspense>
-            <Suspense fallback={<NavMenu />}>
-              <Overview />
-            </Suspense>
-          </aside>
-          <PageTransition className="mt-14 flex w-full max-w-184 min-w-0 flex-col gap-20 sm:mt-16 lg:mt-1.5">{children}</PageTransition>
-        </div>
+        <PageTransition className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-14 pt-10 pb-32 sm:gap-16 sm:pt-14 lg:pb-40">{children}</PageTransition>
       </main>
 
       <footer className="relative z-20 flex justify-center px-4 pb-4 text-center sm:px-6">

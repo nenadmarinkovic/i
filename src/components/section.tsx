@@ -9,12 +9,14 @@ import { cn } from "@/lib/utils";
 export function Section({
   title,
   href,
+  action,
   fallback,
   className,
   children,
 }: {
   title: string;
   href?: string;
+  action?: ReactNode;
   fallback: ReactNode;
   className?: string;
   children: ReactNode;
@@ -25,24 +27,27 @@ export function Section({
       aria-labelledby={id}
       className={cn("flex min-w-0 flex-col gap-6", className)}
     >
-      <h2 id={id} className="eyebrow">
-        {href ? (
-          <Link
-            href={href}
-            className="group/title -m-1 inline-flex items-center gap-1 rounded-md p-1 outline-none transition-colors duration-200 hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
-          >
-            {title}
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              size={14}
-              strokeWidth={2}
-              className="opacity-0 transition-[opacity,translate] duration-200 group-hover/title:translate-x-0.5 group-hover/title:opacity-100"
-            />
-          </Link>
-        ) : (
-          title
-        )}
-      </h2>
+      <div className="flex min-h-8 items-center justify-between gap-4">
+        <h2 id={id} className="eyebrow">
+          {href ? (
+            <Link
+              href={href}
+              className="group/title -m-1 inline-flex items-center gap-1 rounded-md p-1 outline-none transition-colors duration-200 hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
+            >
+              {title}
+              <HugeiconsIcon
+                icon={ArrowRight01Icon}
+                size={14}
+                strokeWidth={2}
+                className="opacity-0 transition-[opacity,translate] duration-200 group-hover/title:translate-x-0.5 group-hover/title:opacity-100"
+              />
+            </Link>
+          ) : (
+            title
+          )}
+        </h2>
+        {action}
+      </div>
       <Suspense fallback={fallback}>{children}</Suspense>
     </section>
   );
@@ -79,4 +84,23 @@ export function Lines({ widths }: { widths: string[] }) {
 
 export function ChartSkeleton() {
   return <Skeleton className="h-36 w-full" />;
+}
+
+export function BlockHeading({
+  id,
+  title,
+  subtitle,
+}: {
+  id: string;
+  title: string;
+  subtitle: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+      <h2 id={id} className="text-[0.9375rem] font-medium text-foreground">
+        {title}
+      </h2>
+      <p className="text-sm text-muted-foreground">{subtitle}</p>
+    </div>
+  );
 }

@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { Focus } from "@/components/focus";
-import { Scroll } from "@/components/scroll";
-import { ChartSkeleton, Section } from "@/components/section";
+import { FocusBoard } from "@/components/focus-board";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Focus" };
 
 export default function FocusPage() {
   return (
-    <>
-      <Section title="Focus" fallback={<ChartSkeleton />}>
-        <Focus />
-      </Section>
-      <Section title="Scroll" fallback={<ChartSkeleton />}>
-        <Scroll />
-      </Section>
-    </>
+    <Suspense
+      fallback={
+        <div className="flex flex-col gap-14 sm:gap-16">
+          <Skeleton className="h-44" />
+          <Skeleton className="h-80" />
+        </div>
+      }
+    >
+      <FocusBoard />
+    </Suspense>
   );
 }

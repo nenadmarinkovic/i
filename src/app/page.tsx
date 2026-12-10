@@ -1,28 +1,37 @@
 import { Suspense } from "react";
 
-import { Agenda } from "@/components/agenda";
-import { Glance } from "@/components/glance";
-import { Lines, Section } from "@/components/section";
+import { Dashboard } from "@/components/dashboard";
+import { QuickLinks } from "@/components/quick-links";
+import { Lines } from "@/components/section";
+import { Today } from "@/components/today";
+import { Transit } from "@/components/transit";
 import { Skeleton } from "@/components/ui/skeleton";
+
+function Fallback() {
+  return (
+    <div className="flex flex-col gap-14 sm:gap-16">
+      <Lines widths={["w-1/4", "w-3/5", "w-1/2"]} />
+      <div className="grid gap-px border bg-border sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="bg-card p-6">
+            <Skeleton className="h-52" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   return (
     <>
-      <Section
-        title="At a glance"
-        fallback={
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Skeleton className="h-36 rounded-2xl" />
-            <Skeleton className="h-36 rounded-2xl" />
-            <Skeleton className="col-span-2 h-36 rounded-2xl sm:col-span-1" />
-          </div>
-        }
-      >
-        <Glance />
-      </Section>
-      <Suspense fallback={<Lines widths={["w-full", "w-2/3", "w-1/2", "w-3/5"]} />}>
-        <Agenda />
+      <Suspense fallback={<Fallback />}>
+        <Dashboard statement={<Today />} />
       </Suspense>
+      <Suspense fallback={<Skeleton className="h-36" />}>
+        <Transit />
+      </Suspense>
+      <QuickLinks />
     </>
   );
 }

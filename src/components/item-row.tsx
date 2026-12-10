@@ -1,11 +1,73 @@
 "use client";
 
-import { Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 
-import { pill } from "@/components/pill";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+
+export function ListPage({
+  title,
+  summary,
+  action,
+  aside,
+  children,
+}: {
+  title: string;
+  summary: ReactNode;
+  action: ReactNode;
+  aside: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-10 sm:gap-12">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="flex flex-col gap-3">
+          <h1 className="font-display text-[2.25rem] leading-none tracking-[-0.025em] sm:text-[2.75rem]">
+            {title}
+          </h1>
+          <p className="text-[0.9375rem] text-muted-foreground">{summary}</p>
+        </div>
+        {action}
+      </header>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-6">{children}</div>
+        <aside className="flex flex-col gap-6">{aside}</aside>
+      </div>
+    </div>
+  );
+}
+
+export function Group({
+  label,
+  count,
+  tone,
+  children,
+}: {
+  label: string;
+  count?: number;
+  tone?: "signal";
+  children: ReactNode;
+}) {
+  return (
+    <section className="border bg-card">
+      <h2
+        className={cn(
+          "flex h-10 items-center justify-between border-b bg-muted/70 px-5 text-xs font-medium text-muted-foreground",
+          tone === "signal" && "text-signal",
+        )}
+      >
+        {label}
+        {count !== undefined && (
+          <span className="tabular-nums text-faint">{count}</span>
+        )}
+      </h2>
+      <ul>{children}</ul>
+    </section>
+  );
+}
 
 export function ItemRow({
   text,
@@ -35,32 +97,21 @@ export function ItemRow({
   }
 
   return (
-    <li className="group/row flex min-h-11 items-center gap-3 rounded-xl px-2 transition-colors hover:bg-muted/55 animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none">
-      <button
-        type="button"
-        onClick={onToggle}
+    <li className="group/row flex min-h-14 items-center gap-4 border-b px-5 transition-colors last:border-b-0 hover:bg-muted/40 animate-in fade-in duration-200 motion-reduce:animate-none">
+      <Checkbox
+        checked={done}
+        onCheckedChange={onToggle}
         aria-label={
           done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
         }
-        aria-pressed={done}
         className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] outline-none transition-[background-color,border-color,scale] duration-200 ease-out focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-90",
-          done
-            ? "border-foreground bg-foreground text-background"
-            : urgent
+          "size-5 rounded-full border-[1.5px] transition-[background-color,border-color,scale] duration-200 ease-out active:scale-90 [&_[data-slot=checkbox-indicator]>svg]:size-3",
+          !done &&
+            (urgent
               ? "border-signal/70 hover:border-signal hover:bg-signal/10"
-              : "border-foreground/25 hover:border-foreground/60 hover:bg-foreground/5",
+              : "border-foreground/25 hover:border-foreground/60 hover:bg-foreground/5"),
         )}
-      >
-        {done && (
-          <HugeiconsIcon
-            icon={Tick02Icon}
-            size={12}
-            strokeWidth={2.75}
-            className="animate-in zoom-in-50 duration-200"
-          />
-        )}
-      </button>
+      />
 
       {editing ? (
         <input
@@ -77,13 +128,13 @@ export function ItemRow({
           }}
           maxLength={300}
           aria-label="Edit text"
-          className="min-w-0 flex-1 bg-transparent py-2 text-[1.0625rem] leading-snug outline-none"
+          className="min-w-0 flex-1 bg-transparent py-3 text-base leading-snug outline-none"
         />
       ) : (
         <span
           onClick={() => onRename && !done && setEditing(true)}
           className={cn(
-            "min-w-0 flex-1 py-2 text-[1.0625rem] leading-snug text-pretty transition-colors duration-200",
+            "min-w-0 flex-1 py-3 text-base leading-snug text-pretty text-foreground transition-colors duration-200",
             onRename && !done && "cursor-text",
             done && "text-faint line-through decoration-faint/60",
           )}
@@ -107,59 +158,118 @@ export function ItemRow({
         </span>
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon-sm"
         onClick={onDelete}
         aria-label={`Delete "${text}"`}
-        className={cn(
-          pill.ghostIcon,
-          "-mr-1 size-7 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-60",
-        )}
+        className="-mr-2 text-faint hover:text-foreground opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-60"
       >
         <HugeiconsIcon icon={Cancel01Icon} size={14} />
-      </button>
+      </Button>
     </li>
   );
 }
 
-export function DoneToggle({
+export function DoneGroup({
   count,
-  open,
-  onToggle,
+  children,
 }: {
   count: number;
-  open: boolean;
-  onToggle: () => void;
+  children: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      className="eyebrow inline-flex items-center gap-1.5 self-start rounded-md py-1 transition-colors duration-150 hover:text-muted-foreground"
-    >
-      Done today · {count}
-      <svg
-        viewBox="0 0 12 12"
-        aria-hidden
+    <section className="border bg-card">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         className={cn(
-          "size-3 transition-transform duration-200",
-          open && "rotate-180",
+          "flex h-10 w-full items-center justify-between bg-muted/70 px-5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground",
+          open && "border-b",
         )}
       >
-        <path
-          d="M3 4.5 6 7.5 9 4.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </button>
+        Done today
+        <span className="inline-flex items-center gap-2 text-faint tabular-nums">
+          {count}
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={14}
+            strokeWidth={2}
+            className={cn(
+              "transition-transform duration-200",
+              open && "rotate-180",
+            )}
+          />
+        </span>
+      </button>
+      {open && <ul>{children}</ul>}
+    </section>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="px-2 py-3 text-[0.9375rem] text-faint">{children}</p>;
+  return (
+    <p className="border border-dashed px-5 py-10 text-center text-[0.9375rem] text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+export function Panel({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4 border bg-card p-5">
+      <h2 className="eyebrow">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function Numbers({
+  items,
+}: {
+  items: Array<{ label: string; value: number; tone?: "signal" }>;
+}) {
+  return (
+    <dl
+      className="grid gap-px border bg-border"
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+    >
+      {items.map((item) => (
+        <div key={item.label} className="flex flex-col gap-2 bg-card p-4">
+          <dt className="text-xs text-muted-foreground">{item.label}</dt>
+          <dd
+            className={cn(
+              "figure text-[1.75rem]",
+              item.tone === "signal" && item.value > 0 && "text-signal",
+            )}
+          >
+            {item.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Keys({ items }: { items: Array<[string, string]> }) {
+  return (
+    <ul className="flex flex-col gap-2.5 text-sm">
+      {items.map(([key, label]) => (
+        <li key={key} className="flex items-center justify-between gap-4">
+          <span className="text-muted-foreground">{label}</span>
+          <code className="rounded-sm bg-muted px-1.5 py-0.5 font-sans text-xs text-foreground">
+            {key}
+          </code>
+        </li>
+      ))}
+    </ul>
+  );
 }

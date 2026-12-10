@@ -1,23 +1,29 @@
 "use client";
 
-import { startTransition, useOptimistic, useState } from "react";
+import { startTransition, useOptimistic } from "react";
 
-import { addTodo, deleteTodo, renameTodo, setTodoDone } from "@/app/actions";
-import { Composer } from "@/components/composer";
-import { DoneToggle, Empty, ItemRow } from "@/components/item-row";
+import { deleteTodo, renameTodo, setTodoDone } from "@/app/actions";
+import {
+  DoneGroup,
+  Empty,
+  Group,
+  ItemRow,
+  Keys,
+  ListPage,
+  Numbers,
+  Panel,
+} from "@/components/item-row";
+import { QuickAdd } from "@/components/quick-add";
 
 type Todo = { id: string; text: string; done: boolean };
 
 type Change =
-  | { type: "add"; todo: Todo }
   | { type: "toggle"; id: string; done: boolean }
   | { type: "rename"; id: string; text: string }
   | { type: "delete"; id: string };
 
 function apply(todos: Todo[], change: Change): Todo[] {
   switch (change.type) {
-    case "add":
-      return [...todos, change.todo];
     case "toggle":
       return todos.map((t) =>
         t.id === change.id ? { ...t, done: change.done } : t,
@@ -33,8 +39,6 @@ function apply(todos: Todo[], change: Change): Todo[] {
 
 export function TodoList({ items }: { items: Todo[] }) {
   const [todos, change] = useOptimistic(items, apply);
-  const [text, setText] = useState("");
-  const [showDone, setShowDone] = useState(false);
 
   function run(next: Change, action: () => Promise<void>) {
     startTransition(async () => {
@@ -67,26 +71,60 @@ export function TodoList({ items }: { items: Todo[] }) {
     />
   );
 
-  return (
-    <div className="flex flex-col gap-4">
-      <Composer
-        id="todo"
-        label="Add todo"
-        placeholder="Add a todo"
-        shortcut="n"
-        value={text}
-        onChange={setText}
-        onSubmit={(value) => {
-          const id = crypto.randomUUID();
-          setText("");
-          run({ type: "add", todo: { id, text: value, done: false } }, () =>
-            addTodo(id, value),
-          );
-        }}
-      />
+  const total = todos.length;
+  const progress = total > 0 ? Math.round((done.length / total) * 100) : 0;
 
+  return (
+    <ListPage
+      title="Todo"
+      summary={
+        total === 0
+          ? "Nothing planned for today"
+          : open.length === 0
+            ? "Everything done for today"
+            : `${open.length} open, ${done.length} done today`
+      }
+      action={<QuickAdd kind="todo" />}
+      aside={
+        <>
+          <Numbers
+            items={[
+              { label: "Open", value: open.length },
+              { label: "Done today", value: done.length },
+            ]}
+          />
+          {total > 0 && (
+            <Panel title="Progress">
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {done.length} of {total}
+                </span>
+                <span className="font-medium tabular-nums">{progress}%</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-foreground transition-[width] duration-500 ease-out"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </Panel>
+          )}
+          <Panel title="Shortcuts">
+            <Keys
+              items={[
+                ["N", "New todo"],
+                ["Click", "Rename"],
+                ["Esc", "Cancel"],
+              ]}
+            />
+          </Panel>
+        </>
+      }
+    >
       {open.length > 0 ? (
-        <ul className="-mx-2 flex flex-col">{open.map(row)}</ul>
+        <Group label="To do" count={open.length}>
+          {open.map(row)}
+        </Group>
       ) : (
         <Empty>
           {done.length > 0
@@ -94,17 +132,7 @@ export function TodoList({ items }: { items: Todo[] }) {
             : "Nothing to do yet. Press N to add something."}
         </Empty>
       )}
-
-      {done.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <DoneToggle
-            count={done.length}
-            open={showDone}
-            onToggle={() => setShowDone((v) => !v)}
-          />
-          {showDone && <ul className="-mx-2 flex flex-col">{done.map(row)}</ul>}
-        </div>
-      )}
-    </div>
+      {done.length > 0 && <DoneGroup count={done.length}>{done.map(row)}</DoneGroup>}
+    </ListPage>
   );
 }
