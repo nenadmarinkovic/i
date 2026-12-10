@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect } from "react";
 
 import { THEME_COLORS } from "@/lib/theme";
 
-const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export function ThemeColorSync() {
   const { resolvedTheme } = useTheme();
@@ -19,12 +20,17 @@ export function ThemeColorSync() {
     meta.setAttribute("data-tcs", "1");
     document.head.insertBefore(meta, document.head.firstChild);
 
-    document.querySelectorAll('meta[name="theme-color"]:not([data-tcs])').forEach((m) => {
-      if (m.getAttribute("media") !== "not all") m.setAttribute("media", "not all");
-    });
-    document.querySelectorAll('meta[name="theme-color"][data-tcs]').forEach((m) => {
-      if (m !== meta) m.remove();
-    });
+    document
+      .querySelectorAll('meta[name="theme-color"]:not([data-tcs])')
+      .forEach((m) => {
+        if (m.getAttribute("media") !== "not all")
+          m.setAttribute("media", "not all");
+      });
+    document
+      .querySelectorAll('meta[name="theme-color"][data-tcs]')
+      .forEach((m) => {
+        if (m !== meta) m.remove();
+      });
   }, [resolvedTheme]);
 
   return null;

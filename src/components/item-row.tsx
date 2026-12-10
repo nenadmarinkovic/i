@@ -39,7 +39,9 @@ export function ItemRow({
       <button
         type="button"
         onClick={onToggle}
-        aria-label={done ? `Mark "${text}" as not done` : `Mark "${text}" as done`}
+        aria-label={
+          done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
+        }
         aria-pressed={done}
         className={cn(
           "flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] outline-none transition-[background-color,border-color,scale] duration-200 ease-out focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-90",
@@ -50,7 +52,14 @@ export function ItemRow({
               : "border-foreground/25 hover:border-foreground/60 hover:bg-foreground/5",
         )}
       >
-        {done && <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={2.75} className="animate-in zoom-in-50 duration-200" />}
+        {done && (
+          <HugeiconsIcon
+            icon={Tick02Icon}
+            size={12}
+            strokeWidth={2.75}
+            className="animate-in zoom-in-50 duration-200"
+          />
+        )}
       </button>
 
       {editing ? (
@@ -84,7 +93,16 @@ export function ItemRow({
       )}
 
       {aside && (
-        <span className={cn("shrink-0 text-sm tabular-nums", done ? "text-faint" : urgent ? "font-medium text-signal" : "text-muted-foreground")}>
+        <span
+          className={cn(
+            "shrink-0 text-sm tabular-nums",
+            done
+              ? "text-faint"
+              : urgent
+                ? "font-medium text-signal"
+                : "text-muted-foreground",
+          )}
+        >
           {aside}
         </span>
       )}
@@ -93,7 +111,10 @@ export function ItemRow({
         type="button"
         onClick={onDelete}
         aria-label={`Delete "${text}"`}
-        className={cn(pill.ghostIcon, "-mr-1 size-7 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-60")}
+        className={cn(
+          pill.ghostIcon,
+          "-mr-1 size-7 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-60",
+        )}
       >
         <HugeiconsIcon icon={Cancel01Icon} size={14} />
       </button>
@@ -101,7 +122,15 @@ export function ItemRow({
   );
 }
 
-export function DoneToggle({ count, open, onToggle }: { count: number; open: boolean; onToggle: () => void }) {
+export function DoneToggle({
+  count,
+  open,
+  onToggle,
+}: {
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
   return (
     <button
       type="button"
@@ -110,8 +139,22 @@ export function DoneToggle({ count, open, onToggle }: { count: number; open: boo
       className="eyebrow inline-flex items-center gap-1.5 self-start rounded-md py-1 transition-colors duration-150 hover:text-muted-foreground"
     >
       Done today · {count}
-      <svg viewBox="0 0 12 12" aria-hidden className={cn("size-3 transition-transform duration-200", open && "rotate-180")}>
-        <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <svg
+        viewBox="0 0 12 12"
+        aria-hidden
+        className={cn(
+          "size-3 transition-transform duration-200",
+          open && "rotate-180",
+        )}
+      >
+        <path
+          d="M3 4.5 6 7.5 9 4.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     </button>
   );

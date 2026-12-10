@@ -11,7 +11,8 @@ const icon = "size-9";
 
 const fills = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/85",
-  outline: "border border-border bg-card text-foreground hover:border-foreground/15 hover:bg-muted/70",
+  outline:
+    "border border-border bg-card text-foreground hover:border-foreground/15 hover:bg-muted/70",
   tag: "border border-border bg-card/70 text-muted-foreground hover:border-foreground/15 hover:bg-card hover:text-foreground",
   ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
 } as const;
@@ -24,4 +25,3 @@ export const pill = {
   primaryIcon: `${base} ${icon} ${fills.primary}`,
   ghostIcon: `${base} ${icon} ${fills.ghost}`,
 } as const;
-

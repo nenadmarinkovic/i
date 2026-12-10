@@ -19,9 +19,13 @@ function apply(todos: Todo[], change: Change): Todo[] {
     case "add":
       return [...todos, change.todo];
     case "toggle":
-      return todos.map((t) => (t.id === change.id ? { ...t, done: change.done } : t));
+      return todos.map((t) =>
+        t.id === change.id ? { ...t, done: change.done } : t,
+      );
     case "rename":
-      return todos.map((t) => (t.id === change.id ? { ...t, text: change.text } : t));
+      return todos.map((t) =>
+        t.id === change.id ? { ...t, text: change.text } : t,
+      );
     case "delete":
       return todos.filter((t) => t.id !== change.id);
   }
@@ -47,9 +51,19 @@ export function TodoList({ items }: { items: Todo[] }) {
       key={todo.id}
       text={todo.text}
       done={todo.done}
-      onToggle={() => run({ type: "toggle", id: todo.id, done: !todo.done }, () => setTodoDone(todo.id, !todo.done))}
-      onDelete={() => run({ type: "delete", id: todo.id }, () => deleteTodo(todo.id))}
-      onRename={(value) => run({ type: "rename", id: todo.id, text: value }, () => renameTodo(todo.id, value))}
+      onToggle={() =>
+        run({ type: "toggle", id: todo.id, done: !todo.done }, () =>
+          setTodoDone(todo.id, !todo.done),
+        )
+      }
+      onDelete={() =>
+        run({ type: "delete", id: todo.id }, () => deleteTodo(todo.id))
+      }
+      onRename={(value) =>
+        run({ type: "rename", id: todo.id, text: value }, () =>
+          renameTodo(todo.id, value),
+        )
+      }
     />
   );
 
@@ -65,19 +79,29 @@ export function TodoList({ items }: { items: Todo[] }) {
         onSubmit={(value) => {
           const id = crypto.randomUUID();
           setText("");
-          run({ type: "add", todo: { id, text: value, done: false } }, () => addTodo(id, value));
+          run({ type: "add", todo: { id, text: value, done: false } }, () =>
+            addTodo(id, value),
+          );
         }}
       />
 
       {open.length > 0 ? (
         <ul className="-mx-2 flex flex-col">{open.map(row)}</ul>
       ) : (
-        <Empty>{done.length > 0 ? "All done for today. Nice." : "Nothing to do yet. Press N to add something."}</Empty>
+        <Empty>
+          {done.length > 0
+            ? "All done for today. Nice."
+            : "Nothing to do yet. Press N to add something."}
+        </Empty>
       )}
 
       {done.length > 0 && (
         <div className="flex flex-col gap-1">
-          <DoneToggle count={done.length} open={showDone} onToggle={() => setShowDone((v) => !v)} />
+          <DoneToggle
+            count={done.length}
+            open={showDone}
+            onToggle={() => setShowDone((v) => !v)}
+          />
           {showDone && <ul className="-mx-2 flex flex-col">{done.map(row)}</ul>}
         </div>
       )}

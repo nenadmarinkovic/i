@@ -2,7 +2,12 @@ import { connection } from "next/server";
 
 import { Stats } from "@/components/section";
 import { WeekChart } from "@/components/week-chart";
-import { capitalize, formatMinutes, startOfDay, startOfWeek } from "@/lib/dates";
+import {
+  capitalize,
+  formatMinutes,
+  startOfDay,
+  startOfWeek,
+} from "@/lib/dates";
 import { sessionsSince } from "@/lib/focus";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
 import { chartMax, minutesWithin, week } from "@/lib/week";
@@ -41,7 +46,12 @@ export async function Scroll() {
   const weekBySite = (Object.keys(SITES) as Site[])
     .map((site) => ({
       site,
-      minutes: minutesWithin(sessions.filter((s) => s.site === site), startOfWeek(now).getTime(), nowMs + 1, nowMs),
+      minutes: minutesWithin(
+        sessions.filter((s) => s.site === site),
+        startOfWeek(now).getTime(),
+        nowMs + 1,
+        nowMs,
+      ),
     }))
     .sort((a, b) => b.minutes - a.minutes);
   const top = weekBySite[0];
@@ -50,11 +60,19 @@ export async function Scroll() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <p className="flex items-baseline gap-2">
-          <span className="figure text-[2.25rem]">{capitalize(formatMinutes(todayMinutes))}</span>
+          <span className="figure text-[2.25rem]">
+            {capitalize(formatMinutes(todayMinutes))}
+          </span>
           <span className="text-[0.9375rem] text-muted-foreground">
             scrolled today
             {bySite.length > 0 && (
-              <span className="text-faint"> · {bySite.map((s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`).join(", ")}</span>
+              <span className="text-faint">
+                {" "}
+                ·{" "}
+                {bySite
+                  .map((s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`)
+                  .join(", ")}
+              </span>
             )}
           </span>
         </p>
@@ -84,8 +102,16 @@ export async function Scroll() {
       <Stats
         items={[
           { label: "This week", value: capitalize(formatMinutes(weekMinutes)) },
-          { label: "Daily average", value: capitalize(formatMinutes(weekMinutes / Math.max(1, elapsed.length))) },
-          { label: "Mostly", value: top && top.minutes > 0 ? SITES[top.site] : "Nowhere" },
+          {
+            label: "Daily average",
+            value: capitalize(
+              formatMinutes(weekMinutes / Math.max(1, elapsed.length)),
+            ),
+          },
+          {
+            label: "Mostly",
+            value: top && top.minutes > 0 ? SITES[top.site] : "Nowhere",
+          },
         ]}
       />
     </div>

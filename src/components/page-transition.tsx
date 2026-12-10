@@ -3,7 +3,13 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-export function PageTransition({ className, children }: { className?: string; children: ReactNode }) {
+export function PageTransition({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   return (
     <div

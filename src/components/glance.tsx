@@ -2,7 +2,13 @@ import { connection } from "next/server";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { capitalize, formatMinutes, localDay, startOfDay, startOfWeek } from "@/lib/dates";
+import {
+  capitalize,
+  formatMinutes,
+  localDay,
+  startOfDay,
+  startOfWeek,
+} from "@/lib/dates";
 import { sessionsSince } from "@/lib/focus";
 import { reminders } from "@/lib/reminders";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
@@ -56,7 +62,10 @@ function Tile({
   return (
     <Link
       href={href}
-      className={cn("group flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 outline-none transition-[border-color,box-shadow,translate] duration-200 ease-out hover:-translate-y-px hover:border-foreground/15 hover:shadow-[0_4px_16px_-8px_rgb(0_0_0/0.12)] focus-visible:ring-3 focus-visible:ring-ring/35 active:translate-y-0", className)}
+      className={cn(
+        "group flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 outline-none transition-[border-color,box-shadow,translate] duration-200 ease-out hover:-translate-y-px hover:border-foreground/15 hover:shadow-[0_4px_16px_-8px_rgb(0_0_0/0.12)] focus-visible:ring-3 focus-visible:ring-ring/35 active:translate-y-0",
+        className,
+      )}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="eyebrow">{label}</span>
@@ -96,21 +105,37 @@ export async function Glance() {
   const focusSessions = sessionsSince(monday);
   const focusDays = week(now, focusSessions);
   const focusToday = focusDays.find((d) => d.isToday)?.minutes ?? 0;
-  const focusing = focusSessions.some((s) => s.running && Date.parse(s.end) > nowMs);
+  const focusing = focusSessions.some(
+    (s) => s.running && Date.parse(s.end) > nowMs,
+  );
   const focusWeek = focusDays.reduce((sum, d) => sum + d.minutes, 0);
 
   const scrollSessions = scrollSince(monday);
   const scrollDays = week(now, scrollSessions);
   const scrollToday = scrollDays.find((d) => d.isToday)?.minutes ?? 0;
-  const live = scrollSessions.findLast((s) => s.running && nowMs - Date.parse(s.end) < LIVE_WINDOW_MS);
+  const live = scrollSessions.findLast(
+    (s) => s.running && nowMs - Date.parse(s.end) < LIVE_WINDOW_MS,
+  );
   const topSite = (Object.keys(SITES) as Site[])
-    .map((site) => ({ site, minutes: minutesWithin(scrollSessions.filter((s) => s.site === site), dayStart.getTime(), nowMs + 1, nowMs) }))
+    .map((site) => ({
+      site,
+      minutes: minutesWithin(
+        scrollSessions.filter((s) => s.site === site),
+        dayStart.getTime(),
+        nowMs + 1,
+        nowMs,
+      ),
+    }))
     .sort((a, b) => b.minutes - a.minutes)[0];
 
   const open = reminders(dayStart).filter((r) => !r.done);
   const overdue = open.filter((r) => isOverdue(r, today, time));
-  const next = open.find((r) => r.day === today && r.time !== null && r.time > time);
-  const restToday = open.filter((r) => r.day === today && !isOverdue(r, today, time)).length;
+  const next = open.find(
+    (r) => r.day === today && r.time !== null && r.time > time,
+  );
+  const restToday = open.filter(
+    (r) => r.day === today && !isOverdue(r, today, time),
+  ).length;
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -127,8 +152,14 @@ export async function Glance() {
         href="/focus"
         label="Scroll"
         status={live && <Live label={SITES[live.site]} />}
-        value={scrollToday > 0 ? capitalize(formatMinutes(scrollToday)) : "0 min"}
-        meta={scrollToday > 0 && topSite ? `Mostly ${SITES[topSite.site]}` : "Clean so far"}
+        value={
+          scrollToday > 0 ? capitalize(formatMinutes(scrollToday)) : "0 min"
+        }
+        meta={
+          scrollToday > 0 && topSite
+            ? `Mostly ${SITES[topSite.site]}`
+            : "Clean so far"
+        }
       >
         <Bars days={scrollDays} tone="scroll" />
       </Tile>
@@ -136,9 +167,29 @@ export async function Glance() {
         className="col-span-2 sm:col-span-1"
         href="/reminders"
         label="Up next"
-        status={overdue.length > 0 && <span className="text-xs font-medium text-signal">{overdue.length} overdue</span>}
-        value={next ? next.time : overdue.length > 0 ? overdue[0].time ?? "Today" : "Free"}
-        meta={next ? next.text : overdue.length > 0 ? overdue[0].text : restToday > 0 ? `${restToday} for today, no time set` : "Nothing scheduled today"}
+        status={
+          overdue.length > 0 && (
+            <span className="text-xs font-medium text-signal">
+              {overdue.length} overdue
+            </span>
+          )
+        }
+        value={
+          next
+            ? next.time
+            : overdue.length > 0
+              ? (overdue[0].time ?? "Today")
+              : "Free"
+        }
+        meta={
+          next
+            ? next.text
+            : overdue.length > 0
+              ? overdue[0].text
+              : restToday > 0
+                ? `${restToday} for today, no time set`
+                : "Nothing scheduled today"
+        }
       />
     </div>
   );

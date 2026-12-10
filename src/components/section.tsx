@@ -21,7 +21,10 @@ export function Section({
 }) {
   const id = `${title.toLowerCase()}-heading`;
   return (
-    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col gap-6", className)}>
+    <section
+      aria-labelledby={id}
+      className={cn("flex min-w-0 flex-col gap-6", className)}
+    >
       <h2 id={id} className="eyebrow">
         {href ? (
           <Link
@@ -45,13 +48,19 @@ export function Section({
   );
 }
 
-export function Stats({ items }: { items: Array<{ label: string; value: string }> }) {
+export function Stats({
+  items,
+}: {
+  items: Array<{ label: string; value: string }>;
+}) {
   return (
     <dl className="grid grid-cols-3 gap-4 border-t pt-4">
       {items.map((item) => (
         <div key={item.label} className="flex min-w-0 flex-col gap-1.5">
           <dt className="text-xs text-faint">{item.label}</dt>
-          <dd className="truncate text-[0.9375rem] font-medium tabular-nums">{item.value}</dd>
+          <dd className="truncate text-[0.9375rem] font-medium tabular-nums">
+            {item.value}
+          </dd>
         </div>
       ))}
     </dl>

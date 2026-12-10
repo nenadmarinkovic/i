@@ -6,7 +6,11 @@ import { usePathname } from "next/navigation";
 import { NAV, type NavBadge, type NavHref } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-export function NavMenu({ badges = {} }: { badges?: Partial<Record<NavHref, NavBadge>> }) {
+export function NavMenu({
+  badges = {},
+}: {
+  badges?: Partial<Record<NavHref, NavBadge>>;
+}) {
   const pathname = usePathname();
 
   return (
@@ -32,7 +36,11 @@ export function NavMenu({ badges = {} }: { badges?: Partial<Record<NavHref, NavB
                   <span
                     className={cn(
                       "inline-flex items-center gap-2 text-sm font-normal tabular-nums",
-                      badge.tone === "signal" ? "font-medium text-signal" : current ? "text-muted-foreground" : "text-faint",
+                      badge.tone === "signal"
+                        ? "font-medium text-signal"
+                        : current
+                          ? "text-muted-foreground"
+                          : "text-faint",
                     )}
                   >
                     {badge.live && (

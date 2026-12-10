@@ -2,7 +2,13 @@
 
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 import { Hint } from "@/components/hint";
 import { pill } from "@/components/pill";
@@ -10,7 +16,11 @@ import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
 function isTyping(target: EventTarget | null) {
-  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+  );
 }
 
 export function Composer({
@@ -37,8 +47,15 @@ export function Composer({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== shortcut || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target) || document.querySelector("[role=dialog]")) return;
+      if (
+        event.key.toLowerCase() !== shortcut ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
+      if (isTyping(event.target) || document.querySelector("[role=dialog]"))
+        return;
       event.preventDefault();
       input.current?.focus();
     };
@@ -90,7 +107,14 @@ export function Composer({
         />
         {ready ? (
           <Hint label="Add" keys={["Enter"]}>
-            <button type="submit" aria-label={label} className={cn(pill.primary, "h-8 px-3.5 animate-in fade-in zoom-in-95 duration-150")}>
+            <button
+              type="submit"
+              aria-label={label}
+              className={cn(
+                pill.primary,
+                "h-8 px-3.5 animate-in fade-in zoom-in-95 duration-150",
+              )}
+            >
               Add
             </button>
           </Hint>
