@@ -15,7 +15,13 @@ const LENGTHS = [
   { minutes: 120, label: "2 h" },
 ];
 
-export function FocusControls({ running, waiting }: { running: boolean; waiting: boolean }) {
+export function FocusControls({
+  running,
+  waiting,
+}: {
+  running: boolean;
+  waiting: boolean;
+}) {
   const [pending, startTransition] = useTransition();
   const [chosen, setChosen] = useState<number | null>(null);
   const busy = pending || waiting;
@@ -32,8 +38,17 @@ export function FocusControls({ running, waiting }: { running: boolean; waiting:
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {running ? (
-        <Button size="lg" disabled={busy} onClick={() => startTransition(() => stopFocus())} className={button}>
-          {busy ? <Spinner size={18} /> : <HugeiconsIcon icon={StopCircleIcon} size={18} strokeWidth={1.75} />}
+        <Button
+          size="lg"
+          disabled={busy}
+          onClick={() => startTransition(() => stopFocus())}
+          className={button}
+        >
+          {busy ? (
+            <Spinner size={18} />
+          ) : (
+            <HugeiconsIcon icon={StopCircleIcon} size={18} strokeWidth={1.75} />
+          )}
           Stop focus
         </Button>
       ) : (
@@ -59,7 +74,10 @@ export function FocusControls({ running, waiting }: { running: boolean; waiting:
         ))
       )}
       {busy && (
-        <span role="status" className="flex w-full items-center justify-end gap-2 text-sm text-muted-foreground">
+        <span
+          role="status"
+          className="flex w-full items-center justify-end gap-2 text-sm text-muted-foreground"
+        >
           <Spinner size={14} className="text-faint" />
           Waiting for your Mac
         </span>

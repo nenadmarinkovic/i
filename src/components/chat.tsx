@@ -61,7 +61,8 @@ export function Chat() {
     const onAsk = (event: Event) => {
       const question = (event as CustomEvent<string>).detail;
       setOpen(true);
-      if (typeof question === "string" && question.trim()) sendRef.current(question);
+      if (typeof question === "string" && question.trim())
+        sendRef.current(question);
     };
     window.addEventListener("i:ask", onAsk);
     return () => window.removeEventListener("i:ask", onAsk);
@@ -148,7 +149,8 @@ export function Chat() {
         }),
         signal: abort.signal,
       });
-      if (!response.ok || !response.body) throw new Error("The request failed.");
+      if (!response.ok || !response.body)
+        throw new Error("The request failed.");
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -235,9 +237,7 @@ export function Chat() {
       >
         <header className="flex h-14 shrink-0 items-center gap-1 pr-2 pl-4">
           <div className="min-w-0 flex-1">
-            <p className="font-sans text-sm leading-tight font-medium">
-              Ask i
-            </p>
+            <p className="font-sans text-sm leading-tight font-medium">Ask i</p>
             <p className="truncate font-sans text-xs leading-tight text-muted-foreground">
               Tasks, notes, focus and scroll
             </p>
@@ -271,9 +271,7 @@ export function Chat() {
           className="flex-1 overflow-y-auto overscroll-contain px-4 py-4"
         >
           {messages.length === 0 ? (
-            <div
-              className="flex h-full flex-col justify-end gap-3"
-            >
+            <div className="flex h-full flex-col justify-end gap-3">
               <p className="animate-in font-sans text-sm text-muted-foreground duration-300 fade-in">
                 Short answers from your own i data.
               </p>

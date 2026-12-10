@@ -22,7 +22,12 @@ import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { addTask, saveNote, startFocus, stopFocus } from "@/app/actions";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { localDay } from "@/lib/dates";
 import { LINKS } from "@/lib/links";
@@ -102,11 +107,24 @@ export function CommandPalette() {
             group: "Add",
             label: `Add task: ${when?.text || tagged.text}`,
             hint:
-              [when?.day && whenLabel(when.day, when.time, localDay(now)), when?.day && when.repeat && repeatLabel(when.repeat, when.day), tagged.project && `#${tagged.project}`]
+              [
+                when?.day && whenLabel(when.day, when.time, localDay(now)),
+                when?.day && when.repeat && repeatLabel(when.repeat, when.day),
+                tagged.project && `#${tagged.project}`,
+              ]
                 .filter(Boolean)
                 .join(" · ") || undefined,
             icon: when?.day ? Clock01Icon : PlusSignIcon,
-            run: () => addTask(crypto.randomUUID(), when?.text || tagged.text, when?.day ?? null, when?.time ?? null, when?.repeat ?? null, 0, tagged.project),
+            run: () =>
+              addTask(
+                crypto.randomUUID(),
+                when?.text || tagged.text,
+                when?.day ?? null,
+                when?.time ?? null,
+                when?.repeat ?? null,
+                0,
+                tagged.project,
+              ),
           },
           {
             id: "note",
@@ -171,7 +189,10 @@ export function CommandPalette() {
       {
         id: "theme",
         group: "Settings",
-        label: resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme",
+        label:
+          resolvedTheme === "dark"
+            ? "Switch to light theme"
+            : "Switch to dark theme",
         icon: Moon02Icon,
         keywords: "theme dark light mode",
         run: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
@@ -180,18 +201,23 @@ export function CommandPalette() {
 
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
     const matching = fixed.filter((item) => {
-      const haystack = `${item.group} ${item.label} ${item.keywords ?? ""}`.toLowerCase();
+      const haystack =
+        `${item.group} ${item.label} ${item.keywords ?? ""}`.toLowerCase();
       return words.every((word) => haystack.includes(word));
     });
     const timed = Boolean(when && (when.day || when.time || when.repeat));
-    const ordered = timed ? [dynamic[1], dynamic[0], dynamic[2]].filter(Boolean) : dynamic;
+    const ordered = timed
+      ? [dynamic[1], dynamic[0], dynamic[2]].filter(Boolean)
+      : dynamic;
     return matching.length > 0 ? [...matching, ...ordered] : ordered;
   }, [text, router, resolvedTheme, setTheme]);
 
   const current = Math.min(active, Math.max(0, items.length - 1));
 
   useEffect(() => {
-    listRef.current?.querySelector(`[data-index="${current}"]`)?.scrollIntoView({ block: "nearest" });
+    listRef.current
+      ?.querySelector(`[data-index="${current}"]`)
+      ?.scrollIntoView({ block: "nearest" });
   }, [current]);
 
   function choose(item: Item | undefined) {
@@ -206,11 +232,21 @@ export function CommandPalette() {
 
   return (
     <Dialog open={open} onOpenChange={show}>
-      <DialogContent className="top-[18%] translate-y-0 gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-xl" showCloseButton={false}>
+      <DialogContent
+        className="top-[18%] translate-y-0 gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-xl"
+        showCloseButton={false}
+      >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
-        <DialogDescription className="sr-only">Go to a page, add a task or note, start focus, open a link or ask i.</DialogDescription>
+        <DialogDescription className="sr-only">
+          Go to a page, add a task or note, start focus, open a link or ask i.
+        </DialogDescription>
         <div className="flex items-center gap-3.5 px-6">
-          <HugeiconsIcon icon={Search01Icon} size={20} strokeWidth={1.75} className="shrink-0 text-muted-foreground" />
+          <HugeiconsIcon
+            icon={Search01Icon}
+            size={20}
+            strokeWidth={1.75}
+            className="shrink-0 text-muted-foreground"
+          />
           <input
             autoFocus
             value={query}
@@ -224,7 +260,9 @@ export function CommandPalette() {
                 setActive((current + 1) % Math.max(1, items.length));
               } else if (event.key === "ArrowUp") {
                 event.preventDefault();
-                setActive((current - 1 + items.length) % Math.max(1, items.length));
+                setActive(
+                  (current - 1 + items.length) % Math.max(1, items.length),
+                );
               } else if (event.key === "Enter") {
                 event.preventDefault();
                 choose(items[current]);
@@ -233,21 +271,36 @@ export function CommandPalette() {
             placeholder="Type a command, a task or a question"
             aria-label="Command"
             aria-controls="command-list"
-            aria-activedescendant={items[current] ? `command-${current}` : undefined}
+            aria-activedescendant={
+              items[current] ? `command-${current}` : undefined
+            }
             role="combobox"
             aria-expanded
             className="h-16 min-w-0 flex-1 bg-transparent text-[1.0625rem] outline-none placeholder:text-faint"
           />
           <Kbd className="max-sm:hidden">Esc</Kbd>
         </div>
-        <ul id="command-list" ref={listRef} role="listbox" className="max-h-[min(26rem,60vh)] overflow-y-auto bg-muted/40 px-3 pt-1 pb-3">
-          {items.length === 0 && <li className="px-3 py-10 text-center text-sm text-faint">Type something to add or ask</li>}
+        <ul
+          id="command-list"
+          ref={listRef}
+          role="listbox"
+          className="max-h-[min(26rem,60vh)] overflow-y-auto bg-muted/40 px-3 pt-1 pb-3"
+        >
+          {items.length === 0 && (
+            <li className="px-3 py-10 text-center text-sm text-faint">
+              Type something to add or ask
+            </li>
+          )}
           {items.map((item, index) => {
             const heading = item.group !== lastGroup ? item.group : null;
             lastGroup = item.group;
             return (
               <li key={item.id} role="none">
-                {heading && <p className="px-3 pt-4 pb-2 text-xs font-medium text-faint">{heading}</p>}
+                {heading && (
+                  <p className="px-3 pt-4 pb-2 text-xs font-medium text-faint">
+                    {heading}
+                  </p>
+                )}
                 <button
                   id={`command-${index}`}
                   data-index={index}
@@ -261,11 +314,26 @@ export function CommandPalette() {
                     index === current && "bg-background dark:bg-card",
                   )}
                 >
-                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", index === current ? "bg-muted text-foreground" : "text-muted-foreground")}>
-                    <HugeiconsIcon icon={item.icon} size={18} strokeWidth={1.75} />
+                  <span
+                    className={cn(
+                      "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                      index === current
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    <HugeiconsIcon
+                      icon={item.icon}
+                      size={18}
+                      strokeWidth={1.75}
+                    />
                   </span>
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.hint && <span className="shrink-0 text-sm text-faint">{item.hint}</span>}
+                  {item.hint && (
+                    <span className="shrink-0 text-sm text-faint">
+                      {item.hint}
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -273,14 +341,29 @@ export function CommandPalette() {
         </ul>
         <div className="hidden items-center gap-5 bg-muted/40 px-6 pt-1 pb-4 text-xs text-muted-foreground sm:flex">
           <span className="inline-flex items-center gap-1.5">
-            <Kbd><HugeiconsIcon icon={ArrowUp01Icon} size={12} strokeWidth={2} /></Kbd>
-            <Kbd><HugeiconsIcon icon={ArrowDown01Icon} size={12} strokeWidth={2} /></Kbd> Move
+            <Kbd>
+              <HugeiconsIcon icon={ArrowUp01Icon} size={12} strokeWidth={2} />
+            </Kbd>
+            <Kbd>
+              <HugeiconsIcon icon={ArrowDown01Icon} size={12} strokeWidth={2} />
+            </Kbd>{" "}
+            Move
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Kbd><HugeiconsIcon icon={ArrowTurnBackwardIcon} size={12} strokeWidth={2} /></Kbd> Run
+            <Kbd>
+              <HugeiconsIcon
+                icon={ArrowTurnBackwardIcon}
+                size={12}
+                strokeWidth={2}
+              />
+            </Kbd>{" "}
+            Run
           </span>
           <span className="ml-auto inline-flex items-center gap-1.5">
-            <Kbd><HugeiconsIcon icon={CommandIcon} size={12} strokeWidth={2} />K</Kbd> Toggle
+            <Kbd>
+              <HugeiconsIcon icon={CommandIcon} size={12} strokeWidth={2} />K
+            </Kbd>{" "}
+            Toggle
           </span>
         </div>
       </DialogContent>

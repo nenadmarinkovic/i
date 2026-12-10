@@ -9,12 +9,20 @@ export async function Transit() {
   const items = await departures();
 
   return (
-    <Card plain id="transit-heading" title="Departures" subtitle={`From ${STOP.name}`} className="h-full">
+    <Card
+      plain
+      id="transit-heading"
+      title="Departures"
+      subtitle={`From ${STOP.name}`}
+      className="h-full"
+    >
       {items && items.length > 0 ? (
         <DepartureBoard items={items} />
       ) : (
         <p className="text-[0.9375rem] text-faint">
-          {items ? "No departures right now." : "Departures are unavailable right now."}
+          {items
+            ? "No departures right now."
+            : "Departures are unavailable right now."}
         </p>
       )}
     </Card>

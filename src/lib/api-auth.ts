@@ -9,16 +9,23 @@ function digest(value: string) {
 export function rejectUnauthorized(request: Request): Response | null {
   const token = process.env.FOCUS_TOKEN;
   if (!token) {
-    return Response.json({ error: "FOCUS_TOKEN is not set on the server" }, { status: 503 });
+    return Response.json(
+      { error: "FOCUS_TOKEN is not set on the server" },
+      { status: 503 },
+    );
   }
-  const match = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "");
+  const match = /^Bearer (.+)$/.exec(
+    request.headers.get("authorization") ?? "",
+  );
   if (!match || !timingSafeEqual(digest(match[1]), digest(token))) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   return null;
 }
 
-export async function readJson(request: Request): Promise<{ body: unknown } | Response> {
+export async function readJson(
+  request: Request,
+): Promise<{ body: unknown } | Response> {
   try {
     return { body: await request.json() };
   } catch {

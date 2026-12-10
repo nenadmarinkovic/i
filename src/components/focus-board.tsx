@@ -43,12 +43,7 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section
-      className={cn(
-        "flex min-w-0 flex-col gap-5",
-        className,
-      )}
-    >
+    <section className={cn("flex min-w-0 flex-col gap-5", className)}>
       <div className="flex min-h-6 items-center justify-between gap-3">
         <h2 className="text-[0.9375rem] font-medium">{label}</h2>
         {status}
@@ -127,7 +122,9 @@ function Sessions({ items, nowMs }: { items: FocusSession[]; nowMs: number }) {
 function Sites({ items }: { items: Array<{ site: Site; minutes: number }> }) {
   const total = items.reduce((sum, s) => sum + s.minutes, 0);
   if (total === 0)
-    return <p className="text-[0.9375rem] text-faint">No scrolling this week.</p>;
+    return (
+      <p className="text-[0.9375rem] text-faint">No scrolling this week.</p>
+    );
   return (
     <ul className="flex flex-col gap-4">
       {items.map((item) => (
@@ -229,119 +226,128 @@ export async function FocusBoard() {
     <div className="flex flex-col gap-10 sm:gap-12">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="flex flex-col gap-3">
-          <h1 className="font-display text-[2.25rem] leading-none tracking-tight sm:text-[2.75rem]">Focus</h1>
+          <h1 className="font-display text-[2.25rem] leading-none tracking-tight sm:text-[2.75rem]">
+            Focus
+          </h1>
           <p className="text-[0.9375rem] text-muted-foreground">
             {minutes(focusToday)} focused today
             {target.focus ? ` of ${formatMinutes(target.focus)}` : ""}
-            {streak > 0 ? `, ${streak} ${streak === 1 ? "day" : "days"} in a row` : ""}
+            {streak > 0
+              ? `, ${streak} ${streak === 1 ? "day" : "days"} in a row`
+              : ""}
           </p>
         </div>
-        <FocusControls running={Boolean(running)} waiting={pendingCommand(now) !== null} />
+        <FocusControls
+          running={Boolean(running)}
+          waiting={pendingCommand(now) !== null}
+        />
       </header>
-    <div className="flex flex-col gap-14 sm:gap-16">
-      <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
-        <Panel
-          label="Focus today"
-          status={
-            running ? (
-              <FocusRunning end={running.end} />
-            ) : (
-              <Badge variant="secondary">Not focusing</Badge>
-            )
-          }
-        >
-          <Figure
-            value={minutes(focusToday)}
-            meta={
-              todaySessions.length > 0
-                ? `${todaySessions.length} ${todaySessions.length === 1 ? "session" : "sessions"}, ${completed} completed`
-                : "No sessions yet"
+      <div className="flex flex-col gap-14 sm:gap-16">
+        <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
+          <Panel
+            label="Focus today"
+            status={
+              running ? (
+                <FocusRunning end={running.end} />
+              ) : (
+                <Badge variant="secondary">Not focusing</Badge>
+              )
             }
-          />
-        </Panel>
-        <Panel
-          label="Scroll today"
-          status={
-            live ? (
-              <Badge className="gap-1.5 bg-signal/10 text-signal">
-                <span className="size-1.5 animate-pulse rounded-full bg-signal motion-reduce:animate-none" />
-                On {SITES[live.site]} now
-              </Badge>
-            ) : (
-              <Badge variant="secondary">
-                {scrollToday > 0 ? "Not scrolling" : "Clean so far"}
-              </Badge>
-            )
-          }
-        >
-          <Figure
-            value={minutes(scrollToday)}
-            meta={
-              sitesToday.length > 0
-                ? sitesToday
-                    .map((s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`)
-                    .join(" · ")
-                : "Nothing scrolled today"
+          >
+            <Figure
+              value={minutes(focusToday)}
+              meta={
+                todaySessions.length > 0
+                  ? `${todaySessions.length} ${todaySessions.length === 1 ? "session" : "sessions"}, ${completed} completed`
+                  : "No sessions yet"
+              }
+            />
+          </Panel>
+          <Panel
+            label="Scroll today"
+            status={
+              live ? (
+                <Badge className="gap-1.5 bg-signal/10 text-signal">
+                  <span className="size-1.5 animate-pulse rounded-full bg-signal motion-reduce:animate-none" />
+                  On {SITES[live.site]} now
+                </Badge>
+              ) : (
+                <Badge variant="secondary">
+                  {scrollToday > 0 ? "Not scrolling" : "Clean so far"}
+                </Badge>
+              )
             }
-          />
-        </Panel>
-      </div>
-
-      <section className="flex flex-col gap-6">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-[0.9375rem] font-medium">This week</h2>
-          {ratio !== null && (
-            <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground tabular-nums">
-                {ratio}%
-              </span>{" "}
-              of tracked time was focus
-            </p>
-          )}
+          >
+            <Figure
+              value={minutes(scrollToday)}
+              meta={
+                sitesToday.length > 0
+                  ? sitesToday
+                      .map(
+                        (s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`,
+                      )
+                      .join(" · ")
+                  : "Nothing scrolled today"
+              }
+            />
+          </Panel>
         </div>
-        <WeekChart data={data} max={max} />
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 pt-2 sm:grid-cols-3 lg:grid-cols-6">
-          <Stat label="Focus this week" value={minutes(focusWeek)} />
-          <Stat label="Focus a day" value={minutes(average(focusDays))} />
-          <Stat
-            label="Best day"
-            value={best && best.minutes > 0 ? best.name : "None yet"}
-          />
-          <Stat label="Scroll this week" value={minutes(scrollWeek)} />
-          <Stat label="Scroll a day" value={minutes(average(scrollDays))} />
-          <Stat
-            label="Mostly"
-            value={
-              sitesWeek[0] && sitesWeek[0].minutes > 0
-                ? SITES[sitesWeek[0].site]
-                : "Nowhere"
-            }
-          />
-        </dl>
-      </section>
 
-      <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
-        <Panel label="Sessions today">
-          <Sessions items={todaySessions} nowMs={nowMs} />
-        </Panel>
-        <Panel label="Scroll by site, this week">
-          <Sites items={sitesWeek.filter((s) => s.minutes > 0)} />
-        </Panel>
-        <Panel
-          label="Goals"
-          status={
-            streak > 0 && (
-              <Badge className="bg-signal/10 text-signal">
-                {streak} {streak === 1 ? "day" : "days"} in a row
-              </Badge>
-            )
-          }
-          className="md:col-span-2"
-        >
-          <GoalsForm goals={target} />
-        </Panel>
+        <section className="flex flex-col gap-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[0.9375rem] font-medium">This week</h2>
+            {ratio !== null && (
+              <p className="text-sm text-muted-foreground">
+                <span className="font-medium text-foreground tabular-nums">
+                  {ratio}%
+                </span>{" "}
+                of tracked time was focus
+              </p>
+            )}
+          </div>
+          <WeekChart data={data} max={max} />
+          <dl className="grid grid-cols-2 gap-x-8 gap-y-6 pt-2 sm:grid-cols-3 lg:grid-cols-6">
+            <Stat label="Focus this week" value={minutes(focusWeek)} />
+            <Stat label="Focus a day" value={minutes(average(focusDays))} />
+            <Stat
+              label="Best day"
+              value={best && best.minutes > 0 ? best.name : "None yet"}
+            />
+            <Stat label="Scroll this week" value={minutes(scrollWeek)} />
+            <Stat label="Scroll a day" value={minutes(average(scrollDays))} />
+            <Stat
+              label="Mostly"
+              value={
+                sitesWeek[0] && sitesWeek[0].minutes > 0
+                  ? SITES[sitesWeek[0].site]
+                  : "Nowhere"
+              }
+            />
+          </dl>
+        </section>
+
+        <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
+          <Panel label="Sessions today">
+            <Sessions items={todaySessions} nowMs={nowMs} />
+          </Panel>
+          <Panel label="Scroll by site, this week">
+            <Sites items={sitesWeek.filter((s) => s.minutes > 0)} />
+          </Panel>
+          <Panel
+            label="Goals"
+            status={
+              streak > 0 && (
+                <Badge className="bg-signal/10 text-signal">
+                  {streak} {streak === 1 ? "day" : "days"} in a row
+                </Badge>
+              )
+            }
+            className="md:col-span-2"
+          >
+            <GoalsForm goals={target} />
+          </Panel>
+        </div>
       </div>
-    </div>
     </div>
   );
 }
