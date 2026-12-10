@@ -4,8 +4,7 @@ import { NavMenu } from "@/components/nav-menu";
 import { formatMinutes, localDay, startOfDay } from "@/lib/dates";
 import { sessionsSince } from "@/lib/focus";
 import type { NavBadge, NavHref } from "@/lib/nav";
-import { reminders } from "@/lib/reminders";
-import { todos } from "@/lib/todos";
+import { tasks } from "@/lib/tasks";
 import { minutesWithin } from "@/lib/week";
 import { clockNow, isOverdue } from "@/lib/when";
 
@@ -28,17 +27,15 @@ export async function Overview() {
   const focusing = focusSessions.some(
     (s) => s.running && Date.parse(s.end) > nowMs,
   );
-  const open = todos(dayStart).filter((t) => !t.done).length;
-  const due = reminders(dayStart).filter((r) => !r.done && r.day <= today);
-  const overdue = due.filter((r) => isOverdue(r, today, time)).length;
+  const open = tasks(dayStart).filter((t) => !t.done);
+  const overdue = open.filter((t) => isOverdue(t, today, time)).length;
 
   const badges: Partial<Record<NavHref, NavBadge>> = {};
   if (focusing || focusMinutes > 0)
     badges["/focus"] = { value: formatMinutes(focusMinutes), live: focusing };
-  if (open > 0) badges["/todo"] = { value: String(open) };
-  if (due.length > 0)
-    badges["/reminders"] = {
-      value: String(due.length),
+  if (open.length > 0)
+    badges["/tasks"] = {
+      value: String(open.length),
       tone: overdue > 0 ? "signal" : undefined,
     };
 

@@ -28,25 +28,47 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
         return (
           <li
             key={item.key}
-            className="grid h-12 grid-cols-[1.75rem_minmax(0,1fr)_4.5rem] items-center gap-3 sm:grid-cols-[1.75rem_minmax(0,1fr)_auto_4.5rem]"
+            className="grid h-16 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3.5"
           >
-            <span className="flex h-6 items-center justify-center rounded-md bg-[#e3000f] text-xs font-bold text-white">
+            <span className="flex h-8 items-center justify-center rounded-lg bg-[#e3000f] text-sm font-bold text-white">
               {item.line}
             </span>
-            <span className="truncate text-[0.9375rem]" title={item.towards}>
-              {item.towards}
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span
+                className="truncate text-[0.9375rem] leading-tight"
+                title={item.towards}
+              >
+                {item.towards}
+              </span>
+              <span
+                className="truncate text-xs text-faint tabular-nums"
+                suppressHydrationWarning
+              >
+                {rest.length > 0
+                  ? `then ${rest.slice(0, 2).join(" · ")} min`
+                  : "No later departures"}
+              </span>
             </span>
-            <span className="hidden text-right text-sm text-faint tabular-nums sm:block" suppressHydrationWarning>
-              {rest.length > 0 && `then ${rest.slice(0, 2).join(" · ")}`}
-            </span>
-            <span className="flex items-baseline justify-end gap-1 tabular-nums" suppressHydrationWarning>
+            <span
+              className="flex items-baseline justify-end gap-1 tabular-nums"
+              suppressHydrationWarning
+            >
               {first === undefined ? (
                 <span className="text-faint">–</span>
               ) : first === 0 ? (
-                <span className="font-semibold text-signal">now</span>
+                <span className="text-2xl font-semibold tracking-tight text-signal">
+                  now
+                </span>
               ) : (
                 <>
-                  <span className={cn("text-lg font-semibold", soon && "text-signal")}>{first}</span>
+                  <span
+                    className={cn(
+                      "text-2xl font-semibold tracking-tight",
+                      soon && "text-signal",
+                    )}
+                  >
+                    {first}
+                  </span>
                   <span className="text-sm text-muted-foreground">min</span>
                 </>
               )}

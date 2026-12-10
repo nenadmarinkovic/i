@@ -13,7 +13,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowUp02Icon,
   Cancel01Icon,
-  Loading03Icon,
   PencilEdit02Icon,
   SparklesIcon,
   StopIcon,
@@ -21,6 +20,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -239,7 +239,7 @@ export function Chat() {
               Ask i
             </p>
             <p className="truncate font-sans text-xs leading-tight text-muted-foreground">
-              Todos, reminders, focus and scroll
+              Tasks, notes, focus and scroll
             </p>
           </div>
           {messages.length > 0 && (
@@ -436,11 +436,7 @@ function Typing({
       aria-live="polite"
     >
       <div className="flex items-center gap-2 font-sans text-sm">
-        <HugeiconsIcon
-          icon={Loading03Icon}
-          size={15}
-          className="shrink-0 animate-spin text-foreground/70 motion-reduce:animate-none"
-        />
+        <Spinner size={15} className="text-foreground/70" />
         <span className="shimmer-text">{text}…</span>
       </div>
       {writing && (

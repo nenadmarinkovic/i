@@ -1,10 +1,13 @@
 "use client";
 
+import { StopCircleIcon, Target02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { startFocus, stopFocus } from "@/app/actions";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 const LENGTHS = [
   { minutes: 25, label: "25 min" },
@@ -14,6 +17,7 @@ const LENGTHS = [
 
 export function FocusControls({ running, waiting }: { running: boolean; waiting: boolean }) {
   const [pending, startTransition] = useTransition();
+  const [chosen, setChosen] = useState<number | null>(null);
   const busy = pending || waiting;
   const router = useRouter();
 
@@ -23,10 +27,13 @@ export function FocusControls({ running, waiting }: { running: boolean; waiting:
     return () => clearInterval(timer);
   }, [waiting, router]);
 
+  const button = "h-11 gap-2 rounded-full px-5 text-[0.9375rem]";
+
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {running ? (
-        <Button size="lg" disabled={busy} onClick={() => startTransition(() => stopFocus())} className="h-11 rounded-full px-5 text-[0.9375rem]">
+        <Button size="lg" disabled={busy} onClick={() => startTransition(() => stopFocus())} className={button}>
+          {busy ? <Spinner size={18} /> : <HugeiconsIcon icon={StopCircleIcon} size={18} strokeWidth={1.75} />}
           Stop focus
         </Button>
       ) : (
@@ -36,14 +43,27 @@ export function FocusControls({ running, waiting }: { running: boolean; waiting:
             size="lg"
             variant={length.minutes === 25 ? "default" : "secondary"}
             disabled={busy}
-            className="h-11 rounded-full px-5 text-[0.9375rem]"
-            onClick={() => startTransition(() => startFocus(length.minutes))}
+            className={button}
+            onClick={() => {
+              setChosen(length.minutes);
+              startTransition(() => startFocus(length.minutes));
+            }}
           >
-            Focus {length.label}
+            {busy && chosen === length.minutes ? (
+              <Spinner size={18} />
+            ) : (
+              <HugeiconsIcon icon={Target02Icon} size={18} strokeWidth={1.75} />
+            )}
+            {length.label}
           </Button>
         ))
       )}
-      {busy && <span className="w-full text-right text-sm text-faint">Waiting for your Mac…</span>}
+      {busy && (
+        <span role="status" className="flex w-full items-center justify-end gap-2 text-sm text-muted-foreground">
+          <Spinner size={14} className="text-faint" />
+          Waiting for your Mac
+        </span>
+      )}
     </div>
   );
 }

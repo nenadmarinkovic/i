@@ -1,5 +1,5 @@
 import { readJson, rejectUnauthorized } from "@/lib/api-auth";
-import { markReminderDone } from "@/lib/reminders";
+import { markTaskDone } from "@/lib/tasks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,5 +13,5 @@ export async function POST(request: Request) {
   const id = (json.body as { id?: unknown } | null)?.id;
   if (typeof id !== "string" || !UUID.test(id)) return Response.json({ error: "invalid id" }, { status: 400 });
 
-  return markReminderDone(id) ? Response.json({ ok: true }) : Response.json({ error: "not found" }, { status: 404 });
+  return markTaskDone(id) ? Response.json({ ok: true }) : Response.json({ error: "not found" }, { status: 404 });
 }

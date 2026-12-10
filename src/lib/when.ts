@@ -162,8 +162,8 @@ export function whenLabel(day: string, time: string | null, today: string) {
   return time ? `${dayLabel(day, today)} ${time}` : dayLabel(day, today);
 }
 
-export function isOverdue(item: { day: string; time: string | null; done: boolean }, today: string, now: string) {
-  if (item.done) return false;
+export function isOverdue(item: { day: string | null; time: string | null; done: boolean }, today: string, now: string) {
+  if (item.done || item.day === null) return false;
   return item.day < today || (item.day === today && item.time !== null && item.time <= now);
 }
 

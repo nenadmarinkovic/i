@@ -1,9 +1,10 @@
 import { connection } from "next/server";
 
-import { ReminderList } from "@/components/reminder-list";
-import { addDays, localDay, startOfDay } from "@/lib/dates";
+import { TaskList } from "@/components/task-list";
 import { macSeen } from "@/lib/commands";
-import { MORNING, reminders } from "@/lib/reminders";
+import { addDays, localDay, startOfDay } from "@/lib/dates";
+import type { View } from "@/components/task-list";
+import { MORNING, projects, tasks } from "@/lib/tasks";
 import { clockNow } from "@/lib/when";
 
 function macInfo(now: Date) {
@@ -11,17 +12,19 @@ function macInfo(now: Date) {
   return seen ? { seen: seen.toISOString(), age: Math.max(0, (now.getTime() - seen.getTime()) / 1000) } : null;
 }
 
-export async function Reminders() {
+export async function Tasks({ by }: { by: Promise<View> }) {
   await connection();
   const now = new Date();
   return (
-    <ReminderList
-      items={reminders(startOfDay(now))}
+    <TaskList
+      items={tasks(startOfDay(now))}
       today={localDay(now)}
       tomorrow={localDay(addDays(now, 1))}
       now={clockNow(now)}
       mac={macInfo(now)}
       morning={MORNING}
+      projects={projects()}
+      by={await by}
     />
   );
 }

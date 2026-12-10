@@ -312,6 +312,37 @@
   }
 }
 
+.skeleton {
+  background-color: var(--muted);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--background) 55%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton 1.8s ease-in-out infinite;
+}
+
+.dark .skeleton {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--foreground) 7%, transparent) 50%,
+    transparent 70%
+  );
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
 .skeleton-write {
   animation: skeleton-write 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite both;
 }
@@ -341,6 +372,9 @@
     color: var(--foreground);
   }
   .skeleton-write {
+    animation: none;
+  }
+  .skeleton {
     animation: none;
   }
 }

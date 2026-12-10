@@ -6,9 +6,11 @@ import { requireAuth } from "@/lib/auth-server";
 import { queueCommand } from "@/lib/commands";
 import { FOCUS_GOALS, SCROLL_BUDGETS } from "@/lib/goal-options";
 import { setGoal } from "@/lib/goals";
-import * as reminders from "@/lib/reminders";
-import * as todos from "@/lib/todos";
+import * as notes from "@/lib/notes";
+import * as tasks from "@/lib/tasks";
 import { isPriority, type Priority } from "@/lib/priority";
+import { isNoteColor } from "@/lib/note-colors";
+import { cleanProject } from "@/lib/project";
 import { REPEATS, type Repeat } from "@/lib/when";
 
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -20,13 +22,10 @@ function id(value: unknown) {
   return value;
 }
 
-function requiredDay(value: unknown) {
+function optionalDay(value: unknown) {
+  if (value === null || value === undefined) return null;
   if (typeof value !== "string" || !DAY.test(value)) throw new Error("Invalid day");
   return value;
-}
-
-function optionalDay(value: unknown) {
-  return value === null || value === undefined ? null : requiredDay(value);
 }
 
 function clock(value: unknown) {
@@ -46,78 +45,78 @@ function text(value: unknown, max: number) {
   return trimmed || null;
 }
 
-export async function addTodo(todoId: string, value: string, day: string | null = null, priority: Priority = 0) {
-  await requireAuth();
-  const body = text(value, 300);
-  if (!body) return;
-  todos.addTodo(id(todoId), body, optionalDay(day), level(priority));
-  refresh();
+function due(day: unknown, time: unknown, repeat: unknown) {
+  const date = optionalDay(day);
+  return { day: date, time: date ? clock(time) : null, repeat: date ? cycle(repeat) : null };
 }
 
-export async function updateTodo(todoId: string, day: string | null, priority: Priority) {
-  await requireAuth();
-  todos.updateTodo(id(todoId), optionalDay(day), level(priority));
-  refresh();
-}
-
-export async function setTodoDone(todoId: string, done: boolean) {
-  await requireAuth();
-  todos.setTodoDone(id(todoId), done === true);
-  refresh();
-}
-
-export async function deleteTodo(todoId: string) {
-  await requireAuth();
-  todos.deleteTodo(id(todoId));
-  refresh();
-}
-
-export async function addReminder(
-  reminderId: string,
+export async function addTask(
+  taskId: string,
   value: string,
-  day: string,
-  time: string | null,
+  day: string | null = null,
+  time: string | null = null,
   repeat: Repeat | null = null,
   priority: Priority = 0,
+  project: string | null = null,
 ) {
   await requireAuth();
   const body = text(value, 300);
   if (!body) return;
-  reminders.addReminder(id(reminderId), body, requiredDay(day), clock(time), cycle(repeat), level(priority));
+  const when = due(day, time, repeat);
+  tasks.addTask(id(taskId), body, when.day, when.time, when.repeat, level(priority), cleanProject(project));
   refresh();
 }
 
-export async function updateReminder(reminderId: string, day: string, time: string | null, repeat: Repeat | null, priority: Priority) {
+export async function updateTask(
+  taskId: string,
+  day: string | null,
+  time: string | null,
+  repeat: Repeat | null,
+  priority: Priority,
+  project: string | null,
+) {
   await requireAuth();
-  reminders.updateReminder(id(reminderId), requiredDay(day), clock(time), cycle(repeat), level(priority));
+  const when = due(day, time, repeat);
+  tasks.updateTask(id(taskId), when.day, when.time, when.repeat, level(priority), cleanProject(project));
   refresh();
 }
 
-export async function setReminderDone(reminderId: string, done: boolean) {
+export async function setTaskDone(taskId: string, done: boolean) {
   await requireAuth();
-  reminders.setReminderDone(id(reminderId), done === true);
+  tasks.setTaskDone(id(taskId), done === true);
   refresh();
 }
 
-export async function deleteReminder(reminderId: string) {
+export async function deleteTask(taskId: string) {
   await requireAuth();
-  reminders.deleteReminder(id(reminderId));
+  tasks.deleteTask(id(taskId));
   refresh();
 }
 
-export async function renameTodo(todoId: string, value: string) {
+export async function renameTask(taskId: string, value: string) {
   await requireAuth();
   const body = text(value, 300);
   if (!body) return;
-  todos.renameTodo(id(todoId), body);
+  tasks.renameTask(id(taskId), body);
   refresh();
 }
 
-export async function renameReminder(reminderId: string, value: string) {
+export async function saveNote(noteId: string, value: string, color: string | null = null) {
   await requireAuth();
-  const body = text(value, 300);
-  if (!body) return;
-  reminders.renameReminder(id(reminderId), body);
+  const body = typeof value === "string" ? value.slice(0, 20_000) : "";
+  if (body.trim()) notes.saveNote(id(noteId), body, isNoteColor(color) ? color : null);
+  else notes.deleteNote(id(noteId));
+}
+
+export async function setNoteColor(noteId: string, color: string) {
+  await requireAuth();
+  if (!isNoteColor(color)) throw new Error("Invalid color");
+  notes.setNoteColor(id(noteId), color);
+}
+
+export async function deleteNote(noteId: string) {
+  await requireAuth();
+  notes.deleteNote(id(noteId));
   refresh();
 }
 

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { FocusRunning } from "@/components/focus-running";
 import { FocusControls } from "@/components/focus-controls";
 import { GoalsForm } from "@/components/goals-form";
+import { ShowMore } from "@/components/show-more";
 import { Badge } from "@/components/ui/badge";
 import { WeekChart, type WeekPoint } from "@/components/week-chart";
 import {
@@ -85,8 +86,8 @@ function Sessions({ items, nowMs }: { items: FocusSession[]; nowMs: number }) {
       </p>
     );
   return (
-    <ol className="flex flex-col">
-      {items.map((session) => {
+    <ShowMore
+      items={items.map((session) => {
         const live = session.running && Date.parse(session.end) > nowMs;
         const length =
           (Math.min(Date.parse(session.end), nowMs) -
@@ -119,7 +120,7 @@ function Sessions({ items, nowMs }: { items: FocusSession[]; nowMs: number }) {
           </li>
         );
       })}
-    </ol>
+    />
   );
 }
 

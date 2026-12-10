@@ -2,10 +2,15 @@
 
 import {
   AiChat02Icon,
+  ArrowDown01Icon,
+  ArrowTurnBackwardIcon,
+  ArrowUp01Icon,
+  CommandIcon,
   ArrowRight01Icon,
   Clock01Icon,
   Link04Icon,
   Moon02Icon,
+  Note01Icon,
   PlusSignIcon,
   Search01Icon,
   StopCircleIcon,
@@ -16,11 +21,12 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-import { addReminder, addTodo, startFocus, stopFocus } from "@/app/actions";
+import { addTask, saveNote, startFocus, stopFocus } from "@/app/actions";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { localDay } from "@/lib/dates";
 import { LINKS } from "@/lib/links";
+import { parseProject } from "@/lib/project";
 import { cn } from "@/lib/utils";
 import { parseWhen, repeatLabel, whenLabel } from "@/lib/when";
 
@@ -37,8 +43,8 @@ type Item = {
 const PAGES = [
   { href: "/", label: "Today" },
   { href: "/focus", label: "Focus" },
-  { href: "/todo", label: "Todo" },
-  { href: "/reminders", label: "Reminders" },
+  { href: "/tasks", label: "Tasks" },
+  { href: "/notes", label: "Notes" },
 ];
 
 export function CommandPalette() {
@@ -78,7 +84,8 @@ export function CommandPalette() {
 
   const items = useMemo(() => {
     const now = new Date();
-    const when = text ? parseWhen(text, now) : null;
+    const tagged = parseProject(text);
+    const when = text ? parseWhen(tagged.text, now) : null;
     const dynamic: Item[] = text
       ? [
           {
@@ -91,25 +98,26 @@ export function CommandPalette() {
             },
           },
           {
-            id: "todo",
+            id: "task",
             group: "Add",
-            label: `Add todo: ${text}`,
-            icon: PlusSignIcon,
-            run: () => addTodo(crypto.randomUUID(), text),
+            label: `Add task: ${when?.text || tagged.text}`,
+            hint:
+              [when?.day && whenLabel(when.day, when.time, localDay(now)), when?.day && when.repeat && repeatLabel(when.repeat, when.day), tagged.project && `#${tagged.project}`]
+                .filter(Boolean)
+                .join(" · ") || undefined,
+            icon: when?.day ? Clock01Icon : PlusSignIcon,
+            run: () => addTask(crypto.randomUUID(), when?.text || tagged.text, when?.day ?? null, when?.time ?? null, when?.repeat ?? null, 0, tagged.project),
           },
           {
-            id: "reminder",
+            id: "note",
             group: "Add",
-            label: `Add reminder: ${when?.text || text}`,
-            hint: [
-              whenLabel(when?.day ?? localDay(now), when?.time ?? null, localDay(now)),
-              when?.repeat && repeatLabel(when.repeat, when.day ?? localDay(now)),
-            ]
-              .filter(Boolean)
-              .join(" · "),
-            icon: Clock01Icon,
-            run: () =>
-              addReminder(crypto.randomUUID(), when?.text || text, when?.day ?? localDay(now), when?.time ?? null, when?.repeat ?? null),
+            label: `Add note: ${text}`,
+            icon: Note01Icon,
+            run: async () => {
+              const id = crypto.randomUUID();
+              await saveNote(id, text);
+              router.push(`/notes?id=${id}`);
+            },
           },
         ]
       : [];
@@ -123,6 +131,14 @@ export function CommandPalette() {
         keywords: "page open go",
         run: () => router.push(page.href),
       })),
+      {
+        id: "note:new",
+        group: "Add",
+        label: "New note",
+        icon: Note01Icon,
+        keywords: "note write add create",
+        run: () => router.push("/notes?new"),
+      },
       ...[25, 50, 120].map((minutes) => ({
         id: `focus:${minutes}`,
         group: "Focus",
@@ -168,7 +184,7 @@ export function CommandPalette() {
       return words.every((word) => haystack.includes(word));
     });
     const timed = Boolean(when && (when.day || when.time || when.repeat));
-    const ordered = timed ? [dynamic[2], dynamic[1], dynamic[0]].filter(Boolean) : dynamic;
+    const ordered = timed ? [dynamic[1], dynamic[0], dynamic[2]].filter(Boolean) : dynamic;
     return matching.length > 0 ? [...matching, ...ordered] : ordered;
   }, [text, router, resolvedTheme, setTheme]);
 
@@ -192,7 +208,7 @@ export function CommandPalette() {
     <Dialog open={open} onOpenChange={show}>
       <DialogContent className="top-[18%] translate-y-0 gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-xl" showCloseButton={false}>
         <DialogTitle className="sr-only">Command palette</DialogTitle>
-        <DialogDescription className="sr-only">Go to a page, add a todo or reminder, start focus, open a link or ask i.</DialogDescription>
+        <DialogDescription className="sr-only">Go to a page, add a task or note, start focus, open a link or ask i.</DialogDescription>
         <div className="flex items-center gap-3.5 px-6">
           <HugeiconsIcon icon={Search01Icon} size={20} strokeWidth={1.75} className="shrink-0 text-muted-foreground" />
           <input
@@ -214,7 +230,7 @@ export function CommandPalette() {
                 choose(items[current]);
               }
             }}
-            placeholder="Type a command, a todo or a question"
+            placeholder="Type a command, a task or a question"
             aria-label="Command"
             aria-controls="command-list"
             aria-activedescendant={items[current] ? `command-${current}` : undefined}
@@ -257,14 +273,14 @@ export function CommandPalette() {
         </ul>
         <div className="hidden items-center gap-5 bg-muted/40 px-6 pt-1 pb-4 text-xs text-muted-foreground sm:flex">
           <span className="inline-flex items-center gap-1.5">
-            <Kbd>↑</Kbd>
-            <Kbd>↓</Kbd> Move
+            <Kbd><HugeiconsIcon icon={ArrowUp01Icon} size={12} strokeWidth={2} /></Kbd>
+            <Kbd><HugeiconsIcon icon={ArrowDown01Icon} size={12} strokeWidth={2} /></Kbd> Move
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Kbd>↵</Kbd> Run
+            <Kbd><HugeiconsIcon icon={ArrowTurnBackwardIcon} size={12} strokeWidth={2} /></Kbd> Run
           </span>
           <span className="ml-auto inline-flex items-center gap-1.5">
-            <Kbd>⌘K</Kbd> Toggle
+            <Kbd><HugeiconsIcon icon={CommandIcon} size={12} strokeWidth={2} />K</Kbd> Toggle
           </span>
         </div>
       </DialogContent>

@@ -21,8 +21,9 @@ export function QuickLinks() {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTyping(event.target) || document.querySelector("[role=dialog]"))
         return;
-      const link = LINKS[Number(event.key) - 1];
-      if (!/^[1-9]$/.test(event.key) || !link) return;
+      if (!/^[0-9]$/.test(event.key)) return;
+      const link = LINKS[(Number(event.key) + 9) % 10];
+      if (!link) return;
       event.preventDefault();
       window.open(link.href, "_blank", "noopener,noreferrer");
     };
@@ -31,8 +32,13 @@ export function QuickLinks() {
   }, []);
 
   return (
-    <Card plain id="links-heading" title="Links" subtitle="Keys 1–6 · opens in a new tab">
-      <ul className="-mx-2 -my-1 grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+    <Card
+      plain
+      id="links-heading"
+      title="Links"
+      subtitle={`Keys 1–${LINKS.length >= 10 ? "0" : LINKS.length}`}
+    >
+      <ul className="-mx-2 grid gap-x-8 sm:grid-cols-2">
         {LINKS.map((link, index) => (
           <li key={link.href}>
             <a
@@ -42,11 +48,15 @@ export function QuickLinks() {
               className="group/link flex h-12 items-center gap-3 rounded-lg px-2 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover"
             >
               <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground tabular-nums">
-                {index + 1}
+                {(index + 1) % 10}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[0.9375rem] leading-tight">{link.label}</span>
-                <span className="truncate text-xs text-faint">{link.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
+                <span className="truncate text-[0.9375rem] leading-tight">
+                  {link.label}
+                </span>
+                <span className="truncate text-xs text-faint">
+                  {host(link.href)}
+                </span>
               </span>
               <HugeiconsIcon
                 icon={ArrowUpRight01Icon}
@@ -61,4 +71,8 @@ export function QuickLinks() {
       </ul>
     </Card>
   );
+}
+
+function host(href: string) {
+  return href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 }

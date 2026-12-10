@@ -5,9 +5,9 @@ import { cacheLife } from "next/cache";
 import { FALLBACK_BETA, MODEL, anthropic, hasAI } from "@/lib/ai";
 import { chatContext } from "@/lib/chat-context";
 
-const INSTRUCTIONS = `You write the short brief at the top of "i", a personal start page. The data block below has today's todos, reminders, calendar, focus and scroll time, goals, weather and tram departures.
+const INSTRUCTIONS = `You write the summary of the day at the top of "i", a personal start page. The data block below has tasks, notes, focus and scroll time, goals, weather and tram departures.
 
-Write 2 or 3 plain sentences, at most 60 words, in English, addressed to the reader as "you". Say what matters for the rest of today, in this order of priority: overdue or due reminders and calendar events with their times, then rain if it is coming, then one line on yesterday's focus versus scroll or the goal streak when it is notable. Skip anything that is empty or ordinary. Do not list todos one by one. No greeting, no headings, no bullet points, no emoji, no advice beyond what the data supports. Only use facts from the data.`;
+Write 3 or 4 plain sentences, at most 80 words, in English, addressed to the reader as "you". Cover, in this order: how the day has gone so far, what needs to be done soon (overdue tasks first, then what is due today and in the next three days, with days and times, naming at most three items), then how much you have focused and scrolled today compared with the focus goal, the scroll budget and yesterday, naming the site that took most scroll time. Skip anything empty. Match the time of day: in the evening, look back and point to tomorrow. Do not list undated tasks one by one and do not mention notes unless one is clearly about today. No greeting, no headings, no bullet points, no emoji, no advice beyond what the data supports. Only use facts from the data; round times the way the data writes them.`;
 
 export type Part = "morning" | "afternoon" | "evening";
 
@@ -44,7 +44,7 @@ export async function brief(today: string, part: Part): Promise<string | null> {
       cacheLife({ stale: 60, revalidate: 300, expire: 600 });
       return null;
     }
-    cacheLife({ stale: 300, revalidate: 3 * 3600, expire: 6 * 3600 });
+    cacheLife({ stale: 300, revalidate: 3600, expire: 3 * 3600 });
     return text;
   } catch (error) {
     console.error("[brief]", error instanceof Error ? error.message : error);

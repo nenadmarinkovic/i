@@ -75,6 +75,38 @@ function migrate(db: DatabaseSync) {
   if (!hasColumn(db, "reminders", "next_id")) {
     db.exec("ALTER TABLE reminders ADD COLUMN next_id TEXT");
   }
+  const hadTasks = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tasks'").get() !== undefined;
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS tasks (
+      id         TEXT PRIMARY KEY,
+      text       TEXT NOT NULL,
+      due_day    TEXT,
+      due_time   TEXT,
+      repeat     TEXT,
+      priority   INTEGER NOT NULL DEFAULT 0,
+      next_id    TEXT,
+      created_at TEXT NOT NULL,
+      done_at    TEXT
+    );
+    CREATE INDEX IF NOT EXISTS tasks_due ON tasks (due_day, due_time);
+    CREATE TABLE IF NOT EXISTS notes (
+      id         TEXT PRIMARY KEY,
+      body       TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS notes_updated ON notes (updated_at);
+  `);
+  if (!hasColumn(db, "notes", "color")) db.exec("ALTER TABLE notes ADD COLUMN color TEXT");
+  if (!hasColumn(db, "tasks", "project")) db.exec("ALTER TABLE tasks ADD COLUMN project TEXT");
+  if (!hadTasks) {
+    db.exec(`
+      INSERT OR IGNORE INTO tasks (id, text, due_day, due_time, repeat, priority, next_id, created_at, done_at)
+        SELECT id, text, due_day, NULL, NULL, priority, NULL, created_at, done_at FROM todos;
+      INSERT OR IGNORE INTO tasks (id, text, due_day, due_time, repeat, priority, next_id, created_at, done_at)
+        SELECT id, text, due_day, due_time, repeat, priority, next_id, created_at, done_at FROM reminders;
+    `);
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS settings (
       key   TEXT PRIMARY KEY,

@@ -3,7 +3,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export function Section({
@@ -70,20 +69,6 @@ export function Stats({
       ))}
     </dl>
   );
-}
-
-export function Lines({ widths }: { widths: string[] }) {
-  return (
-    <div aria-hidden className="flex flex-col gap-3">
-      {widths.map((width, index) => (
-        <Skeleton key={`${width}-${index}`} className={`h-5 ${width}`} />
-      ))}
-    </div>
-  );
-}
-
-export function ChartSkeleton() {
-  return <Skeleton className="h-36 w-full" />;
 }
 
 export const HEADING = "text-[0.9375rem] font-medium text-foreground";

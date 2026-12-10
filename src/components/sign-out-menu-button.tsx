@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 export function SignOutMenuButton() {
   const router = useRouter();
@@ -28,7 +29,7 @@ export function SignOutMenuButton() {
       title="Sign out"
       className="text-muted-foreground"
     >
-      <HugeiconsIcon icon={Logout03Icon} size={17} strokeWidth={1.75} />
+      {pending ? <Spinner size={17} /> : <HugeiconsIcon icon={Logout03Icon} size={17} strokeWidth={1.75} />}
     </Button>
   );
 }

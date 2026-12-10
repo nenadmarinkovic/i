@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -77,8 +78,9 @@ export function LoginForm() {
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" disabled={busy || password.length === 0} className="h-10 w-full">
-        {busy ? "Signing in…" : "Sign in"}
+      <Button type="submit" size="lg" disabled={busy || password.length === 0} className="h-10 w-full gap-2">
+        {busy && <Spinner />}
+        {busy ? "Signing in" : "Sign in"}
       </Button>
     </form>
   );

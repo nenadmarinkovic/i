@@ -6,6 +6,8 @@ import {
   Clock01Icon,
   Delete02Icon,
   Flag02Icon,
+  Folder01Icon,
+  PlusSignIcon,
   MoreHorizontalIcon,
   RepeatIcon,
   Tick02Icon,
@@ -13,9 +15,14 @@ import {
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addDays, localDay } from "@/lib/dates";
 import { PRIORITIES, priorityTone, type Priority } from "@/lib/priority";
@@ -53,13 +60,27 @@ function Chip({
         className,
       )}
     >
-      <HugeiconsIcon icon={icon} size={16} strokeWidth={1.75} className={cn("shrink-0", tone ?? (active ? "text-foreground" : "text-faint"))} />
-      {label}
+      <HugeiconsIcon
+        icon={icon}
+        size={16}
+        strokeWidth={1.75}
+        className={cn(
+          "shrink-0",
+          tone ?? (active ? "text-foreground" : "text-faint"),
+        )}
+      />
+      <span className="min-w-0 truncate">{label}</span>
     </button>
   );
 }
 
-function Field({ children, onClear }: { children: ReactNode; onClear?: () => void }) {
+function Field({
+  children,
+  onClear,
+}: {
+  children: ReactNode;
+  onClear?: () => void;
+}) {
   return (
     <span className="relative inline-flex">
       {children}
@@ -77,7 +98,12 @@ function Field({ children, onClear }: { children: ReactNode; onClear?: () => voi
   );
 }
 
-function Option({ selected, children, hint, ...props }: { selected?: boolean; hint?: ReactNode } & React.ComponentProps<"button">) {
+function Option({
+  selected,
+  children,
+  hint,
+  ...props
+}: { selected?: boolean; hint?: ReactNode } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
@@ -89,7 +115,12 @@ function Option({ selected, children, hint, ...props }: { selected?: boolean; hi
     >
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {hint && <span className="text-xs text-faint">{hint}</span>}
-      <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} className={cn("text-foreground", !selected && "invisible")} />
+      <HugeiconsIcon
+        icon={Tick02Icon}
+        size={14}
+        strokeWidth={2}
+        className={cn("text-foreground", !selected && "invisible")}
+      />
     </button>
   );
 }
@@ -122,7 +153,9 @@ export function DateField({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Field onClear={optional && value !== null ? () => onChange(null) : undefined}>
+      <Field
+        onClear={optional && value !== null ? () => onChange(null) : undefined}
+      >
         <PopoverTrigger
           render={
             <Chip
@@ -141,7 +174,11 @@ export function DateField({
             <Option
               key={item.label}
               selected={value === item.day}
-              hint={asDate(item.day).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+              hint={asDate(item.day).toLocaleDateString("en-GB", {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              })}
               onClick={() => pick(item.day)}
             >
               {item.label}
@@ -168,9 +205,24 @@ export function DateField({
   );
 }
 
-const SLOTS = ["08:00", "09:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00"];
+const SLOTS = [
+  "08:00",
+  "09:00",
+  "10:00",
+  "12:00",
+  "14:00",
+  "16:00",
+  "18:00",
+  "20:00",
+];
 
-export function TimeField({ value, onChange }: { value: string | null; onChange: (time: string | null) => void }) {
+export function TimeField({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (time: string | null) => void;
+}) {
   const [open, setOpen] = useState(false);
   const pick = (time: string | null) => {
     onChange(time);
@@ -184,7 +236,16 @@ export function TimeField({ value, onChange }: { value: string | null; onChange:
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Field onClear={value !== null ? () => onChange(null) : undefined}>
-        <PopoverTrigger render={<Chip icon={Clock01Icon} label={value ?? "Time"} active={value !== null} clearable />} />
+        <PopoverTrigger
+          render={
+            <Chip
+              icon={Clock01Icon}
+              label={value ?? "Time"}
+              active={value !== null}
+              clearable
+            />
+          }
+        />
       </Field>
       <PopoverContent align="start" className="w-64 gap-3 p-3">
         <div className="grid grid-cols-4 gap-1.5">
@@ -195,7 +256,9 @@ export function TimeField({ value, onChange }: { value: string | null; onChange:
               onClick={() => pick(slot)}
               className={cn(
                 "h-8 rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/35",
-                value === slot ? "bg-foreground text-background" : "bg-muted hover:bg-muted/70",
+                value === slot
+                  ? "bg-foreground text-background"
+                  : "bg-muted hover:bg-muted/70",
               )}
             >
               {slot}
@@ -210,7 +273,11 @@ export function TimeField({ value, onChange }: { value: string | null; onChange:
             aria-label="Exact time"
             className="h-8 flex-1 border-0 bg-muted tabular-nums dark:bg-muted"
           />
-          <button type="button" onClick={() => pick(inAnHour())} className="h-8 rounded-md bg-muted px-2.5 text-sm whitespace-nowrap hover:bg-muted/70">
+          <button
+            type="button"
+            onClick={() => pick(inAnHour())}
+            className="h-8 rounded-md bg-muted px-2.5 text-sm whitespace-nowrap hover:bg-muted/70"
+          >
             In 1 h
           </button>
         </div>
@@ -222,7 +289,15 @@ export function TimeField({ value, onChange }: { value: string | null; onChange:
   );
 }
 
-export function RepeatField({ value, onChange, day }: { value: Repeat | null; onChange: (repeat: Repeat | null) => void; day: string }) {
+export function RepeatField({
+  value,
+  onChange,
+  day,
+}: {
+  value: Repeat | null;
+  onChange: (repeat: Repeat | null) => void;
+  day: string;
+}) {
   const [open, setOpen] = useState(false);
   const pick = (repeat: Repeat | null) => {
     onChange(repeat);
@@ -231,14 +306,27 @@ export function RepeatField({ value, onChange, day }: { value: Repeat | null; on
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Field onClear={value !== null ? () => onChange(null) : undefined}>
-        <PopoverTrigger render={<Chip icon={RepeatIcon} label={value ? repeatLabel(value, day) : "Repeat"} active={value !== null} clearable />} />
+        <PopoverTrigger
+          render={
+            <Chip
+              icon={RepeatIcon}
+              label={value ? repeatLabel(value, day) : "Repeat"}
+              active={value !== null}
+              clearable
+            />
+          }
+        />
       </Field>
       <PopoverContent align="start" className="w-56 gap-0 p-1.5">
         <Option selected={value === null} onClick={() => pick(null)}>
           Does not repeat
         </Option>
         {REPEATS.map((repeat) => (
-          <Option key={repeat} selected={value === repeat} onClick={() => pick(repeat)}>
+          <Option
+            key={repeat}
+            selected={value === repeat}
+            onClick={() => pick(repeat)}
+          >
             {repeatLabel(repeat, day)}
           </Option>
         ))}
@@ -247,11 +335,117 @@ export function RepeatField({ value, onChange, day }: { value: Repeat | null; on
   );
 }
 
-export function PriorityField({ value, onChange }: { value: Priority; onChange: (priority: Priority) => void }) {
+export function ProjectField({
+  value,
+  onChange,
+  projects,
+}: {
+  value: string | null;
+  onChange: (project: string | null) => void;
+  projects: string[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const name = query.replace(/\s+/g, " ").trim().slice(0, 40);
+  const known = [...new Set(value ? [value, ...projects] : projects)];
+  const matches = known.filter((p) =>
+    p.toLowerCase().includes(name.toLowerCase()),
+  );
+  const exact = known.some((p) => p.toLowerCase() === name.toLowerCase());
+  const pick = (project: string | null) => {
+    onChange(project);
+    setOpen(false);
+    setQuery("");
+  };
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setQuery("");
+      }}
+    >
+      <Field onClear={value !== null ? () => onChange(null) : undefined}>
+        <PopoverTrigger
+          render={
+            <Chip
+              icon={Folder01Icon}
+              label={value ?? "Project"}
+              active={value !== null}
+              clearable
+              className="max-w-56"
+            />
+          }
+        />
+      </Field>
+      <PopoverContent align="start" className="w-64 gap-1 p-1.5">
+        <Input
+          autoFocus
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            if (!name) return;
+            pick(
+              known.find((p) => p.toLowerCase() === name.toLowerCase()) ??
+                matches[0] ??
+                name,
+            );
+          }}
+          placeholder="Find or create a project"
+          aria-label="Project"
+          className="h-9 rounded-lg"
+        />
+        <div className="flex max-h-64 flex-col overflow-y-auto pt-1">
+          {matches.map((project) => (
+            <Option
+              key={project}
+              selected={value === project}
+              onClick={() => pick(project)}
+            >
+              {project}
+            </Option>
+          ))}
+          {name && !exact && (
+            <button
+              type="button"
+              onClick={() => pick(name)}
+              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
+            >
+              <HugeiconsIcon
+                icon={PlusSignIcon}
+                size={14}
+                strokeWidth={2}
+                className="shrink-0 text-faint"
+              />
+              <span className="min-w-0 truncate">Create “{name}”</span>
+            </button>
+          )}
+          {!name && (
+            <Option selected={value === null} onClick={() => pick(null)}>
+              No project
+            </Option>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function PriorityField({
+  value,
+  onChange,
+}: {
+  value: Priority;
+  onChange: (priority: Priority) => void;
+}) {
   return (
     <ToggleGroup
       value={value ? [String(value)] : []}
-      onValueChange={(next) => onChange((next.length ? Number(next[next.length - 1]) : 0) as Priority)}
+      onValueChange={(next) =>
+        onChange((next.length ? Number(next[next.length - 1]) : 0) as Priority)
+      }
       spacing={1}
       aria-label="Priority"
       className="rounded-full bg-muted p-0.5"
@@ -263,7 +457,12 @@ export function PriorityField({ value, onChange }: { value: Priority; onChange: 
           aria-label={`${p.label} priority`}
           className="h-8 gap-1.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:font-medium aria-pressed:text-foreground dark:hover:bg-card/60 dark:aria-pressed:bg-card"
         >
-          <HugeiconsIcon icon={Flag02Icon} size={14} strokeWidth={2} className={priorityTone(p.value)} />
+          <HugeiconsIcon
+            icon={Flag02Icon}
+            size={14}
+            strokeWidth={2}
+            className={priorityTone(p.value)}
+          />
           {p.short}
         </ToggleGroupItem>
       ))}
@@ -271,7 +470,67 @@ export function PriorityField({ value, onChange }: { value: Priority; onChange: 
   );
 }
 
-export function PriorityFlag({ value, className }: { value: Priority; className?: string }) {
+export function PriorityChip({
+  value,
+  onChange,
+}: {
+  value: Priority;
+  onChange: (priority: Priority) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = PRIORITIES.find((p) => p.value === value);
+  const pick = (priority: Priority) => {
+    onChange(priority);
+    setOpen(false);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <Field onClear={value ? () => onChange(0) : undefined}>
+        <PopoverTrigger
+          render={
+            <Chip
+              icon={Flag02Icon}
+              label={current?.label ?? "Priority"}
+              active={value !== 0}
+              tone={value ? priorityTone(value) : undefined}
+              clearable
+            />
+          }
+        />
+      </Field>
+      <PopoverContent align="start" className="w-48 gap-0 p-1.5">
+        {PRIORITIES.map((p) => (
+          <Option
+            key={p.value}
+            selected={value === p.value}
+            onClick={() => pick(p.value)}
+          >
+            <span className="inline-flex items-center gap-2">
+              <HugeiconsIcon
+                icon={Flag02Icon}
+                size={14}
+                strokeWidth={2}
+                className={priorityTone(p.value)}
+              />
+              {p.label}
+            </span>
+          </Option>
+        ))}
+        <Option selected={value === 0} onClick={() => pick(0)}>
+          No priority
+        </Option>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function PriorityFlag({
+  value,
+  className,
+}: {
+  value: Priority;
+  className?: string;
+}) {
   if (!value) return null;
   return (
     <HugeiconsIcon
@@ -284,7 +543,13 @@ export function PriorityFlag({ value, className }: { value: Priority; className?
   );
 }
 
-export function EditorRow({ label, children }: { label: string; children: ReactNode }) {
+export function EditorRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex min-h-10 items-center justify-between gap-6">
       <span className="text-sm text-muted-foreground">{label}</span>
@@ -311,27 +576,48 @@ export function ItemEditor({
           <button
             type="button"
             aria-label={label}
-            className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 max-sm:opacity-60"
+            className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
           >
-            <HugeiconsIcon icon={MoreHorizontalIcon} size={18} strokeWidth={2} />
+            <HugeiconsIcon
+              icon={MoreHorizontalIcon}
+              size={18}
+              strokeWidth={2}
+            />
           </button>
         }
       />
-      <PopoverContent align="end" sideOffset={6} initialFocus={(type) => type === "keyboard"} className="w-[min(24rem,calc(100vw-2rem))] gap-0 rounded-2xl p-0">
+      <PopoverContent
+        align="end"
+        sideOffset={6}
+        initialFocus={(type) => type === "keyboard"}
+        className="w-[min(24rem,calc(100vw-2rem))] gap-0 rounded-2xl p-0"
+      >
         <div className="flex flex-col gap-1 px-5 pt-5 pb-3">
           <p className="text-xs font-medium text-faint">Edit</p>
-          <p className="line-clamp-2 text-[0.9375rem] font-medium text-pretty">{title}</p>
+          <p className="line-clamp-2 text-[0.9375rem] font-medium text-pretty">
+            {title}
+          </p>
         </div>
         <div className="flex flex-col px-5 pb-3">{children}</div>
         <div className="bg-muted/50 p-2">
-          <button
-            type="button"
-            onClick={onDelete}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive"
-          >
-            <HugeiconsIcon icon={Delete02Icon} size={17} strokeWidth={1.75} />
-            Delete
-          </button>
+          <ConfirmDelete
+            title={`Delete “${title}”?`}
+            description="This task will be gone for good."
+            onConfirm={onDelete}
+            trigger={
+              <button
+                type="button"
+                className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive"
+              >
+                <HugeiconsIcon
+                  icon={Delete02Icon}
+                  size={17}
+                  strokeWidth={1.75}
+                />
+                Delete
+              </button>
+            }
+          />
         </div>
       </PopoverContent>
     </Popover>

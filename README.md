@@ -1,6 +1,6 @@
 # i
 
-Personal start page and daily organizer at i.nenadmarinkovic.com: today and weather, focus time, todo, reminders.
+Personal start page and daily organizer at i.nenadmarinkovic.com: today and weather, focus time, tasks, notes.
 
 - `src/` — the Next.js web app
 - `mac/Focus/` — the macOS menu bar app that blocks distracting sites and logs focus sessions
@@ -15,21 +15,19 @@ npm run dev
 
 ## Chat
 
-The round button at the bottom right opens a chat that knows your todos, reminders, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-opus-5-5`). It only reads data, it never changes it.
+The round button at the bottom right opens a chat that knows your tasks, notes, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-opus-5-5`). It only reads data, it never changes it.
 
-With a key, Today also shows a short brief under the weather, written by the same model and refreshed every few hours (morning, afternoon, evening).
+Next to the weather, "Your day" sums up what's overdue and due in the next three days, and how much you focused and scrolled today. Without a key it is a plain sentence built from the numbers; with a key the same model writes it (refreshed at most hourly, and at morning, afternoon and evening).
 
-## Calendar
+## Tasks, notes, goals and ⌘K
 
-Set `CALENDAR_URL` to a private ICS link (in Proton Calendar: Settings › Calendars › Share › Share with anyone, then copy the link; `webcal:` links work too, several can be separated by commas). Today's events show in the Next block on Today and are part of what the chat knows. The feed is read every 10 minutes.
-
-## Reminders, goals and ⌘K
-
-- New todo (N) and New reminder (R) open a dialog with a date picker, time, repeat and priority (High, Medium, Low). Typing still works: dates and times are read from the text, and `!high`, `!med`, `!low` (or `!!!`, `!!`, `!`) set the priority. ⇧↵ adds and keeps the dialog open. The ⋯ button on a row changes those details later. Todos can have a due date and are grouped into Overdue, Today, Upcoming and Anytime.
-- The bell in the header lists reminders that are due, with a Done button. While i is open in a tab it also shows a small pop-up and, once allowed ("Turn on browser notifications" in the bell), a browser notification. The Mac app sends its own notifications even when no tab is open; the Reminders page shows whether the Mac is connected.
-- Reminders can repeat: `every day`, `every weekday`, `every mon 9:00`, `every 1st`, `weekly`, `monthly`, `yearly`. Ticking one off creates the next one; unticking removes it again.
+- Todos and reminders are one list, Tasks. New task (N) opens a dialog with an optional date picker, time, repeat and priority (High, Medium, Low). Typing still works: dates and times are read from the text, and `!high`, `!med`, `!low` (or `!!!`, `!!`, `!`) set the priority. ⇧↵ adds and keeps the dialog open, and `#project` sets the project. The ⋯ button on a row changes those details later. Tasks can belong to a project: pick one in the dialog or the ⋯ editor, or type `#home` (`#belgrade-trip` becomes "belgrade trip"; an existing project matches whatever the capitalisation). The Tasks page groups by date (Overdue, Today, Tomorrow, Later, Anytime) or by project, switched at the top of the list and kept in the address as `?by=project`; the Projects panel lists open counts and jumps to each. Old `/todo` and `/reminders` links redirect to `/tasks`.
+- On Today the Tasks card can be filtered: All, Today (including overdue), Later and Anytime, and by project.
+- Notes (`/notes`) are sticky notes: plain text, the first line is the title, they save as you type, and an emptied note is deleted. Each has a colour (yellow, pink, blue, green, lilac, peach) picked in the open note; new notes take the next colour. The latest four are on Today; clicking one (or Add) opens it right there, growing out of the note.
+- The bell in the header lists tasks that are due, with a Done button. While i is open in a tab it also shows a small pop-up and, once allowed ("Turn on browser notifications" in the bell), a browser notification. The Mac app sends its own notifications even when no tab is open; the Tasks page shows whether the Mac is connected.
+- Tasks with a date can repeat: `every day`, `every weekday`, `every mon 9:00`, `every 1st`, `weekly`, `monthly`, `yearly`. Ticking one off creates the next one; unticking removes it again.
 - Set a daily focus goal and a scroll budget at the bottom of the Focus page. Today then shows progress, a streak and how much scroll time is left.
-- ⌘K (or Search in the header) opens a command palette: go to a page, add a todo or reminder, start or stop focus, open a link, switch theme or ask the chat.
+- ⌘K (or Search in the header) opens a command palette: go to a page, add a task or note, start or stop focus, open a link, switch theme or ask the chat.
 
 ## Mac app
 
@@ -52,9 +50,9 @@ It needs the Accessibility permission: choose "Allow Scroll Tracking…" in the 
 
 Focus sends each finished session to i at `POST /api/focus/sessions` (bearer token, idempotent by id). Sessions it could not send are retried every 5 minutes.
 
-Every 15 seconds it also asks `GET /api/mac/poll` for two things: focus start and stop requests from the Focus page or ⌘K (ignored when older than 2 minutes), and reminders that are due. Due reminders become macOS notifications with a Done button (`POST /api/mac/reminders/done`); untimed reminders notify at 09:00, and reminders are not notified more than 6 hours late. macOS asks once for permission to show notifications.
+Every 15 seconds it also asks `GET /api/mac/poll` for two things: focus start and stop requests from the Focus page or ⌘K (ignored when older than 2 minutes), and tasks that are due (the JSON key is still `reminders`). Due tasks become macOS notifications with a Done button (`POST /api/mac/reminders/done`); dated tasks without a time notify at 09:00, tasks without a date never notify, and tasks are not notified more than 6 hours late. macOS asks once for permission to show notifications.
 
-- Server: set `FOCUS_TOKEN` (for dev in `.env.local`, made with `openssl rand -hex 32`). Optional: `DATABASE_PATH` (default `data/i.db`), `TZ` so "today" is your day, `CALENDAR_URL`, and `WEATHER_PLACE`, `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` (default Vienna).
+- Server: set `FOCUS_TOKEN` (for dev in `.env.local`, made with `openssl rand -hex 32`). Optional: `DATABASE_PATH` (default `data/i.db`), `TZ` so "today" is your day, and `WEATHER_PLACE`, `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` (default Vienna).
 - Mac: put the same token in `~/Library/Application Support/focus/sync.json`:
 
   ```json

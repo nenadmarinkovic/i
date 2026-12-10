@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 
-import { setReminderDone } from "@/app/actions";
+import { setTaskDone } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -66,7 +66,7 @@ export function NotificationBell() {
           });
           note.onclick = () => {
             window.focus();
-            router.push("/reminders");
+            router.push("/tasks");
             note.close();
           };
         }
@@ -96,7 +96,7 @@ export function NotificationBell() {
   function done(reminder: Due) {
     setDue((items) => items.filter((r) => r.id !== reminder.id));
     if (toast?.id === reminder.id) setToast(null);
-    startTransition(() => setReminderDone(reminder.id, true));
+    startTransition(() => setTaskDone(reminder.id, true));
   }
 
   async function enable() {
@@ -109,7 +109,7 @@ export function NotificationBell() {
       <Popover>
         <PopoverTrigger
           render={
-            <Button variant="ghost" size="icon" aria-label={due.length ? `${due.length} reminders due` : "Notifications"} className="relative text-muted-foreground">
+            <Button variant="ghost" size="icon" aria-label={due.length ? `${due.length} tasks due` : "Notifications"} className="relative text-muted-foreground">
               <HugeiconsIcon icon={Notification03Icon} size={18} strokeWidth={1.75} />
               {due.length > 0 && (
                 <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-signal px-1 text-[0.625rem] font-semibold text-white tabular-nums">
@@ -122,12 +122,12 @@ export function NotificationBell() {
         <PopoverContent align="end" className="w-80 gap-0 p-0">
           <div className="flex items-baseline justify-between px-4 pt-3.5 pb-2">
             <p className="text-sm font-medium">Due now</p>
-            <Link href="/reminders" className="text-xs text-muted-foreground hover:text-foreground">
-              All reminders
+            <Link href="/tasks" className="text-xs text-muted-foreground hover:text-foreground">
+              All tasks
             </Link>
           </div>
           {due.length === 0 ? (
-            <p className="px-4 pb-4 text-sm text-faint">Nothing due. Reminders show up here at their time.</p>
+            <p className="px-4 pb-4 text-sm text-faint">Nothing due. Tasks show up here at their time.</p>
           ) : (
             <ul className="flex flex-col px-2 pb-2">
               {due.map((reminder) => (

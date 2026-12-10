@@ -41,32 +41,36 @@ export async function Today() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <p className="text-[0.9375rem] font-medium text-foreground">{greeting(now)}</p>
-      <h1 className="font-display text-[2rem] leading-tight font-normal tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">
-        <span className="block">
-          {weekday} {date}.
-        </span>
-        {forecast ? (
-          <span className="block text-pretty">
-            <span className="whitespace-nowrap text-signal">
-              <HugeiconsIcon
-                icon={skyIcon(forecast.sky, forecast.isDay)}
-                strokeWidth={1.75}
-                aria-hidden
-                className="mr-1.5 inline size-[1.1em] translate-y-[-0.1em] align-middle"
-              />
-              {forecast.temperature}°
-            </span>{" "}
-            <span className="text-muted-foreground">
-              and {forecast.condition} in {PLACE.name}.
+      <div className="flex min-w-0 flex-col gap-5">
+        <p className="text-[0.9375rem] font-medium text-foreground">
+          {greeting(now)}
+        </p>
+        <h1 className="font-display text-[2rem] leading-tight font-normal tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">
+          <span className="block">
+            {weekday} {date}.
+          </span>
+          {forecast ? (
+            <span className="block text-pretty">
+              <span className="whitespace-nowrap text-signal">
+                <HugeiconsIcon
+                  icon={skyIcon(forecast.sky, forecast.isDay)}
+                  strokeWidth={1.75}
+                  aria-hidden
+                  className="mr-1.5 inline size-[1.1em] translate-y-[-0.1em] align-middle"
+                />
+                {forecast.temperature}°
+              </span>{" "}
+              <span className="text-muted-foreground">
+                and {forecast.condition} in {PLACE.name}.
+              </span>
             </span>
-          </span>
-        ) : (
-          <span className="block text-muted-foreground">
-            No weather right now.
-          </span>
-        )}
-      </h1>
+          ) : (
+            <span className="block text-muted-foreground">
+              No weather right now.
+            </span>
+          )}
+        </h1>
+      </div>
       {stats.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">
           {stats.map((stat) => (
@@ -88,7 +92,12 @@ export async function Today() {
           ))}
           {rain && (
             <li className="inline-flex items-center gap-1.5 font-medium text-signal">
-              <HugeiconsIcon icon={UmbrellaIcon} size={15} strokeWidth={1.75} aria-hidden />
+              <HugeiconsIcon
+                icon={UmbrellaIcon}
+                size={15}
+                strokeWidth={1.75}
+                aria-hidden
+              />
               {rain}
             </li>
           )}

@@ -108,7 +108,7 @@ async function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="flex flex-1 flex-col px-4 sm:px-6">
-        <PageTransition className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-14 pt-10 pb-32 sm:gap-16 sm:pt-14 lg:pb-40">{children}</PageTransition>
+        <PageTransition className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-14 pt-8 pb-28 sm:gap-16 sm:pt-10 lg:pb-14">{children}</PageTransition>
       </main>
 
       <footer className="relative z-20 flex justify-center px-4 pb-4 text-center sm:px-6">

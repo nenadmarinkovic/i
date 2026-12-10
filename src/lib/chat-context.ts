@@ -1,13 +1,12 @@
 import "server-only";
 
-import { calendar, hasCalendar } from "@/lib/calendar";
 import { addDays, formatMinutes, localDay, startOfDay, startOfWeek } from "@/lib/dates";
 import { sessionsSince } from "@/lib/focus";
 import { focusStreak, goals } from "@/lib/goals";
 import { priorityLabel } from "@/lib/priority";
-import { reminders } from "@/lib/reminders";
+import { notes } from "@/lib/notes";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
-import { todos } from "@/lib/todos";
+import { tasks } from "@/lib/tasks";
 import { departures, STOP } from "@/lib/transit";
 import { minutesWithin } from "@/lib/week";
 import { PLACE, rainNote, weather } from "@/lib/weather";
@@ -25,16 +24,13 @@ export async function chatContext(): Promise<string> {
   const dayStart = startOfDay(now);
   const since = addDays(dayStart, -HISTORY_DAYS + 1);
 
-  const [forecast, trams, events] = await Promise.all([weather(), departures(), hasCalendar() ? calendar(today) : Promise.resolve(null)]);
+  const [forecast, trams] = await Promise.all([weather(), departures()]);
   const target = goals();
 
-  const allTodos = todos(since);
-  const openTodos = allTodos.filter((t) => !t.done);
-  const doneTodos = allTodos.filter((t) => t.done);
-
-  const allReminders = reminders(since);
-  const openReminders = allReminders.filter((r) => !r.done);
-  const doneReminders = allReminders.filter((r) => r.done);
+  const allTasks = tasks(since);
+  const openTasks = allTasks.filter((t) => !t.done);
+  const doneTasks = allTasks.filter((t) => t.done);
+  const recentNotes = notes().slice(0, 20);
 
   const focus = sessionsSince(since);
   const scroll = scrollSince(since);
@@ -58,8 +54,8 @@ export async function chatContext(): Promise<string> {
       return `${clock(s.start)}–${live ? "now" : clock(s.end)}, planned ${s.plannedMinutes} min, ${state}`;
     });
 
-  const reminderLine = (r: (typeof allReminders)[number]) =>
-    `${r.day}${r.time ? ` ${r.time}` : ""} — ${r.text}${r.priority ? ` [${priorityLabel(r.priority).toLowerCase()} priority]` : ""}${r.repeat ? ` (repeats: ${repeatLabel(r.repeat, r.day).toLowerCase()})` : ""}`;
+  const taskLine = (t: (typeof allTasks)[number]) =>
+    `${t.day ? `${t.day}${t.time ? ` ${t.time}` : ""}` : "no date"} — ${t.text}${t.priority ? ` [${priorityLabel(t.priority).toLowerCase()} priority]` : ""}${t.repeat && t.day ? ` (repeats: ${repeatLabel(t.repeat, t.day).toLowerCase()})` : ""}${t.project ? ` #${t.project}` : ""}`;
   const rain = forecast ? rainNote(forecast, now) : null;
 
   const sections = [
@@ -67,14 +63,10 @@ export async function chatContext(): Promise<string> {
     forecast
       ? `Weather in ${PLACE.name}: ${forecast.temperature}° and ${forecast.condition}, high ${forecast.high}°, low ${forecast.low}°, rain chance ${forecast.rainChance}%, sunset ${forecast.sunset}.${rain ? ` Hourly forecast: ${rain.toLowerCase()}.` : ""}`
       : `Weather in ${PLACE.name}: unavailable.`,
-    events
-      ? `<calendar_today_and_tomorrow>\n${events.map((e) => `${e.day} ${e.start ? `${e.start}–${e.end}` : "all day"} — ${e.title}${e.location ? ` @ ${e.location}` : ""}`).join("\n") || "no events"}\n</calendar_today_and_tomorrow>`
-      : "Calendar: not connected.",
     `Goals: ${target.focus ? `focus ${formatMinutes(target.focus)} a day (current streak ${focusStreak(target.focus, now)} days)` : "no focus goal"}; ${target.scroll ? `scroll budget ${formatMinutes(target.scroll)} a day` : "no scroll budget"}.`,
-    `<todos_open>\n${openTodos.map((t) => `- ${t.text}${t.day ? ` (due ${t.day})` : ""}${t.priority ? ` [${priorityLabel(t.priority).toLowerCase()} priority]` : ""}`).join("\n") || "none"}\n</todos_open>`,
-    `<todos_done_last_${HISTORY_DAYS}_days>\n${doneTodos.map((t) => `- ${t.text}`).join("\n") || "none"}\n</todos_done_last_${HISTORY_DAYS}_days>`,
-    `<reminders_open date_time_text>\n${openReminders.map(reminderLine).join("\n") || "none"}\n</reminders_open>`,
-    `<reminders_done_last_${HISTORY_DAYS}_days>\n${doneReminders.map(reminderLine).join("\n") || "none"}\n</reminders_done_last_${HISTORY_DAYS}_days>`,
+    `<tasks_open date_time_text>\n${openTasks.map(taskLine).join("\n") || "none"}\n</tasks_open>`,
+    `<tasks_done_last_${HISTORY_DAYS}_days>\n${doneTasks.map(taskLine).join("\n") || "none"}\n</tasks_done_last_${HISTORY_DAYS}_days>`,
+    `<notes newest_first>\n${recentNotes.map((n) => `--- edited ${n.updatedAt.slice(0, 10)}\n${n.body.slice(0, 1500)}`).join("\n") || "none"}\n</notes>`,
     `<focus_sessions_today>\n${focusToday.join("\n") || "none"}\n</focus_sessions_today>`,
     `<daily_focus_and_scroll_last_${HISTORY_DAYS}_days>\n${days.join("\n")}\n</daily_focus_and_scroll_last_${HISTORY_DAYS}_days>`,
     trams && trams.length
