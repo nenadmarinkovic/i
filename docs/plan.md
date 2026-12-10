@@ -59,7 +59,7 @@ Focus.app (menu bar, runs as me)
   │                    focusd (root LaunchDaemon) ─▶ /etc/hosts "focus" section
   │
   ├─ logs sessions ──▶ ~/Library/Application Support/focus/sessions.json
-  └─ syncs sessions ─▶ POST https://i.nenadmarinkovic.com/api/focus/sessions   (next step)
+  └─ syncs sessions ─▶ POST https://i.nenadmarinkovic.com/api/focus/sessions
 
 i (Next.js on Hetzner, SQLite)
   └─ start page: today, focus, todo, people

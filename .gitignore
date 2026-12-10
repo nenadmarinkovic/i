@@ -42,3 +42,6 @@ next-env.d.ts
 
 /mac/Focus/.build
 /mac/Focus/build
+
+# local data
+/data

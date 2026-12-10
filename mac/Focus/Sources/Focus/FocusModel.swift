@@ -13,6 +13,9 @@ final class FocusModel {
 
     @ObservationIgnored private let store: SessionStore
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var syncing = false
+    @ObservationIgnored private var lastSyncAttempt = Date.distantPast
+    private static let syncRetryInterval: TimeInterval = 5 * 60
 
     init(store: SessionStore = SessionStore()) {
         self.store = store
@@ -22,6 +25,7 @@ final class FocusModel {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        syncPending()
     }
 
     var active: Session? {
@@ -65,6 +69,7 @@ final class FocusModel {
         now = stoppedAt
         store.save(sessions)
         store.writeBlock(until: nil)
+        syncPending()
     }
 
     func setOpensAtLogin(_ enabled: Bool) {
@@ -83,6 +88,33 @@ final class FocusModel {
     private func tick() {
         now = Date()
         finishIfDue()
+        if now.timeIntervalSince(lastSyncAttempt) >= Self.syncRetryInterval {
+            syncPending()
+        }
+    }
+
+    /// Sends finished, unsynced sessions in order. Stops at the first failure;
+    /// the rest are retried every few minutes, so offline time is never lost.
+    private func syncPending() {
+        guard !syncing, let sync = SessionSync(directory: store.directory) else { return }
+        let pending = sessions.filter { $0.finished && !$0.synced }
+        guard !pending.isEmpty else { return }
+
+        syncing = true
+        lastSyncAttempt = Date()
+        Task {
+            for session in pending {
+                guard await sync.send(session) else { break }
+                markSynced(session.id)
+            }
+            syncing = false
+        }
+    }
+
+    private func markSynced(_ id: UUID) {
+        guard let index = sessions.firstIndex(where: { $0.id == id }) else { return }
+        sessions[index].synced = true
+        store.save(sessions)
     }
 
     private func finishIfDue() {
@@ -91,6 +123,7 @@ final class FocusModel {
         sessions[index].finished = true
         store.save(sessions)
         store.writeBlock(until: nil)
+        syncPending()
     }
 }
 
