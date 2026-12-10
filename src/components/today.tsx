@@ -32,11 +32,13 @@ export async function Today() {
   return (
     <div className="flex flex-col gap-5">
       <p className="eyebrow">{greeting(now)}</p>
-      <h1 className="max-w-[26ch] font-display text-[1.625rem] leading-[1.25] font-normal tracking-[-0.02em] text-pretty sm:max-lg:max-w-[34ch] sm:max-lg:text-[2rem] sm:max-lg:leading-[1.2] min-[1400px]:text-[1.75rem]">
-        {weekday} {date}.{" "}
+      <h1 className="font-display text-[1.625rem] leading-[1.25] font-normal tracking-[-0.02em] sm:max-lg:text-[2rem] sm:max-lg:leading-[1.2] min-[1400px]:text-[1.75rem]">
+        <span className="block">
+          {weekday} {date}.
+        </span>
         {forecast ? (
-          <>
-            <span className="text-signal">
+          <span className="block text-pretty">
+            <span className="whitespace-nowrap text-signal">
               <HugeiconsIcon
                 icon={skyIcon(forecast.sky, forecast.isDay)}
                 strokeWidth={1.75}
@@ -48,9 +50,9 @@ export async function Today() {
             <span className="text-muted-foreground">
               and {forecast.condition} in {PLACE.name}.
             </span>
-          </>
+          </span>
         ) : (
-          <span className="text-muted-foreground">No weather right now.</span>
+          <span className="block text-muted-foreground">No weather right now.</span>
         )}
       </h1>
       {stats.length > 0 && (

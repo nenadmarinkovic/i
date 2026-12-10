@@ -1,24 +1,28 @@
-import { Focus } from "@/components/focus";
-import { Reminders } from "@/components/reminders";
-import { Scroll } from "@/components/scroll";
-import { ChartSkeleton, Lines, Section } from "@/components/section";
-import { Todo } from "@/components/todo";
+import { Suspense } from "react";
+
+import { Agenda } from "@/components/agenda";
+import { Glance } from "@/components/glance";
+import { Lines, Section } from "@/components/section";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
   return (
     <>
-      <Section title="Focus" href="/focus" fallback={<ChartSkeleton />}>
-        <Focus />
+      <Section
+        title="At a glance"
+        fallback={
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Skeleton className="h-36 rounded-2xl" />
+            <Skeleton className="h-36 rounded-2xl" />
+            <Skeleton className="col-span-2 h-36 rounded-2xl sm:col-span-1" />
+          </div>
+        }
+      >
+        <Glance />
       </Section>
-      <Section title="Todo" href="/todo" fallback={<Lines widths={["w-full", "w-2/3", "w-1/2"]} />}>
-        <Todo />
-      </Section>
-      <Section title="Reminders" href="/reminders" fallback={<Lines widths={["w-full", "w-2/3"]} />}>
-        <Reminders />
-      </Section>
-      <Section title="Scroll" href="/focus" fallback={<ChartSkeleton />}>
-        <Scroll />
-      </Section>
+      <Suspense fallback={<Lines widths={["w-full", "w-2/3", "w-1/2", "w-3/5"]} />}>
+        <Agenda />
+      </Suspense>
     </>
   );
 }
