@@ -5,11 +5,13 @@ import { Suspense, type ReactNode } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Chat } from "@/components/chat";
+import { CommandPalette } from "@/components/command-palette";
 import { Colophon } from "@/components/colophon";
 import { Logo } from "@/components/logo";
 import { NavMenu } from "@/components/nav-menu";
 import { Overview } from "@/components/overview";
 import { PageTransition } from "@/components/page-transition";
+import { PaletteButton } from "@/components/palette-button";
 import { SignOutMenuButton } from "@/components/sign-out-menu-button";
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -86,6 +88,7 @@ async function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh flex-col">
       <AutoRefresh />
       <Chat />
+      <CommandPalette />
       <header className="sticky top-0 z-20 flex h-16 items-center gap-6 bg-background/85 px-4 backdrop-blur-md supports-backdrop-filter:bg-background/70 max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-3 sm:px-6">
         <Link href="/" aria-label="i, home" className="text-foreground transition-opacity duration-200 hover:opacity-70">
           <Logo className="h-5 w-auto" />
@@ -96,6 +99,7 @@ async function Shell({ children }: { children: ReactNode }) {
           </Suspense>
         </div>
         <div className="ml-auto flex items-center gap-1">
+          <PaletteButton />
           <ThemeToggle />
           <SignOutMenuButton />
         </div>

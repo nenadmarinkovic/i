@@ -2,16 +2,19 @@
 
 import { startTransition, useOptimistic } from "react";
 
-import { deleteReminder, renameReminder, setReminderDone } from "@/app/actions";
+import { deleteReminder, renameReminder, setReminderDone, updateReminder } from "@/app/actions";
+import { DateField, ItemEditor, PriorityField, RepeatField, TimeField } from "@/components/item-fields";
 import { DoneGroup, Empty, Group, ItemRow, Keys, ListPage, Numbers, Panel } from "@/components/item-row";
 import { QuickAdd } from "@/components/quick-add";
-import { isOverdue, whenLabel } from "@/lib/when";
+import type { Priority } from "@/lib/priority";
+import { isOverdue, repeatLabel, whenLabel, type Repeat } from "@/lib/when";
 
-type Reminder = { id: string; text: string; day: string; time: string | null; done: boolean };
+type Reminder = { id: string; text: string; day: string; time: string | null; repeat: Repeat | null; priority: Priority; done: boolean };
 
 type Change =
   | { type: "toggle"; id: string; done: boolean }
   | { type: "rename"; id: string; text: string }
+  | { type: "update"; id: string; day: string; time: string | null; repeat: Repeat | null; priority: Priority }
   | { type: "delete"; id: string };
 
 function apply(items: Reminder[], change: Change): Reminder[] {
@@ -20,6 +23,12 @@ function apply(items: Reminder[], change: Change): Reminder[] {
       return items.map((r) => (r.id === change.id ? { ...r, done: change.done } : r));
     case "rename":
       return items.map((r) => (r.id === change.id ? { ...r, text: change.text } : r));
+    case "update":
+      return items
+        .map((r) =>
+          r.id === change.id ? { ...r, day: change.day, time: change.time, repeat: change.repeat, priority: change.priority } : r,
+        )
+        .sort((a, b) => a.day.localeCompare(b.day) || (a.time ?? "").localeCompare(b.time ?? ""));
     case "delete":
       return items.filter((r) => r.id !== change.id);
   }
@@ -44,17 +53,32 @@ export function ReminderList({ items, today, tomorrow, now }: { items: Reminder[
   ].filter((group) => group.items.length > 0);
   const done = reminders.filter((r) => r.done);
 
+  const save = (reminder: Reminder, patch: Partial<Pick<Reminder, "day" | "time" | "repeat" | "priority">>) => {
+    const next = { day: reminder.day, time: reminder.time, repeat: reminder.repeat, priority: reminder.priority, ...patch };
+    run({ type: "update", id: reminder.id, ...next }, () => updateReminder(reminder.id, next.day, next.time, next.repeat, next.priority));
+  };
+
   const row = (reminder: Reminder, group?: string) => {
     const overdue = isOverdue(reminder, today, now);
-    const aside =
+    const when =
       group === "today" || group === "tomorrow"
-        ? (reminder.time ?? undefined)
+        ? reminder.time
         : whenLabel(reminder.day, reminder.time, today);
+    const aside = [reminder.repeat && repeatLabel(reminder.repeat, reminder.day), when].filter(Boolean).join(" · ") || undefined;
     return (
       <ItemRow
         key={reminder.id}
         text={reminder.text}
         done={reminder.done}
+        priority={reminder.priority}
+        editor={
+          <ItemEditor label={`Details of "${reminder.text}"`}>
+            <DateField value={reminder.day} onChange={(day) => save(reminder, { day: day ?? today })} today={today} />
+            <TimeField value={reminder.time} onChange={(time) => save(reminder, { time })} />
+            <RepeatField value={reminder.repeat} onChange={(repeat) => save(reminder, { repeat })} day={reminder.day} />
+            <PriorityField value={reminder.priority} onChange={(priority) => save(reminder, { priority })} />
+          </ItemEditor>
+        }
         urgent={overdue}
         aside={aside}
         onToggle={() =>
@@ -102,6 +126,7 @@ export function ReminderList({ items, today, tomorrow, now }: { items: Reminder[
                 ["in 2h", "In a while"],
                 ["tomorrow", "Tomorrow"],
                 ["24.12 9am", "A date"],
+                ["every mon 9:00", "Repeating"],
               ]}
             />
           </Panel>
@@ -110,6 +135,7 @@ export function ReminderList({ items, today, tomorrow, now }: { items: Reminder[
               items={[
                 ["R", "New reminder"],
                 ["Click", "Rename"],
+                ["⌘K", "Everything else"],
               ]}
             />
           </Panel>

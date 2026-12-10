@@ -1,6 +1,10 @@
 import { addDays, localDay } from "@/lib/dates";
 
-export type When = { text: string; day: string | null; time: string | null };
+export type Repeat = "day" | "weekdays" | "week" | "month" | "year";
+
+export const REPEATS: Repeat[] = ["day", "weekdays", "week", "month", "year"];
+
+export type When = { text: string; day: string | null; time: string | null; repeat: Repeat | null };
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -17,6 +21,36 @@ function dateOn(now: Date, month: number, day: number, year?: number) {
   return localDay(date);
 }
 
+function lastDate(year: number, month: number) {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+function step(day: string, repeat: Repeat) {
+  const date = new Date(`${day}T12:00:00`);
+  if (repeat === "day") return addDays(date, 1);
+  if (repeat === "week") return addDays(date, 7);
+  if (repeat === "weekdays") return addDays(date, date.getDay() === 5 ? 3 : date.getDay() === 6 ? 2 : 1);
+  const months = repeat === "month" ? 1 : 12;
+  const year = date.getFullYear() + Math.floor((date.getMonth() + months) / 12);
+  const month = (date.getMonth() + months) % 12;
+  return new Date(year, month, Math.min(date.getDate(), lastDate(year, month)), 12);
+}
+
+export function nextDue(day: string, repeat: Repeat, today: string) {
+  let next = localDay(step(day, repeat));
+  while (next <= today) next = localDay(step(next, repeat));
+  return next;
+}
+
+export function repeatLabel(repeat: Repeat, day: string) {
+  if (repeat === "day") return "Daily";
+  if (repeat === "weekdays") return "Weekdays";
+  const date = new Date(`${day}T12:00:00`);
+  if (repeat === "week") return `Every ${date.toLocaleDateString("en-GB", { weekday: "short" })}`;
+  if (repeat === "month") return "Monthly";
+  return "Yearly";
+}
+
 function clock(hours: number, minutes: number, meridiem?: string) {
   let h = hours;
   if (meridiem === "pm" && h < 12) h += 12;
@@ -29,6 +63,7 @@ export function parseWhen(input: string, now: Date): When {
   let text = ` ${input} `;
   let day = null as string | null;
   let time = null as string | null;
+  let repeat = null as Repeat | null;
 
   const take = (pattern: string, handle: (m: RegExpExecArray) => boolean) => {
     const regex = new RegExp(`\\s(?:(?:on|at|by|due)\\s+)?${pattern}(?=[\\s,.!?]|$)`, "i");
@@ -36,6 +71,32 @@ export function parseWhen(input: string, now: Date): When {
     if (!match || !handle(match)) return;
     text = text.slice(0, match.index) + " " + text.slice(match.index + match[0].length);
   };
+
+  take("(?:every\\s+(day|weekday|week|month|year)|(daily|weekly|monthly|yearly|annually))", (m) => {
+    const word = (m[1] ?? m[2]).toLowerCase();
+    repeat = word.startsWith("day") || word === "daily" ? "day" : word === "weekday" ? "weekdays" : word.startsWith("week") ? "week" : word.startsWith("month") ? "month" : "year";
+    if (repeat === "weekdays") {
+      const shift = now.getDay() === 6 ? 2 : now.getDay() === 0 ? 1 : 0;
+      day = localDay(addDays(now, shift));
+    }
+    return true;
+  });
+  if (!repeat)
+    take(`every\\s+${WEEKDAY}`, (m) => {
+      const target = WEEKDAYS.indexOf(m[1].toLowerCase());
+      repeat = "week";
+      day = localDay(addDays(now, (target - now.getDay() + 7) % 7));
+      return true;
+    });
+  if (!repeat)
+    take("every\\s+(\\d{1,2})(?:st|nd|rd|th)", (m) => {
+      const date = Number(m[1]);
+      if (date < 1 || date > 31) return false;
+      repeat = "month";
+      const candidate = new Date(now.getFullYear(), now.getMonth(), Math.min(date, lastDate(now.getFullYear(), now.getMonth())));
+      day = localDay(localDay(candidate) >= localDay(now) ? candidate : new Date(now.getFullYear(), now.getMonth() + 1, Math.min(date, lastDate(now.getFullYear(), now.getMonth() + 1))));
+      return true;
+    });
 
   take("in\\s+(\\d{1,3})\\s*(m|mins?|minutes?|h|hrs?|hours?|d|days?|w|weeks?)", (m) => {
     const amount = Number(m[1]);
@@ -77,8 +138,10 @@ export function parseWhen(input: string, now: Date): When {
   if (!time) take("(?:at)\\s+(\\d{1,2})", (m) => !!(time = clock(Number(m[1]), 0)));
 
   if (time && !day) day = time > hm(now) ? localDay(now) : localDay(addDays(now, 1));
+  if (repeat && !day) day = localDay(now);
+  if (repeat && day === localDay(now) && time && time <= hm(now)) day = nextDue(day, repeat, localDay(now));
 
-  return { text: text.replace(/\s+/g, " ").trim().replace(/[\s,]+$/, ""), day, time };
+  return { text: text.replace(/\s+/g, " ").trim().replace(/[\s,]+$/, ""), day, time, repeat };
 }
 
 export function dayLabel(day: string, today: string) {

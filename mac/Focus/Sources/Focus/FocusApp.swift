@@ -2,8 +2,15 @@ import SwiftUI
 
 @main
 struct FocusApp: App {
-    private let model = FocusModel()
+    private let model: FocusModel
     private let scroll = ScrollTracker()
+    private let poller: Poller
+
+    init() {
+        let model = FocusModel()
+        self.model = model
+        poller = Poller(model: model)
+    }
 
     var body: some Scene {
         MenuBarExtra {

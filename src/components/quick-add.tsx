@@ -1,11 +1,8 @@
 "use client";
 
-import {
-  Clock01Icon,
-  PlusSignIcon,
-} from "@hugeicons/core-free-icons";
+import { PlusSignIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 
 import { addReminder, addTodo } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -17,10 +14,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { DateField, PriorityField, RepeatField, TimeField } from "@/components/item-fields";
 import { Kbd } from "@/components/ui/kbd";
 import { localDay } from "@/lib/dates";
-import { parseWhen, whenLabel } from "@/lib/when";
+import { parsePriority, type Priority } from "@/lib/priority";
+import { parseWhen, type Repeat } from "@/lib/when";
 
 type Kind = "todo" | "reminder";
 
@@ -37,7 +35,13 @@ function isTyping(target: EventTarget | null) {
 export function QuickAdd({ kind }: { kind: Kind }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [day, setDay] = useState<string | null | undefined>(undefined);
+  const [time, setTime] = useState<string | null | undefined>(undefined);
+  const [repeat, setRepeat] = useState<Repeat | null | undefined>(undefined);
+  const [priority, setPriority] = useState<Priority | undefined>(undefined);
+  const [added, setAdded] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -52,35 +56,62 @@ export function QuickAdd({ kind }: { kind: Kind }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [kind]);
 
+  function reset() {
+    setText("");
+    setDay(undefined);
+    setTime(undefined);
+    setRepeat(undefined);
+    setPriority(undefined);
+  }
+
   function show(value: boolean) {
-    if (!value) setText("");
+    if (!value) {
+      reset();
+      setAdded(null);
+    }
     setOpen(value);
   }
 
-  const trimmed = text.trim();
-  const when =
-    kind === "reminder" && trimmed ? parseWhen(trimmed, new Date()) : null;
+  const now = new Date();
+  const today = localDay(now);
+  const reminder = kind === "reminder";
+  const flagged = parsePriority(text);
+  const when = parseWhen(flagged.text, now);
+  const useWhen = reminder || when.time === null;
+  const parsedText = useWhen ? when.text : flagged.text;
+  const trimmed = (parsedText || text).trim();
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  const values = {
+    day: day !== undefined ? day : useWhen && when.day ? when.day : reminder ? today : null,
+    time: time !== undefined ? time : reminder ? when.time : null,
+    repeat: repeat !== undefined ? repeat : reminder ? when.repeat : null,
+    priority: priority ?? flagged.priority ?? 0,
+  };
+
+  function submit(again: boolean) {
     if (!trimmed || pending) return;
     const id = crypto.randomUUID();
+    const label = trimmed;
     startTransition(async () => {
-      if (kind === "todo") {
-        await addTodo(id, trimmed);
+      if (reminder) {
+        await addReminder(id, label, values.day ?? today, values.time, values.repeat, values.priority);
       } else {
-        const now = new Date();
-        const parsed = parseWhen(trimmed, now);
-        await addReminder(
-          id,
-          parsed.text || trimmed,
-          parsed.day ?? localDay(now),
-          parsed.time,
-        );
+        await addTodo(id, label, values.day, values.priority);
       }
-      setText("");
-      setOpen(false);
+      reset();
+      if (again) {
+        setAdded(label);
+        inputRef.current?.focus();
+      } else {
+        setOpen(false);
+        setAdded(null);
+      }
     });
+  }
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    submit(false);
   }
 
   return (
@@ -98,76 +129,71 @@ export function QuickAdd({ kind }: { kind: Kind }) {
           {SHORTCUT[kind].toUpperCase()}
         </Kbd>
       </Button>
-      <DialogContent className="gap-5 p-5 sm:max-w-md" showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>
-            {kind === "todo" ? "New todo" : "New reminder"}
-          </DialogTitle>
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-xl" showCloseButton={false}>
+        <DialogHeader className="sr-only">
+          <DialogTitle>{reminder ? "New reminder" : "New todo"}</DialogTitle>
+          <DialogDescription>
+            {reminder ? "Add a reminder with a date, time, repeat and priority." : "Add a todo with an optional due date and priority."}
+          </DialogDescription>
         </DialogHeader>
-        <DialogDescription className="sr-only">
-          Add a todo for today or a reminder with a time.
-        </DialogDescription>
 
-        <form id="quick-add" onSubmit={submit} className="flex flex-col gap-3">
-          <Input
+        <form id="quick-add" onSubmit={onSubmit} className="flex flex-col gap-4 p-5 pb-4">
+          <p className="eyebrow">{reminder ? "New reminder" : "New todo"}</p>
+          <input
+            ref={inputRef}
             autoFocus
             value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder={
-              kind === "todo"
-                ? "What needs doing today?"
-                : "Call the bank fri 10:00"
-            }
+            onChange={(event) => {
+              setText(event.target.value);
+              setAdded(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.shiftKey || event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                submit(true);
+              }
+            }}
+            placeholder={reminder ? "Call the bank fri 10:00" : "What needs doing?"}
             maxLength={300}
-            aria-label={kind === "todo" ? "Todo" : "Reminder"}
-            className="h-11 rounded-xl px-3.5 text-base md:text-base"
+            aria-label={reminder ? "Reminder" : "Todo"}
+            className="w-full bg-transparent font-display text-2xl leading-tight tracking-tight outline-none placeholder:text-faint"
           />
-          {kind === "reminder" && (
-            <p className="flex h-5 items-center gap-2 px-1 text-sm text-muted-foreground">
-              <HugeiconsIcon
-                icon={Clock01Icon}
-                size={14}
-                strokeWidth={1.75}
-                className="text-faint"
-              />
-              {when && (when.day || when.time) ? (
-                <span className="font-medium text-foreground">
-                  {whenLabel(
-                    when.day ?? localDay(new Date()),
-                    when.time,
-                    localDay(new Date()),
-                  )}
-                </span>
-              ) : (
-                <span>
-                  Today
-                  <span className="text-faint">
-                    {" "}
-                    · try “at 15:00”, “fri”, “in 2h” or “24.12”
-                  </span>
-                </span>
-              )}
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <DateField value={values.day} onChange={setDay} today={today} optional={!reminder} />
+            {reminder && <TimeField value={values.time} onChange={setTime} />}
+            {reminder && <RepeatField value={values.repeat} onChange={setRepeat} day={values.day ?? today} />}
+            <PriorityField value={values.priority} onChange={setPriority} />
+          </div>
+          <p className="min-h-5 text-sm text-faint">
+            {added ? (
+              <span className="inline-flex items-center gap-1.5 text-foreground">
+                <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} className="text-signal" />
+                Added “{added}”
+              </span>
+            ) : reminder ? (
+              "Or just type it: “every mon 9:00”, “in 2h”, “24.12”, “!high”"
+            ) : (
+              "Or just type it: “fri”, “tomorrow”, “!high”"
+            )}
+          </p>
         </form>
 
-        <DialogFooter className="-mx-5 -mb-5 items-center p-3 px-5 sm:justify-between">
-          <p className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex">
-            <Kbd>Esc</Kbd> to close
+        <DialogFooter className="m-0 flex-row items-center justify-between rounded-none border-0 bg-muted/50 px-5 py-3 sm:justify-between">
+          <p className="hidden items-center gap-3 text-xs text-muted-foreground sm:flex">
+            <span className="inline-flex items-center gap-1.5">
+              <Kbd>⇧↵</Kbd> add another
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Kbd>Esc</Kbd> close
+            </span>
           </p>
-          <div className="flex gap-2">
+          <div className="ml-auto flex gap-2">
             <Button variant="ghost" onClick={() => show(false)}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              form="quick-add"
-              disabled={!trimmed || pending}
-            >
-              {kind === "todo" ? "Add todo" : "Add reminder"}
-              <Kbd className="h-4.5 bg-primary-foreground/15 text-primary-foreground/80">
-                ↵
-              </Kbd>
+            <Button type="submit" form="quick-add" disabled={!trimmed || pending}>
+              {reminder ? "Add reminder" : "Add todo"}
+              <Kbd className="h-4.5 bg-primary-foreground/15 text-primary-foreground/80">↵</Kbd>
             </Button>
           </div>
         </DialogFooter>

@@ -1,23 +1,34 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import type { Priority } from "@/lib/priority";
 
-export type Todo = { id: string; text: string; done: boolean };
+export type Todo = { id: string; text: string; day: string | null; priority: Priority; done: boolean };
 
 const list = db.prepare(`
-  SELECT id, text, done_at AS doneAt FROM todos
+  SELECT id, text, due_day AS day, priority, done_at AS doneAt FROM todos
   WHERE done_at IS NULL OR done_at >= ?
-  ORDER BY done_at IS NOT NULL, created_at
+  ORDER BY done_at IS NOT NULL, priority DESC, due_day IS NULL, due_day, created_at
 `);
 
 export function todos(doneSince: Date): Todo[] {
-  return (list.all(doneSince.toISOString()) as Array<{ id: string; text: string; doneAt: string | null }>).map(
-    ({ id, text, doneAt }) => ({ id, text, done: doneAt !== null }),
+  return (
+    list.all(doneSince.toISOString()) as Array<{ id: string; text: string; day: string | null; priority: Priority; doneAt: string | null }>
+  ).map(({ doneAt, ...rest }) => ({ ...rest, done: doneAt !== null }));
+}
+
+export function addTodo(id: string, text: string, day: string | null = null, priority: Priority = 0) {
+  db.prepare("INSERT INTO todos (id, text, due_day, priority, created_at) VALUES (?, ?, ?, ?, ?)").run(
+    id,
+    text,
+    day,
+    priority,
+    new Date().toISOString(),
   );
 }
 
-export function addTodo(id: string, text: string) {
-  db.prepare("INSERT INTO todos (id, text, created_at) VALUES (?, ?, ?)").run(id, text, new Date().toISOString());
+export function updateTodo(id: string, day: string | null, priority: Priority) {
+  db.prepare("UPDATE todos SET due_day = ?, priority = ? WHERE id = ?").run(day, priority, id);
 }
 
 export function setTodoDone(id: string, done: boolean) {

@@ -25,6 +25,30 @@ struct SyncClient: Sendable {
         return encoder
     }()
 
+    private static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
+
+    func get<Result: Decodable & Sendable>(_ path: String, as type: Result.Type) async -> Result? {
+        var request = URLRequest(url: config.url.appending(path: path))
+        request.timeoutInterval = 15
+        request.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard (200..<300).contains(status) else {
+                NSLog("Focus: GET \(path) got HTTP \(status)")
+                return nil
+            }
+            return try Self.decoder.decode(type, from: data)
+        } catch {
+            NSLog("Focus: GET \(path) failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     func post<Body: Encodable & Sendable>(_ path: String, _ body: Body) async -> Bool {
         var request = URLRequest(url: config.url.appending(path: path))
         request.httpMethod = "POST"

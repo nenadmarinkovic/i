@@ -1,13 +1,17 @@
 import "server-only";
 
+import { calendar, hasCalendar } from "@/lib/calendar";
 import { addDays, formatMinutes, localDay, startOfDay, startOfWeek } from "@/lib/dates";
 import { sessionsSince } from "@/lib/focus";
+import { focusStreak, goals } from "@/lib/goals";
+import { priorityLabel } from "@/lib/priority";
 import { reminders } from "@/lib/reminders";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
 import { todos } from "@/lib/todos";
 import { departures, STOP } from "@/lib/transit";
 import { minutesWithin } from "@/lib/week";
-import { PLACE, weather } from "@/lib/weather";
+import { PLACE, rainNote, weather } from "@/lib/weather";
+import { repeatLabel } from "@/lib/when";
 
 const HISTORY_DAYS = 28;
 
@@ -21,7 +25,8 @@ export async function chatContext(): Promise<string> {
   const dayStart = startOfDay(now);
   const since = addDays(dayStart, -HISTORY_DAYS + 1);
 
-  const [forecast, trams] = await Promise.all([weather(), departures()]);
+  const [forecast, trams, events] = await Promise.all([weather(), departures(), hasCalendar() ? calendar(today) : Promise.resolve(null)]);
+  const target = goals();
 
   const allTodos = todos(since);
   const openTodos = allTodos.filter((t) => !t.done);
@@ -53,14 +58,20 @@ export async function chatContext(): Promise<string> {
       return `${clock(s.start)}–${live ? "now" : clock(s.end)}, planned ${s.plannedMinutes} min, ${state}`;
     });
 
-  const reminderLine = (r: (typeof allReminders)[number]) => `${r.day}${r.time ? ` ${r.time}` : ""} — ${r.text}`;
+  const reminderLine = (r: (typeof allReminders)[number]) =>
+    `${r.day}${r.time ? ` ${r.time}` : ""} — ${r.text}${r.priority ? ` [${priorityLabel(r.priority).toLowerCase()} priority]` : ""}${r.repeat ? ` (repeats: ${repeatLabel(r.repeat, r.day).toLowerCase()})` : ""}`;
+  const rain = forecast ? rainNote(forecast, now) : null;
 
   const sections = [
     `Now: ${now.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} (today is ${today}, week starts ${localDay(startOfWeek(now))}).`,
     forecast
-      ? `Weather in ${PLACE.name}: ${forecast.temperature}° and ${forecast.condition}, high ${forecast.high}°, low ${forecast.low}°, rain chance ${forecast.rainChance}%, sunset ${forecast.sunset}.`
+      ? `Weather in ${PLACE.name}: ${forecast.temperature}° and ${forecast.condition}, high ${forecast.high}°, low ${forecast.low}°, rain chance ${forecast.rainChance}%, sunset ${forecast.sunset}.${rain ? ` Hourly forecast: ${rain.toLowerCase()}.` : ""}`
       : `Weather in ${PLACE.name}: unavailable.`,
-    `<todos_open>\n${openTodos.map((t) => `- ${t.text}`).join("\n") || "none"}\n</todos_open>`,
+    events
+      ? `<calendar_today_and_tomorrow>\n${events.map((e) => `${e.day} ${e.start ? `${e.start}–${e.end}` : "all day"} — ${e.title}${e.location ? ` @ ${e.location}` : ""}`).join("\n") || "no events"}\n</calendar_today_and_tomorrow>`
+      : "Calendar: not connected.",
+    `Goals: ${target.focus ? `focus ${formatMinutes(target.focus)} a day (current streak ${focusStreak(target.focus, now)} days)` : "no focus goal"}; ${target.scroll ? `scroll budget ${formatMinutes(target.scroll)} a day` : "no scroll budget"}.`,
+    `<todos_open>\n${openTodos.map((t) => `- ${t.text}${t.day ? ` (due ${t.day})` : ""}${t.priority ? ` [${priorityLabel(t.priority).toLowerCase()} priority]` : ""}`).join("\n") || "none"}\n</todos_open>`,
     `<todos_done_last_${HISTORY_DAYS}_days>\n${doneTodos.map((t) => `- ${t.text}`).join("\n") || "none"}\n</todos_done_last_${HISTORY_DAYS}_days>`,
     `<reminders_open date_time_text>\n${openReminders.map(reminderLine).join("\n") || "none"}\n</reminders_open>`,
     `<reminders_done_last_${HISTORY_DAYS}_days>\n${doneReminders.map(reminderLine).join("\n") || "none"}\n</reminders_done_last_${HISTORY_DAYS}_days>`,

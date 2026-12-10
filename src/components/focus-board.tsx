@@ -2,6 +2,8 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { FocusRunning } from "@/components/focus-running";
+import { FocusControls } from "@/components/focus-controls";
+import { GoalsForm } from "@/components/goals-form";
 import { Badge } from "@/components/ui/badge";
 import { WeekChart, type WeekPoint } from "@/components/week-chart";
 import {
@@ -10,7 +12,9 @@ import {
   startOfDay,
   startOfWeek,
 } from "@/lib/dates";
+import { pendingCommand } from "@/lib/commands";
 import { sessionsSince, type FocusSession } from "@/lib/focus";
+import { focusStreak, goals } from "@/lib/goals";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
 import { chartMax, minutesWithin, week, type Day } from "@/lib/week";
@@ -209,6 +213,9 @@ export async function FocusBoard() {
       ? Math.round((focusWeek / (focusWeek + scrollWeek)) * 100)
       : null;
 
+  const target = goals();
+  const streak = target.focus ? focusStreak(target.focus, now) : 0;
+
   const data: WeekPoint[] = focusDays.map((day, index) => ({
     day: day.name.slice(0, 3),
     name: day.name,
@@ -238,6 +245,7 @@ export async function FocusBoard() {
                 : "No sessions yet"
             }
           />
+          <FocusControls running={Boolean(running)} waiting={pendingCommand(now) !== null} />
         </Panel>
         <Panel
           label="Scroll today"
@@ -306,6 +314,19 @@ export async function FocusBoard() {
         </Panel>
         <Panel label="Scroll by site, this week">
           <Sites items={sitesWeek.filter((s) => s.minutes > 0)} />
+        </Panel>
+        <Panel
+          label="Goals"
+          status={
+            streak > 0 && (
+              <Badge className="bg-signal/10 text-signal">
+                {streak} {streak === 1 ? "day" : "days"} in a row
+              </Badge>
+            )
+          }
+          className="md:col-span-2"
+        >
+          <GoalsForm goals={target} />
         </Panel>
       </div>
     </div>

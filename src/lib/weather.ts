@@ -19,6 +19,7 @@ export type Weather = {
   low: number;
   rainChance: number;
   sunset: string;
+  hours: Array<{ hour: number; wet: boolean }>;
 };
 
 const CONDITIONS: Array<[number[], string, Sky]> = [
@@ -49,6 +50,7 @@ export async function weather(): Promise<Weather | null> {
     longitude: String(PLACE.longitude),
     current: "temperature_2m,weather_code,is_day",
     daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset",
+    hourly: "precipitation_probability,precipitation",
     timezone: "auto",
     forecast_days: "1",
   }).toString();
@@ -65,8 +67,25 @@ export async function weather(): Promise<Weather | null> {
       low: Math.round(data.daily.temperature_2m_min[0]),
       rainChance: data.daily.precipitation_probability_max[0] ?? 0,
       sunset: String(data.daily.sunset[0]).slice(11, 16),
+      hours: (data.hourly?.time ?? []).map((time: string, i: number) => ({
+        hour: Number(time.slice(11, 13)),
+        wet: (data.hourly.precipitation[i] ?? 0) >= 0.2 || (data.hourly.precipitation_probability[i] ?? 0) >= 60,
+      })),
     };
   } catch {
     return null;
   }
+}
+
+export function rainNote(forecast: Weather, now: Date) {
+  const hour = now.getHours();
+  const ahead = forecast.hours.filter((h) => h.hour >= hour);
+  if (ahead.length === 0) return null;
+  const pad = (n: number) => `${String(n).padStart(2, "0")}:00`;
+  if (ahead[0].wet) {
+    const dry = ahead.find((h) => !h.wet);
+    return dry ? `Dry from ${pad(dry.hour)}` : "Rain for the rest of the day";
+  }
+  const wet = ahead.find((h) => h.wet);
+  return wet ? `Rain from ${pad(wet.hour)}` : null;
 }

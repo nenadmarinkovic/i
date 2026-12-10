@@ -11,7 +11,9 @@ import {
   startOfDay,
   startOfWeek,
 } from "@/lib/dates";
+import { calendar, hasCalendar, type CalendarEvent } from "@/lib/calendar";
 import { sessionsSince } from "@/lib/focus";
+import { focusStreak, goals } from "@/lib/goals";
 import { reminders, type Reminder } from "@/lib/reminders";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
 import { todos } from "@/lib/todos";
@@ -68,47 +70,30 @@ function Tile({
   );
 }
 
-function Items({
-  items,
-  more,
-  empty,
-}: {
-  items: Array<{ id: string; text: string; aside?: string; urgent?: boolean }>;
-  more: number;
-  empty: string;
-}) {
-  if (items.length === 0)
-    return <p className="mt-auto text-sm text-faint">{empty}</p>;
+function Meter({ value, max, over }: { value: number; max: number; over?: boolean }) {
   return (
-    <ul className="mt-auto flex flex-col">
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className="flex items-baseline gap-3 py-1.5 text-sm"
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "size-1.5 shrink-0 -translate-y-px rounded-full",
-              item.urgent ? "bg-signal" : "bg-foreground/20",
-            )}
-          />
-          <span className="min-w-0 flex-1 truncate">{item.text}</span>
-          {item.aside && (
-            <span
-              className={cn(
-                "shrink-0 tabular-nums",
-                item.urgent ? "font-medium text-signal" : "text-faint",
-              )}
-            >
-              {item.aside}
-            </span>
-          )}
+    <div className="mt-auto h-1.5 overflow-hidden rounded-full bg-muted" role="presentation">
+      <div
+        className={cn("h-full rounded-full transition-[width] duration-500", over ? "bg-signal" : "bg-foreground")}
+        style={{ width: `${Math.min(100, (value / max) * 100)}%` }}
+      />
+    </div>
+  );
+}
+
+type Upcoming = { time: string; text: string; until?: string | null; now?: boolean };
+
+function Later({ events }: { events: CalendarEvent[] }) {
+  if (events.length === 0) return null;
+  return (
+    <ul className="flex flex-col gap-1.5 pt-2 text-sm">
+      {events.slice(0, 3).map((event) => (
+        <li key={event.id} className="flex items-baseline gap-3">
+          <span className="w-14 shrink-0 text-faint tabular-nums">{event.start ?? "All day"}</span>
+          <span className="min-w-0 truncate text-muted-foreground">{event.title}</span>
         </li>
       ))}
-      {more > 0 && (
-        <li className="pt-1.5 text-sm text-faint">{more} more</li>
-      )}
+      {events.length > 3 && <li className="text-faint">{events.length - 3} more events</li>}
     </ul>
   );
 }
@@ -120,13 +105,15 @@ function Next({
   anytime,
   openTodos,
   today,
+  later,
 }: {
   running?: { end: string };
-  next?: Reminder;
+  next?: Upcoming;
   overdue: Reminder[];
   anytime: Reminder[];
   openTodos: number;
   today: string;
+  later: CalendarEvent[];
 }) {
   const label = running ? "Now" : "Next";
   let body: ReactNode;
@@ -162,8 +149,11 @@ function Next({
   } else if (next) {
     body = (
       <>
-        <p className="figure text-[2.75rem]">{next.time}</p>
-        <p className="text-[0.9375rem] text-pretty">{next.text}</p>
+        <p className={cn("figure text-[2.75rem]", next.now && "text-signal")}>{next.now ? "Now" : next.time}</p>
+        <p className="text-[0.9375rem] text-pretty">
+          {next.text}
+          {next.until && <span className="text-muted-foreground"> until {next.until}</span>}
+        </p>
       </>
     );
   } else if (anytime.length > 0) {
@@ -217,7 +207,10 @@ function Next({
       <span className="eyebrow transition-colors group-hover/next:text-foreground">
         {label}
       </span>
-      <div className="flex flex-col gap-3">{body}</div>
+      <div className="flex flex-col gap-3">
+        {body}
+        <Later events={later} />
+      </div>
     </Link>
   );
 }
@@ -266,11 +259,32 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
 
   const openReminders = reminders(dayStart).filter((r) => !r.done);
   const overdue = openReminders.filter((r) => isOverdue(r, today, time));
-  const next = openReminders.find(
+  const events = hasCalendar() ? await calendar(today) : [];
+  const eventsToday = events.filter((e) => e.day === today && (e.end === null || e.end > time));
+  const nextReminder = openReminders.find(
     (r) => r.day === today && r.time !== null && r.time > time,
   );
+  const nextEvent = eventsToday.find((e) => e.start !== null);
+  const next: Upcoming | undefined =
+    nextEvent && (!nextReminder || nextEvent.start! <= nextReminder.time!)
+      ? {
+          time: nextEvent.start!,
+          text: nextEvent.title,
+          until: nextEvent.start! <= time ? nextEvent.end : null,
+          now: nextEvent.start! <= time,
+        }
+      : nextReminder
+        ? { time: nextReminder.time!, text: nextReminder.text }
+        : undefined;
+  const later = eventsToday.filter((e) => !(overdue.length === 0 && next?.text === e.title && next.time === e.start));
   const dueToday = openReminders.filter((r) => r.day <= today);
-  const shownReminders = openReminders.slice(0, 4);
+  const upcoming = openReminders.find((r) => !isOverdue(r, today, time) && !(r.day === today && r.time === null));
+  const highTodos = openTodos.filter((t) => t.priority === 3).length;
+  const dueTodos = openTodos.filter((t) => t.day !== null && t.day <= today).length;
+
+  const target = goals();
+  const streak = target.focus ? focusStreak(target.focus, now) : 0;
+  const overBudget = target.scroll !== null && scrollToday > target.scroll;
 
   const minutes = (value: number) =>
     value > 0 ? capitalize(formatMinutes(value)) : "0 min";
@@ -282,6 +296,7 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
         <Next
           running={running}
           next={next}
+          later={later}
           overdue={overdue}
           anytime={openReminders.filter(
             (r) => r.day === today && r.time === null,
@@ -297,36 +312,59 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
           label="Focus"
           status={running && <Live label="Now" />}
           value={minutes(focusToday)}
-          meta={`${capitalize(formatMinutes(focusWeek))} this week`}
-        />
+          meta={
+            target.focus
+              ? [`Goal ${formatMinutes(target.focus)}`, streak > 0 && `${streak} ${streak === 1 ? "day" : "days"} in a row`]
+                  .filter(Boolean)
+                  .join(" · ")
+              : `${capitalize(formatMinutes(focusWeek))} this week`
+          }
+        >
+          {target.focus && <Meter value={focusToday} max={target.focus} />}
+        </Tile>
         <Tile
           href="/focus"
           label="Scroll"
           status={live && <Live label={SITES[live.site]} />}
           value={minutes(scrollToday)}
           meta={
-            scrollToday > 0 && topSite
-              ? `Mostly ${SITES[topSite.site]}`
-              : `${capitalize(formatMinutes(scrollWeek))} this week`
+            target.scroll !== null ? (
+              <span className={cn(overBudget && "font-medium text-signal")}>
+                {overBudget
+                  ? `${formatMinutes(scrollToday - target.scroll)} over budget`
+                  : `${formatMinutes(target.scroll - scrollToday)} left of ${formatMinutes(target.scroll)}`}
+              </span>
+            ) : scrollToday > 0 && topSite ? (
+              `Mostly ${SITES[topSite.site]}`
+            ) : (
+              `${capitalize(formatMinutes(scrollWeek))} this week`
+            )
           }
-        />
+        >
+          {target.scroll !== null && <Meter value={scrollToday} max={target.scroll} over={overBudget} />}
+        </Tile>
         <Tile
           href="/todo"
           label="Todo"
+          status={
+            highTodos > 0 && (
+              <span className="text-xs font-medium text-signal">
+                {highTodos} high
+              </span>
+            )
+          }
           value={openTodos.length > 0 ? `${openTodos.length} open` : "Clear"}
           meta={
-            doneTodos > 0
-              ? `${doneTodos} done today`
-              : openTodos.length > 0
-                ? "Nothing done yet"
-                : "Nothing on the list"
+            dueTodos > 0
+              ? `${dueTodos} due today · ${doneTodos} done`
+              : doneTodos > 0
+                ? `${doneTodos} done today`
+                : openTodos.length > 0
+                  ? "Nothing done yet"
+                  : "Nothing on the list"
           }
         >
-          <Items
-            items={openTodos.slice(0, 4).map((t) => ({ id: t.id, text: t.text }))}
-            more={openTodos.length - 4}
-            empty="Add todos on the Todo page"
-          />
+          {doneTodos + openTodos.length > 0 && <Meter value={doneTodos} max={doneTodos + openTodos.length} />}
         </Tile>
         <Tile
           href="/reminders"
@@ -340,27 +378,11 @@ export async function Dashboard({ statement }: { statement: ReactNode }) {
           }
           value={dueToday.length > 0 ? `${dueToday.length} today` : "None today"}
           meta={
-            openReminders.length > dueToday.length
-              ? `${openReminders.length - dueToday.length} coming up`
+            upcoming
+              ? `Next: ${upcoming.text}, ${upcoming.day === tomorrow ? "tomorrow" : upcoming.day === today ? "today" : whenLabel(upcoming.day, null, today)}${upcoming.time ? ` ${upcoming.time}` : ""}`
               : "Nothing coming up"
           }
-        >
-          <Items
-            items={shownReminders.map((r) => ({
-              id: r.id,
-              text: r.text,
-              aside:
-                r.day === tomorrow
-                  ? "Tomorrow"
-                  : r.day === today
-                    ? (r.time ?? "Today")
-                    : whenLabel(r.day, r.time, today),
-              urgent: isOverdue(r, today, time),
-            }))}
-            more={openReminders.length - shownReminders.length}
-            empty="Nothing to remember"
-          />
-        </Tile>
+        />
       </div>
     </div>
   );

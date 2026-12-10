@@ -51,6 +51,21 @@ export function Chat() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const update = (fn: (prev: Message[]) => Message[]) => setMessages(fn);
+  const sendRef = useRef<(text: string) => void>(() => {});
+
+  useEffect(() => {
+    sendRef.current = send;
+  });
+
+  useEffect(() => {
+    const onAsk = (event: Event) => {
+      const question = (event as CustomEvent<string>).detail;
+      setOpen(true);
+      if (typeof question === "string" && question.trim()) sendRef.current(question);
+    };
+    window.addEventListener("i:ask", onAsk);
+    return () => window.removeEventListener("i:ask", onAsk);
+  }, []);
 
   useEffect(() => {
     if (!open) return;

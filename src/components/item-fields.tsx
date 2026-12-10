@@ -1,0 +1,312 @@
+"use client";
+
+import {
+  Calendar03Icon,
+  Cancel01Icon,
+  Clock01Icon,
+  Flag02Icon,
+  MoreHorizontalIcon,
+  RepeatIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { useState, type ReactNode } from "react";
+
+import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { addDays, localDay } from "@/lib/dates";
+import { PRIORITIES, priorityTone, type Priority } from "@/lib/priority";
+import { cn } from "@/lib/utils";
+import { REPEATS, dayLabel, repeatLabel, type Repeat } from "@/lib/when";
+
+const asDate = (day: string) => new Date(`${day}T12:00:00`);
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function Chip({
+  icon,
+  label,
+  active,
+  tone,
+  clearable,
+  className,
+  ...props
+}: {
+  icon: IconSvgElement;
+  label: ReactNode;
+  active: boolean;
+  tone?: string;
+  clearable?: boolean;
+} & React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/35",
+        active
+          ? "bg-foreground/[0.07] font-medium text-foreground hover:bg-foreground/10 dark:bg-foreground/10 dark:hover:bg-foreground/15"
+          : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+        active && clearable && "pr-7",
+        className,
+      )}
+    >
+      <HugeiconsIcon icon={icon} size={15} strokeWidth={1.75} className={cn("shrink-0", tone ?? (active ? "text-foreground" : "text-faint"))} />
+      {label}
+    </button>
+  );
+}
+
+function Field({ children, onClear }: { children: ReactNode; onClear?: () => void }) {
+  return (
+    <span className="relative inline-flex">
+      {children}
+      {onClear && (
+        <button
+          type="button"
+          onClick={onClear}
+          aria-label="Clear"
+          className="absolute top-1/2 right-1.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-faint outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+        >
+          <HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2.25} />
+        </button>
+      )}
+    </span>
+  );
+}
+
+function Option({ selected, children, hint, ...props }: { selected?: boolean; hint?: ReactNode } & React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted",
+        selected && "font-medium",
+      )}
+    >
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {hint && <span className="text-xs text-faint">{hint}</span>}
+      <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2} className={cn("text-foreground", !selected && "invisible")} />
+    </button>
+  );
+}
+
+export function DateField({
+  value,
+  onChange,
+  today,
+  optional,
+}: {
+  value: string | null;
+  onChange: (day: string | null) => void;
+  today: string;
+  optional?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const now = asDate(today);
+  const saturday = addDays(now, (6 - now.getDay() + 7) % 7 || 7);
+  const monday = addDays(now, (8 - now.getDay()) % 7 || 7);
+  const quick = [
+    { label: "Today", day: today },
+    { label: "Tomorrow", day: localDay(addDays(now, 1)) },
+    { label: "This weekend", day: localDay(saturday) },
+    { label: "Next week", day: localDay(monday) },
+  ];
+  const pick = (day: string | null) => {
+    onChange(day);
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <Field onClear={optional && value !== null ? () => onChange(null) : undefined}>
+        <PopoverTrigger
+          render={
+            <Chip
+              icon={Calendar03Icon}
+              label={value ? dayLabel(value, today) : "Date"}
+              active={value !== null}
+              clearable={optional}
+              tone={value !== null && value < today ? "text-signal" : undefined}
+            />
+          }
+        />
+      </Field>
+      <PopoverContent align="start" className="w-auto gap-1 p-1.5">
+        <div className="flex flex-col">
+          {quick.map((item) => (
+            <Option
+              key={item.label}
+              selected={value === item.day}
+              hint={asDate(item.day).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+              onClick={() => pick(item.day)}
+            >
+              {item.label}
+            </Option>
+          ))}
+          {optional && (
+            <Option selected={value === null} onClick={() => pick(null)}>
+              No date
+            </Option>
+          )}
+        </div>
+        <div className="mx-1 h-px bg-muted" />
+        <Calendar
+          mode="single"
+          weekStartsOn={1}
+          selected={value ? asDate(value) : undefined}
+          defaultMonth={value ? asDate(value) : now}
+          onSelect={(date) => date && pick(localDay(date))}
+          disabled={{ before: now }}
+          className="p-1"
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+const SLOTS = ["08:00", "09:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00"];
+
+export function TimeField({ value, onChange }: { value: string | null; onChange: (time: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const pick = (time: string | null) => {
+    onChange(time);
+    setOpen(false);
+  };
+  const inAnHour = () => {
+    const at = new Date(Date.now() + 60 * 60_000);
+    return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <Field onClear={value !== null ? () => onChange(null) : undefined}>
+        <PopoverTrigger render={<Chip icon={Clock01Icon} label={value ?? "Time"} active={value !== null} clearable />} />
+      </Field>
+      <PopoverContent align="start" className="w-64 gap-3 p-3">
+        <div className="grid grid-cols-4 gap-1.5">
+          {SLOTS.map((slot) => (
+            <button
+              key={slot}
+              type="button"
+              onClick={() => pick(slot)}
+              className={cn(
+                "h-8 rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/35",
+                value === slot ? "bg-foreground text-background" : "bg-muted hover:bg-muted/70",
+              )}
+            >
+              {slot}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <Input
+            type="time"
+            value={value ?? ""}
+            onChange={(event) => onChange(event.target.value || null)}
+            aria-label="Exact time"
+            className="h-8 flex-1 border-0 bg-muted tabular-nums dark:bg-muted"
+          />
+          <button type="button" onClick={() => pick(inAnHour())} className="h-8 rounded-md bg-muted px-2.5 text-sm whitespace-nowrap hover:bg-muted/70">
+            In 1 h
+          </button>
+        </div>
+        <Option selected={value === null} onClick={() => pick(null)}>
+          No time, any time that day
+        </Option>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function RepeatField({ value, onChange, day }: { value: Repeat | null; onChange: (repeat: Repeat | null) => void; day: string }) {
+  const [open, setOpen] = useState(false);
+  const pick = (repeat: Repeat | null) => {
+    onChange(repeat);
+    setOpen(false);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <Field onClear={value !== null ? () => onChange(null) : undefined}>
+        <PopoverTrigger render={<Chip icon={RepeatIcon} label={value ? repeatLabel(value, day) : "Repeat"} active={value !== null} clearable />} />
+      </Field>
+      <PopoverContent align="start" className="w-56 gap-0 p-1.5">
+        <Option selected={value === null} onClick={() => pick(null)}>
+          Does not repeat
+        </Option>
+        {REPEATS.map((repeat) => (
+          <Option key={repeat} selected={value === repeat} onClick={() => pick(repeat)}>
+            {repeatLabel(repeat, day)}
+          </Option>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function PriorityField({ value, onChange }: { value: Priority; onChange: (priority: Priority) => void }) {
+  return (
+    <ToggleGroup
+      value={value ? [String(value)] : []}
+      onValueChange={(next) => onChange((next.length ? Number(next[next.length - 1]) : 0) as Priority)}
+      spacing={1}
+      aria-label="Priority"
+      className="rounded-full bg-muted p-0.5"
+    >
+      {PRIORITIES.map((p) => (
+        <ToggleGroupItem
+          key={p.value}
+          value={String(p.value)}
+          aria-label={`${p.label} priority`}
+          className="h-7 gap-1 rounded-full px-2.5 text-sm font-normal text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:font-medium aria-pressed:text-foreground dark:hover:bg-card/60 dark:aria-pressed:bg-card"
+        >
+          <HugeiconsIcon icon={Flag02Icon} size={14} strokeWidth={2} className={priorityTone(p.value)} />
+          {p.short}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+export function PriorityFlag({ value, className }: { value: Priority; className?: string }) {
+  if (!value) return null;
+  return (
+    <HugeiconsIcon
+      icon={Flag02Icon}
+      size={14}
+      strokeWidth={2}
+      aria-label={`${PRIORITIES.find((p) => p.value === value)?.label} priority`}
+      className={cn("shrink-0", priorityTone(value), className)}
+    />
+  );
+}
+
+export function ItemEditor({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            aria-label={label}
+            className="flex size-8 items-center justify-center rounded-full text-faint opacity-0 outline-none transition-colors group-hover/row:opacity-100 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/35 data-popup-open:opacity-100 max-sm:opacity-60"
+          >
+            <HugeiconsIcon icon={MoreHorizontalIcon} size={16} strokeWidth={2} />
+          </button>
+        }
+      />
+      <PopoverContent align="end" className="w-auto min-w-56 gap-3 p-3">
+        <p className="eyebrow px-0.5">Details</p>
+        <div className="flex flex-col items-start gap-2">{children}</div>
+      </PopoverContent>
+    </Popover>
+  );
+}

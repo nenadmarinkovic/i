@@ -3,12 +3,13 @@ import {
   ArrowUp02Icon,
   DropletIcon,
   SunsetIcon,
+  UmbrellaIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { connection } from "next/server";
 
 import { skyIcon } from "@/lib/sky";
-import { PLACE, weather } from "@/lib/weather";
+import { PLACE, rainNote, weather } from "@/lib/weather";
 
 function greeting(now: Date) {
   const hour = now.getHours();
@@ -28,6 +29,7 @@ export async function Today() {
     month: "long",
   });
 
+  const rain = forecast ? rainNote(forecast, now) : null;
   const stats = forecast
     ? [
         { icon: ArrowUp02Icon, label: "High", value: `${forecast.high}°` },
@@ -84,6 +86,12 @@ export async function Today() {
               {stat.value}
             </li>
           ))}
+          {rain && (
+            <li className="inline-flex items-center gap-1.5 font-medium text-signal">
+              <HugeiconsIcon icon={UmbrellaIcon} size={15} strokeWidth={1.75} aria-hidden />
+              {rain}
+            </li>
+          )}
         </ul>
       )}
     </div>

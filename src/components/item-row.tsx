@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PriorityFlag } from "@/components/item-fields";
+import type { Priority } from "@/lib/priority";
 import { cn } from "@/lib/utils";
 
 export function ListPage({
@@ -74,6 +76,8 @@ export function ItemRow({
   done,
   urgent,
   aside,
+  priority = 0,
+  editor,
   onToggle,
   onDelete,
   onRename,
@@ -82,6 +86,8 @@ export function ItemRow({
   done: boolean;
   urgent?: boolean;
   aside?: ReactNode;
+  priority?: Priority;
+  editor?: ReactNode;
   onToggle: () => void;
   onDelete: () => void;
   onRename?: (text: string) => void;
@@ -140,6 +146,7 @@ export function ItemRow({
           )}
         >
           {text}
+          {!done && priority > 0 && <PriorityFlag value={priority} className="ml-2 inline-block -translate-y-px align-middle" />}
         </span>
       )}
 
@@ -158,15 +165,18 @@ export function ItemRow({
         </span>
       )}
 
+      <div className="-mr-2 flex shrink-0 items-center">
+      {!done && editor}
       <Button
         variant="ghost"
         size="icon-sm"
         onClick={onDelete}
         aria-label={`Delete "${text}"`}
-        className="-mr-2 text-faint hover:text-foreground opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-60"
+        className=" text-faint hover:text-foreground opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-sm:opacity-60"
       >
         <HugeiconsIcon icon={Cancel01Icon} size={14} />
       </Button>
+      </div>
     </li>
   );
 }

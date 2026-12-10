@@ -17,6 +17,21 @@ npm run dev
 
 The round button at the bottom right opens a chat that knows your todos, reminders, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-opus-5-5`). It only reads data, it never changes it.
 
+With a key, Today also shows a short brief under the weather, written by the same model and refreshed every few hours (morning, afternoon, evening).
+
+## Calendar
+
+Set `CALENDAR_URL` to a private ICS link (in Proton Calendar: Settings › Calendars › Share › Share with anyone, then copy the link; `webcal:` links work too, several can be separated by commas). Today's events show in the Next block on Today and are part of what the chat knows. The feed is read every 10 minutes.
+
+## Reminders, goals and ⌘K
+
+- New todo (N) and New reminder (R) open a dialog with a date picker, time, repeat and priority (High, Medium, Low). Typing still works: dates and times are read from the text, and `!high`, `!med`, `!low` (or `!!!`, `!!`, `!`) set the priority. ⇧↵ adds and keeps the dialog open. The ⋯ button on a row changes those details later. Todos can have a due date and are grouped into Overdue, Today, Upcoming and Anytime.
+- Reminders can repeat: `every day`, `every weekday`, `every mon 9:00`, `every 1st`, `weekly`, `monthly`, `yearly`. Ticking one off creates the next one; unticking removes it again.
+- Set a daily focus goal and a scroll budget at the bottom of the Focus page. Today then shows progress, a streak and how much scroll time is left.
+- ⌘K (or Search in the header) opens a command palette: go to a page, add a todo or reminder, start or stop focus, open a link, switch theme or ask the chat.
+
+## Mac app
+
 ## Mac app
 
 ```bash
@@ -36,7 +51,9 @@ It needs the Accessibility permission: choose "Allow Scroll Tracking…" in the 
 
 Focus sends each finished session to i at `POST /api/focus/sessions` (bearer token, idempotent by id). Sessions it could not send are retried every 5 minutes.
 
-- Server: set `FOCUS_TOKEN` (for dev in `.env.local`, made with `openssl rand -hex 32`). Optional: `DATABASE_PATH` (default `data/i.db`), `TZ` so "today" is your day, and `WEATHER_PLACE`, `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` (default Vienna).
+Every 15 seconds it also asks `GET /api/mac/poll` for two things: focus start and stop requests from the Focus page or ⌘K (ignored when older than 2 minutes), and reminders that are due. Due reminders become macOS notifications with a Done button (`POST /api/mac/reminders/done`); untimed reminders notify at 09:00, and reminders are not notified more than 6 hours late. macOS asks once for permission to show notifications.
+
+- Server: set `FOCUS_TOKEN` (for dev in `.env.local`, made with `openssl rand -hex 32`). Optional: `DATABASE_PATH` (default `data/i.db`), `TZ` so "today" is your day, `CALENDAR_URL`, and `WEATHER_PLACE`, `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` (default Vienna).
 - Mac: put the same token in `~/Library/Application Support/focus/sync.json`:
 
   ```json

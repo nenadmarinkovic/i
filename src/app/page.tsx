@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { Brief } from "@/components/brief";
 import { Dashboard } from "@/components/dashboard";
 import { QuickLinks } from "@/components/quick-links";
 import { Lines } from "@/components/section";
@@ -26,7 +27,16 @@ export default function Home() {
   return (
     <>
       <Suspense fallback={<Fallback />}>
-        <Dashboard statement={<Today />} />
+        <Dashboard
+          statement={
+            <div className="flex flex-col gap-6">
+              <Today />
+              <Suspense fallback={null}>
+                <Brief />
+              </Suspense>
+            </div>
+          }
+        />
       </Suspense>
       <Suspense fallback={<Skeleton className="h-36" />}>
         <Transit />

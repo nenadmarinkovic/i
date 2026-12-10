@@ -60,6 +60,34 @@ function migrate(db: DatabaseSync) {
   if (!hasColumn(db, "focus_sessions", "running")) {
     db.exec("ALTER TABLE focus_sessions ADD COLUMN running INTEGER NOT NULL DEFAULT 0");
   }
+  if (!hasColumn(db, "reminders", "repeat")) {
+    db.exec("ALTER TABLE reminders ADD COLUMN repeat TEXT");
+  }
+  if (!hasColumn(db, "todos", "priority")) {
+    db.exec("ALTER TABLE todos ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!hasColumn(db, "todos", "due_day")) {
+    db.exec("ALTER TABLE todos ADD COLUMN due_day TEXT");
+  }
+  if (!hasColumn(db, "reminders", "priority")) {
+    db.exec("ALTER TABLE reminders ADD COLUMN priority INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!hasColumn(db, "reminders", "next_id")) {
+    db.exec("ALTER TABLE reminders ADD COLUMN next_id TEXT");
+  }
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS settings (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS commands (
+      id         TEXT PRIMARY KEY,
+      kind       TEXT NOT NULL,
+      minutes    INTEGER,
+      created_at TEXT NOT NULL,
+      taken_at   TEXT
+    );
+  `);
 }
 
 export const db = (globalForDb.db ??= open());
