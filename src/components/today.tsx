@@ -2,7 +2,6 @@ import { ArrowDown02Icon, ArrowUp02Icon, DropletIcon, SunsetIcon } from "@hugeic
 import { HugeiconsIcon } from "@hugeicons/react";
 import { connection } from "next/server";
 
-import { capitalize } from "@/lib/dates";
 import { skyIcon } from "@/lib/sky";
 import { PLACE, weather } from "@/lib/weather";
 
@@ -23,60 +22,37 @@ export async function Today() {
     : [];
 
   return (
-    <section aria-label="Today" className="flex flex-col gap-7">
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <div className="flex flex-col gap-3">
-          <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">{weekday}</p>
-          <h2 className="font-serif text-[2.5rem] leading-none font-normal tracking-tight sm:text-5xl">{date}</h2>
-          <p className="text-[1.0625rem] text-muted-foreground">
-            {forecast ? (
-              <>
-                {capitalize(forecast.condition)} in {PLACE.name}.
-              </>
-            ) : (
-              "No weather right now."
-            )}
-          </p>
-        </div>
-        {forecast && (
-          <div className="flex items-center gap-4">
-            <span className="flex size-16 items-center justify-center rounded-2xl bg-signal/10 text-signal">
-              <HugeiconsIcon icon={skyIcon(forecast.sky, forecast.isDay)} size={34} strokeWidth={1.5} />
-            </span>
-            <span className="font-display text-5xl leading-none font-medium tracking-tight tabular-nums">
+    <div className="flex flex-col gap-5">
+      <h1 className="max-w-[26ch] font-display text-[1.625rem] leading-[1.25] font-normal tracking-[-0.02em] text-pretty sm:max-lg:max-w-[34ch] sm:max-lg:text-[2rem] sm:max-lg:leading-[1.2] min-[1400px]:text-[1.75rem]">
+        {weekday} {date}.{" "}
+        {forecast ? (
+          <>
+            <span className="text-signal">
+              <HugeiconsIcon
+                icon={skyIcon(forecast.sky, forecast.isDay)}
+                strokeWidth={1.75}
+                aria-hidden
+                className="mr-1.5 inline size-[1.1em] -translate-y-[0.1em] align-middle"
+              />
               {forecast.temperature}°
-            </span>
-          </div>
+            </span>{" "}
+            and {forecast.condition} in {PLACE.name}.
+          </>
+        ) : (
+          <span className="text-muted-foreground">No weather right now.</span>
         )}
-      </div>
+      </h1>
       {stats.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">
           {stats.map((stat) => (
-            <li
-              key={stat.label}
-              className="inline-flex h-9 items-center gap-2 rounded-full border bg-card px-3.5 text-sm tabular-nums"
-            >
-              <HugeiconsIcon icon={stat.icon} size={16} strokeWidth={1.75} className="text-muted-foreground" />
-              <span className="text-muted-foreground">{stat.label}</span>
-              <span className="font-medium">{stat.value}</span>
+            <li key={stat.label} className="inline-flex items-center gap-1.5" title={stat.label}>
+              <HugeiconsIcon icon={stat.icon} size={15} strokeWidth={1.75} aria-hidden className="text-muted-foreground/70" />
+              <span className="sr-only">{stat.label}</span>
+              {stat.value}
             </li>
           ))}
         </ul>
       )}
-    </section>
-  );
-}
-
-export async function HeaderWeather() {
-  await connection();
-  const forecast = await weather();
-  if (!forecast) return null;
-
-  return (
-    <p className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
-      <HugeiconsIcon icon={skyIcon(forecast.sky, forecast.isDay)} size={18} strokeWidth={1.75} className="text-signal" />
-      <span className="font-medium text-foreground">{forecast.temperature}°</span>
-      <span className="hidden sm:inline">{PLACE.name}</span>
-    </p>
+    </div>
   );
 }

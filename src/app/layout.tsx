@@ -1,15 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
-import { AppHeader } from "@/components/app-header";
-import { AppSidebar } from "@/components/app-sidebar";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { Colophon } from "@/components/colophon";
+import { Logo } from "@/components/logo";
+import { NavMenu } from "@/components/nav-menu";
 import { Overview } from "@/components/overview";
+import { Lines } from "@/components/section";
+import { SignOutMenuButton } from "@/components/sign-out-menu-button";
 import { ThemeColorSync } from "@/components/theme-color-sync";
-import { HeaderWeather } from "@/components/today";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Today } from "@/components/today";
 import { getAuthedFromCookie } from "@/lib/auth-server";
 import { THEME_COLORS } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -79,22 +82,38 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 async function Shell({ children }: { children: ReactNode }) {
   if (!(await getAuthedFromCookie())) return children;
 
-  const open = (await cookies()).get("sidebar_state")?.value !== "false";
-
   return (
-    <SidebarProvider defaultOpen={open}>
+    <div className="flex min-h-svh flex-col">
       <AutoRefresh />
-      <AppSidebar nav={<Overview />} />
-      <SidebarInset className="min-w-0">
-        <AppHeader
-          aside={
-            <Suspense>
-              <HeaderWeather />
+      <nav className="sticky top-0 z-20 flex h-14 items-center justify-between bg-background px-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-10 after:bg-linear-to-b after:from-background after:to-transparent sm:px-6">
+        <Link href="/" aria-label="i, home" className="text-foreground transition-opacity duration-200 hover:opacity-70">
+          <Logo className="h-5 w-auto" />
+        </Link>
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <SignOutMenuButton />
+        </div>
+      </nav>
+
+      <main className="flex flex-1 flex-col px-4 sm:px-6">
+        <div className="w-full pt-10 pb-32 lg:grid lg:gap-x-16 lg:pb-40 lg:max-[1399px]:grid-cols-[22rem_minmax(0,1fr)] min-[1400px]:grid-cols-[minmax(26rem,1fr)_46rem_minmax(0,1fr)] min-[1400px]:gap-x-24">
+          <aside className="flex flex-col gap-10 lg:sticky lg:top-24 lg:self-start lg:gap-12">
+            <Suspense fallback={<Lines widths={["w-4/5", "w-3/5", "w-2/5"]} />}>
+              <Today />
             </Suspense>
-          }
-        />
-        {children}
-      </SidebarInset>
-    </SidebarProvider>
+            <Suspense fallback={<NavMenu />}>
+              <Overview />
+            </Suspense>
+          </aside>
+          <div className="mt-14 flex w-full max-w-184 min-w-0 flex-col gap-16 sm:mt-16 lg:mt-1.5">{children}</div>
+        </div>
+      </main>
+
+      <footer className="relative z-20 flex justify-center px-4 pb-4 text-center sm:px-6">
+        <Colophon />
+      </footer>
+
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-24 bg-linear-to-t from-background to-transparent" />
+    </div>
   );
 }

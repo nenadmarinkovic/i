@@ -8,14 +8,12 @@ import { cn } from "@/lib/utils";
 
 export function Section({
   title,
-  hideTitle,
   href,
   fallback,
   className,
   children,
 }: {
   title: string;
-  hideTitle?: boolean;
   href?: string;
   fallback: ReactNode;
   className?: string;
@@ -23,15 +21,12 @@ export function Section({
 }) {
   const id = `${title.toLowerCase()}-heading`;
   return (
-    <section
-      aria-labelledby={id}
-      className={cn("flex min-w-0 flex-col gap-5 rounded-2xl border bg-card p-5 sm:p-6", className)}
-    >
-      <h2 id={id} className={cn("text-sm leading-none font-medium text-muted-foreground", hideTitle && "sr-only")}>
+    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col gap-5", className)}>
+      <h2 id={id} className="text-sm leading-none font-normal text-muted-foreground">
         {href ? (
           <Link
             href={href}
-            className="group/title -m-1 inline-flex items-center gap-1 rounded-md p-1 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
+            className="group/title -m-1 inline-flex items-center gap-1 rounded-md p-1 outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
           >
             {title}
             <HugeiconsIcon
@@ -47,14 +42,6 @@ export function Section({
       </h2>
       <Suspense fallback={fallback}>{children}</Suspense>
     </section>
-  );
-}
-
-export function Page({ wide, children }: { wide?: boolean; children: ReactNode }) {
-  return (
-    <div className={cn("mx-auto flex w-full flex-col gap-4 px-4 pt-6 pb-16 sm:px-6 sm:pt-8", wide ? "max-w-6xl" : "max-w-3xl")}>
-      {children}
-    </div>
   );
 }
 

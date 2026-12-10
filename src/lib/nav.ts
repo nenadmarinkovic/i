@@ -11,6 +11,3 @@ export type NavHref = (typeof NAV)[number]["href"];
 
 export type NavBadge = { value: string; live?: boolean };
 
-export function navTitle(pathname: string) {
-  return NAV.find((item) => item.href === pathname)?.label ?? "i";
-}
