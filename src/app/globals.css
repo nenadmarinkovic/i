@@ -127,22 +127,22 @@
   --sidebar-ring: #4a4a4a;
 }
 
-@utility eyebrow {
-  font-family: var(--font-ui);
-  font-size: 0.75rem;
-  line-height: 1;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
+@layer components {
+  .eyebrow {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    line-height: 1;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
 
-@utility figure {
-  font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  .figure {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @layer base {
