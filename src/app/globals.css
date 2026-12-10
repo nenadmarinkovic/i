@@ -43,6 +43,7 @@
   --color-background: var(--background);
   --color-signal: var(--signal);
   --color-faint: var(--faint);
+  --color-hover: var(--hover);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -81,6 +82,7 @@
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
   --signal: #ff5e00;
+  --hover: color-mix(in oklab, var(--muted) 50%, var(--card));
   --selection: color-mix(in oklab, var(--foreground) 16%, transparent);
   --sidebar: #f1eee8;
   --sidebar-foreground: #1f1a24;

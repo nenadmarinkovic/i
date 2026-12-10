@@ -75,7 +75,7 @@ function Tile({
   return (
     <Link
       href={href}
-      className="group/tile flex min-w-0 flex-col gap-5 bg-card p-5 outline-none transition-colors duration-150 hover:bg-muted/40 focus-visible:bg-muted/40 sm:min-h-64 sm:p-6"
+      className="group/tile flex min-w-0 flex-col gap-5 bg-card p-5 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover sm:min-h-64 sm:p-6"
     >
       <div className="flex h-5 items-center justify-between gap-2">
         <span className="eyebrow transition-colors group-hover/tile:text-foreground">

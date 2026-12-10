@@ -97,7 +97,7 @@ export function ItemRow({
   }
 
   return (
-    <li className="group/row flex min-h-14 items-center gap-4 border-b px-5 transition-colors last:border-b-0 hover:bg-muted/40 animate-in fade-in duration-200 motion-reduce:animate-none">
+    <li className="group/row flex min-h-14 items-center gap-4 border-b px-5 transition-colors last:border-b-0 hover:bg-hover animate-in fade-in duration-200 motion-reduce:animate-none">
       <Checkbox
         checked={done}
         onCheckedChange={onToggle}

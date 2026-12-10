@@ -44,7 +44,7 @@ export function QuickLinks() {
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/link flex h-14 items-center gap-3 px-5 sm:px-6 text-[0.9375rem] text-muted-foreground outline-none transition-colors duration-150 hover:bg-muted/50 hover:text-foreground focus-visible:bg-muted/50 focus-visible:text-foreground"
+              className="group/link flex h-14 items-center gap-3 px-5 sm:px-6 text-[0.9375rem] text-muted-foreground outline-none transition-colors duration-150 hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground"
             >
               <span className="w-3 text-xs text-faint tabular-nums">
                 {index + 1}
