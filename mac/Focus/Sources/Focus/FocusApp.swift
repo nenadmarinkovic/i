@@ -3,16 +3,17 @@ import SwiftUI
 @main
 struct FocusApp: App {
     private let model = FocusModel()
+    private let scroll = ScrollTracker()
 
     var body: some Scene {
         MenuBarExtra {
-            FocusMenu(model: model)
+            FocusMenu(model: model, scroll: scroll)
         } label: {
             if model.active != nil {
                 Text(Format.countdown(model.remaining))
                     .monospacedDigit()
             } else {
-                Image(systemName: "circle.dotted")
+                Image(nsImage: Logo.menuBarImage())
             }
         }
     }
@@ -20,6 +21,7 @@ struct FocusApp: App {
 
 struct FocusMenu: View {
     let model: FocusModel
+    let scroll: ScrollTracker
 
     var body: some View {
         if model.active != nil {
@@ -34,7 +36,11 @@ struct FocusMenu: View {
 
         Divider()
 
-        Text("Today: \(Format.total(model.todayTotal))")
+        Text("Focus today: \(Format.total(model.todayTotal))")
+        Text("Scroll today: \(Format.total(scroll.todayTotal))")
+        if !scroll.hasAccess {
+            Button("Allow Scroll Tracking…") { scroll.requestAccess() }
+        }
 
         Divider()
 

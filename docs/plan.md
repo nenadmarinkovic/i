@@ -49,6 +49,10 @@ Split the work by what each part is good at:
 
 Blocking stays local, so it keeps working when the server or the internet is down.
 
+### Scroll
+
+Focus also tracks mindless time on X and Reddit, shown on the start page as **Scroll** next to Focus. It checks the front browser window every 5 seconds through the Accessibility API (works in Chrome, Safari and Firefox), counts only while I am active, and sends stretches to `POST /api/scroll/sessions`. Considered: Apple Events (no Firefox), a manual toggle (mindless time is exactly what I would forget to log), a browser extension (three browsers). Not covered: the phone.
+
 ## Architecture
 
 ```
@@ -89,7 +93,7 @@ Later, the server can become the single source of Focus state, so a session can 
 - Login: a passkey, or Cloudflare Access in front of the whole site. It will hold contacts and todos, so it must not be public.
 - Start page: Safari and Firefox can open new tabs on a URL. Chrome needs a tiny extension for new tabs, or uses it as homepage.
 - Mac: Swift + SwiftUI `MenuBarExtra`, built with Swift Package Manager, no Xcode project needed.
-- Fonts: system sans for now. Untitled Sans and Serif are installed only as trial ("Test") fonts; a web license is needed before using them on the site.
+- Look: same as CER10 (Untitled Sans and Serif web fonts from CER10, its palette, shadcn `base-nova` with Hugeicons, next-themes). Logo and favicons from nenadmarinkovic.com.
 
 ## Roadmap
 

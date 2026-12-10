@@ -1,17 +1,9 @@
 import Foundation
 
-struct SessionSync: Sendable {
+struct SyncClient: Sendable {
     struct Config: Decodable, Sendable {
         let url: URL
         let token: String
-    }
-
-    private struct Payload: Encodable {
-        let id: String
-        let start: Date
-        let end: Date
-        let plannedMinutes: Int
-        let completed: Bool
     }
 
     let config: Config
@@ -33,29 +25,23 @@ struct SessionSync: Sendable {
         return encoder
     }()
 
-    func send(_ session: Session) async -> Bool {
-        var request = URLRequest(url: config.url.appending(path: "api/focus/sessions"))
+    func post<Body: Encodable & Sendable>(_ path: String, _ body: Body) async -> Bool {
+        var request = URLRequest(url: config.url.appending(path: path))
         request.httpMethod = "POST"
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
 
         do {
-            request.httpBody = try Self.encoder.encode(Payload(
-                id: session.id.uuidString.lowercased(),
-                start: session.start,
-                end: session.end,
-                plannedMinutes: session.plannedMinutes,
-                completed: session.completed
-            ))
+            request.httpBody = try Self.encoder.encode(body)
             let (_, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if !(200..<300).contains(status) {
-                NSLog("Focus: sync of \(session.id) got HTTP \(status)")
+                NSLog("Focus: POST \(path) got HTTP \(status)")
             }
             return (200..<300).contains(status)
         } catch {
-            NSLog("Focus: sync of \(session.id) failed: \(error.localizedDescription)")
+            NSLog("Focus: POST \(path) failed: \(error.localizedDescription)")
             return false
         }
     }

@@ -14,6 +14,24 @@ struct Session: Codable, Identifiable, Equatable {
     }
 }
 
+struct FocusPayload: Encodable, Sendable {
+    let id: String
+    let start: Date
+    let end: Date
+    let plannedMinutes: Int
+    let completed: Bool
+    let running: Bool
+
+    init(_ session: Session) {
+        id = session.id.uuidString.lowercased()
+        start = session.start
+        end = session.end
+        plannedMinutes = session.plannedMinutes
+        completed = session.completed
+        running = !session.finished
+    }
+}
+
 struct SessionStore {
     let directory: URL
 
@@ -24,6 +42,7 @@ struct SessionStore {
 
     private var sessionsURL: URL { directory.appending(path: "sessions.json") }
     private var stateURL: URL { directory.appending(path: "state") }
+    private var scrollURL: URL { directory.appending(path: "scroll.json") }
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -49,6 +68,20 @@ struct SessionStore {
             try Self.encoder.encode(sessions).write(to: sessionsURL, options: .atomic)
         } catch {
             NSLog("Focus: could not save sessions: \(error)")
+        }
+    }
+
+    func loadScroll() -> [ScrollSession] {
+        guard let data = try? Data(contentsOf: scrollURL) else { return [] }
+        return (try? Self.decoder.decode([ScrollSession].self, from: data)) ?? []
+    }
+
+    func saveScroll(_ sessions: [ScrollSession]) {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Self.encoder.encode(sessions).write(to: scrollURL, options: .atomic)
+        } catch {
+            NSLog("Focus: could not save scroll sessions: \(error)")
         }
     }
 

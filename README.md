@@ -20,11 +20,19 @@ cd mac/Focus
 ./build.sh
 ```
 
+The app icon is `mac/Focus/icon/AppIcon.icns`, made from the nenadmarinkovic.com logo. To redraw it: `swift icon/make-icon.swift "$PWD/icon" "$PWD/icon/AppIcon.icns"` from `mac/Focus`.
+
+## Scroll
+
+Focus also measures mindless time on X and Reddit ("Scroll"). Every 5 seconds it checks whether the front browser window (Chrome, Safari, Firefox and other common browsers) is on x.com, twitter.com or reddit.com while you are active (input in the last 2 minutes), reading the page address through the Accessibility API, or the window title as a fallback. Stretches less than a minute apart are merged. They are stored in `~/Library/Application Support/focus/scroll.json` and sent to `POST /api/scroll/sessions`.
+
+It needs the Accessibility permission: choose "Allow Scroll Tracking…" in the menu, then turn Focus on in System Settings > Privacy & Security > Accessibility. Focus is signed ad hoc, so after a rebuild macOS may need the switch turned off and on again.
+
 ## Focus sync
 
 Focus sends each finished session to i at `POST /api/focus/sessions` (bearer token, idempotent by id). Sessions it could not send are retried every 5 minutes.
 
-- Server: set `FOCUS_TOKEN` (for dev in `.env.local`, made with `openssl rand -hex 32`). Optional: `DATABASE_PATH` (default `data/i.db`) and `TZ` so "today" is your day.
+- Server: set `FOCUS_TOKEN` (for dev in `.env.local`, made with `openssl rand -hex 32`). Optional: `DATABASE_PATH` (default `data/i.db`), `TZ` so "today" is your day, and `WEATHER_PLACE`, `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` (default Vienna).
 - Mac: put the same token in `~/Library/Application Support/focus/sync.json`:
 
   ```json

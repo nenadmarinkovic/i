@@ -14,6 +14,7 @@ final class FocusModel {
     @ObservationIgnored private let store: SessionStore
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var syncing = false
+    @ObservationIgnored private var resyncRequested = false
     @ObservationIgnored private var lastSyncAttempt = Date.distantPast
     private static let syncRetryInterval: TimeInterval = 5 * 60
 
@@ -59,6 +60,7 @@ final class FocusModel {
         now = start
         store.save(sessions)
         store.writeBlock(until: session.end)
+        syncPending()
     }
 
     func stop() {
@@ -94,23 +96,31 @@ final class FocusModel {
     }
 
     private func syncPending() {
-        guard !syncing, let sync = SessionSync(directory: store.directory) else { return }
-        let pending = sessions.filter { $0.finished && !$0.synced }
+        if syncing {
+            resyncRequested = true
+            return
+        }
+        guard let sync = SyncClient(directory: store.directory) else { return }
+        let pending = sessions.filter { !$0.synced }
         guard !pending.isEmpty else { return }
 
         syncing = true
         lastSyncAttempt = Date()
         Task {
             for session in pending {
-                guard await sync.send(session) else { break }
-                markSynced(session.id)
+                guard await sync.post("api/focus/sessions", FocusPayload(session)) else { break }
+                markSynced(session)
             }
             syncing = false
+            if resyncRequested {
+                resyncRequested = false
+                syncPending()
+            }
         }
     }
 
-    private func markSynced(_ id: UUID) {
-        guard let index = sessions.firstIndex(where: { $0.id == id }) else { return }
+    private func markSynced(_ sent: Session) {
+        guard sent.finished, let index = sessions.firstIndex(where: { $0.id == sent.id }) else { return }
         sessions[index].synced = true
         store.save(sessions)
     }
