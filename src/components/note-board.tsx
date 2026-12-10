@@ -8,18 +8,22 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
+import { createPortal } from "react-dom";
 
 import { deleteNote, saveNote } from "@/app/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { PRESS, SPRING } from "@/components/motion";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import {
   COLOR_NAMES,
@@ -47,64 +51,79 @@ function isTyping(target: EventTarget | null) {
   );
 }
 
+
 export function Sticky({
   note,
   now,
   size = "large",
+  shared = true,
   onOpen,
 }: {
   note: Note;
   now: number;
   size?: "large" | "small";
-  onOpen: (from: DOMRect) => void;
+  shared?: boolean;
+  onOpen: () => void;
 }) {
   const { title } = noteParts(note.body);
   const rest = note.body.split("\n").slice(1).join("\n").trim();
   return (
-    <button
+    <motion.button
       type="button"
-      onClick={(event) => onOpen(event.currentTarget.getBoundingClientRect())}
+      layoutId={shared ? `note-${note.id}` : undefined}
+      data-note-id={note.id}
+      transition={SPRING}
+      whileHover={{ y: -3, transition: PRESS }}
+      whileTap={{ y: 1, scale: 0.97, transition: PRESS }}
+      onClick={onOpen}
+      style={{ borderRadius: 6 }}
       className={cn(
-        "group/sticky relative flex w-full flex-col overflow-hidden rounded-md text-left outline-none transition-transform duration-200 ease-out",
-        "hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/40 motion-reduce:transition-none",
+        "relative flex w-full flex-col overflow-hidden text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         NOTE_COLORS[noteColor(note)].note,
-        size === "large"
-          ? "aspect-square gap-3 p-5 sm:p-6"
-          : "aspect-[2/1] gap-1 p-4",
+        size === "large" ? "aspect-square" : "aspect-2/1",
       )}
     >
-      <span
+      <motion.span
+        layout
+        transition={SPRING}
         className={cn(
-          "font-medium text-pretty",
-          size === "large"
-            ? "line-clamp-2 text-[1.0625rem] leading-snug"
-            : "line-clamp-1 text-sm leading-snug",
+          "flex flex-1 flex-col",
+          size === "large" ? "gap-3 p-5 sm:p-6" : "gap-1 p-4",
         )}
       >
-        {title}
-      </span>
-      {rest && (
         <span
           className={cn(
-            "leading-relaxed whitespace-pre-line",
+            "font-medium text-pretty",
             size === "large"
-              ? "line-clamp-[8] text-[0.9375rem] opacity-80"
-              : "line-clamp-2 text-xs opacity-75",
+              ? "line-clamp-2 text-[1.0625rem] leading-snug"
+              : "line-clamp-1 text-sm leading-snug",
           )}
         >
-          {rest}
+          {title}
         </span>
-      )}
-      <span
-        className={cn(
-          "mt-auto tabular-nums opacity-55",
-          size === "large" ? "text-xs" : "text-[0.6875rem]",
+        {rest && (
+          <span
+            className={cn(
+              "leading-relaxed whitespace-pre-line",
+              size === "large"
+                ? "line-clamp-[8] text-[0.9375rem] opacity-80"
+                : "line-clamp-2 text-xs opacity-75",
+            )}
+          >
+            {rest}
+          </span>
         )}
-        suppressHydrationWarning
-      >
-        {noteTime(note.updatedAt, now)}
-      </span>
-    </button>
+        <span
+          className={cn(
+            "mt-auto tabular-nums opacity-55",
+            size === "large" ? "text-xs" : "text-[0.6875rem]",
+          )}
+          suppressHydrationWarning
+        >
+          {noteTime(note.updatedAt, now)}
+        </span>
+      </motion.span>
+    </motion.button>
   );
 }
 
@@ -122,27 +141,40 @@ function Swatches({
       className="flex items-center gap-1.5"
     >
       {COLOR_NAMES.map((name) => (
-        <button
+        <motion.button
           key={name}
           type="button"
           role="radio"
           aria-checked={value === name}
           aria-label={NOTE_COLORS[name].label}
           onClick={() => onChange(name)}
+          whileHover={{ scale: 1.18 }}
+          whileTap={{ scale: 0.82 }}
+          transition={PRESS}
           className={cn(
-            "flex size-6 items-center justify-center rounded-full outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-current",
+            "flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-current",
             NOTE_COLORS[name].swatch,
           )}
         >
-          {value === name && (
-            <HugeiconsIcon
-              icon={Tick02Icon}
-              size={13}
-              strokeWidth={2.5}
-              className="text-black/70"
-            />
-          )}
-        </button>
+          <AnimatePresence initial={false}>
+            {value === name && (
+              <motion.span
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0, opacity: 0 }}
+                transition={PRESS}
+                className="flex"
+              >
+                <HugeiconsIcon
+                  icon={Tick02Icon}
+                  size={13}
+                  strokeWidth={2.5}
+                  className="text-black/70"
+                />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
       ))}
     </div>
   );
@@ -152,7 +184,7 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
   const [notes, setNotes] = useState(items);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Note | null>(null);
-  const [from, setFrom] = useState<DOMRect | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<{
@@ -181,17 +213,17 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
   }, [flush]);
 
   const open = useCallback(
-    (id: string, rect: DOMRect | null = null) => {
+    (id: string) => {
       flush();
       setDraft(null);
-      setFrom(rect);
+      setFresh(null);
       setOpenId(id);
     },
     [flush],
   );
 
   const create = useCallback(
-    (rect: DOMRect | null = null) => {
+    () => {
       flush();
       const last = notes[0];
       const color = last
@@ -199,10 +231,11 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
             (COLOR_NAMES.indexOf(noteColor(last)) + 1) % COLOR_NAMES.length
           ]
         : "yellow";
-      setFrom(rect);
+      const id = crypto.randomUUID();
       setOpenId(null);
+      setFresh(id);
       setDraft({
-        id: crypto.randomUUID(),
+        id,
         body: "",
         color,
         updatedAt: new Date().toISOString(),
@@ -215,6 +248,7 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
     const changed = pending.current !== null;
     flush();
     setDraft(null);
+    setFresh(null);
     setOpenId(null);
     setNotes((list) => list.filter((n) => n.body.trim()));
     if (refreshOnClose && changed) router.refresh();
@@ -270,7 +304,7 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
     list,
     current,
     isDraft: draft !== null,
-    from,
+    fresh,
     saving,
     open,
     create,
@@ -280,73 +314,90 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
   };
 }
 
-export function NoteDialog({
-  note,
-  isDraft,
-  saving,
-  from,
-  now,
-  onChange,
-  onClose,
-  onDelete,
-}: {
+type DialogProps = {
   note: Note | null;
   isDraft: boolean;
   saving: boolean;
-  from: DOMRect | null;
   now: number;
   onChange: (patch: Partial<Pick<Note, "body" | "color">>) => void;
   onClose: () => void;
   onDelete: () => void;
-}) {
-  const color = note ? noteColor(note) : "yellow";
+};
 
-  const popup = useCallback(
-    (element: HTMLDivElement | null) => {
-      if (!element || !from) return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const to = element.getBoundingClientRect();
-      if (!to.width || !to.height) return;
-      const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-      element.animate(
-        [
-          {
-            transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`,
-            borderRadius: "6px",
-          },
-          { transform: "none", borderRadius: "8px" },
-        ],
-        { duration: 420, easing: "cubic-bezier(0.2, 0.9, 0.25, 1)" },
-      );
-      element
-        .querySelector("[data-note-inner]")
-        ?.animate(
-          [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }],
-          { duration: 420, easing: "ease-out" },
-        );
-    },
-    [from],
-  );
+const noop = () => () => {};
 
+function hasSticky(id: string) {
   return (
-    <Dialog open={note !== null} onOpenChange={(value) => !value && onClose()}>
-      <DialogContent
-        ref={popup}
-        showCloseButton={false}
+    document.querySelector(`[data-note-id="${CSS.escape(id)}"]`) !== null
+  );
+}
+
+function useModal(onClose: () => void) {
+  const layer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const root = layer.current?.closest("[data-note-layer]");
+    const hidden = [...document.body.children].filter(
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && el !== root && !el.inert,
+    );
+    hidden.forEach((el) => (el.inert = true));
+    const overflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (document.querySelector("[role=alertdialog]")) return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      hidden.forEach((el) => (el.inert = false));
+      document.documentElement.style.overflow = overflow;
+      previous?.focus({ preventScroll: true });
+    };
+  }, [onClose]);
+  return layer;
+}
+
+function NotePanel({
+  note,
+  isDraft,
+  saving,
+  now,
+  onChange,
+  onClose,
+  onDelete,
+}: DialogProps & { note: Note }) {
+  const color = noteColor(note);
+  const layer = useModal(onClose);
+  const [shared] = useState(() => hasSticky(note.id));
+  const fallback = { opacity: 0, scale: 0.96, y: 8 };
+  return (
+    <div
+      ref={layer}
+      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
+      <motion.div
+        layoutId={`note-${note.id}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={note.body.trim() ? noteParts(note.body).title : "New note"}
+        initial={shared ? undefined : fallback}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={shared && hasSticky(note.id) ? undefined : fallback}
+        transition={SPRING}
+        style={{ borderRadius: 8 }}
         className={cn(
-          "gap-0 overflow-hidden rounded-lg p-0 sm:max-w-xl",
-          from && "data-open:animate-none",
+          "pointer-events-auto w-full max-w-xl overflow-hidden",
           NOTE_COLORS[color].note,
         )}
       >
-        <DialogTitle className="sr-only">
-          {note && note.body.trim() ? noteParts(note.body).title : "New note"}
-        </DialogTitle>
-        <DialogDescription className="sr-only">
-          Saved as you type.
-        </DialogDescription>
-        <div data-note-inner className="flex flex-col">
+        <motion.div layout transition={SPRING} className="flex flex-col">
           <div className="flex items-center justify-between gap-4 px-6 pt-5 sm:px-8 sm:pt-6">
             <Swatches
               value={color}
@@ -370,7 +421,7 @@ export function NoteDialog({
               maxLength={20_000}
               placeholder={"Title\n\nWrite anything…"}
               aria-label="Note"
-              className="field-sizing-content max-h-[60vh] min-h-[22rem] w-full resize-none bg-transparent px-6 py-5 text-[1.0625rem] leading-relaxed outline-none placeholder:text-current placeholder:opacity-40 sm:px-8"
+              className="field-sizing-content max-h-[60vh] min-h-88 w-full resize-none bg-transparent px-6 py-5 text-[1.0625rem] leading-relaxed outline-none placeholder:text-current placeholder:opacity-40 sm:px-8"
             />
           )}
           <div className="flex items-center justify-between gap-4 px-6 pb-5 text-xs sm:px-8 sm:pb-6">
@@ -417,9 +468,39 @@ export function NoteDialog({
               />
             )}
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+export function NoteDialog(props: DialogProps) {
+  const client = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  if (!client) return null;
+  const { note } = props;
+  return createPortal(
+    <div data-note-layer>
+      <AnimatePresence>
+        {note && (
+          <motion.div
+            key="overlay"
+            aria-hidden
+            onClick={props.onClose}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="fixed inset-0 z-50 bg-black/25 supports-backdrop-filter:backdrop-blur-xs dark:bg-black/60"
+          />
+        )}
+        {note && <NotePanel key="note" {...props} note={note} />}
+      </AnimatePresence>
+    </div>,
+    document.body,
   );
 }
 
@@ -500,9 +581,7 @@ export function NoteBoard({
         <li>
           <button
             type="button"
-            onClick={(event) =>
-              create(event.currentTarget.getBoundingClientRect())
-            }
+            onClick={() => create()}
             className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-md bg-muted/60 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
           >
             <span className="flex size-11 items-center justify-center rounded-full bg-background dark:bg-card">
@@ -522,7 +601,8 @@ export function NoteBoard({
             <Sticky
               note={note}
               now={now}
-              onOpen={(rect) => open(note.id, rect)}
+              shared={note.id !== notes.fresh}
+              onOpen={() => open(note.id)}
             />
           </li>
         ))}
@@ -532,7 +612,6 @@ export function NoteBoard({
         note={notes.current}
         isDraft={notes.isDraft}
         saving={notes.saving}
-        from={notes.from}
         now={now}
         onChange={notes.update}
         onClose={close}

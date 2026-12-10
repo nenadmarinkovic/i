@@ -10,7 +10,13 @@ function Heading({ wide = false }: { wide?: boolean }) {
   );
 }
 
-function Rows({ count, widths = ["w-2/3", "w-1/2", "w-3/5", "w-2/5", "w-1/2"] }: { count: number; widths?: string[] }) {
+function Rows({
+  count,
+  widths = ["w-2/3", "w-1/2", "w-3/5", "w-2/5", "w-1/2"],
+}: {
+  count: number;
+  widths?: string[];
+}) {
   return (
     <div className="flex flex-col">
       {Array.from({ length: count }, (_, i) => (
@@ -68,9 +74,20 @@ export function DepartureSkeleton() {
   );
 }
 
-function Loading({ label, children }: { label: string; children: React.ReactNode }) {
+function Loading({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div role="status" aria-label={label} aria-busy className="animate-in fade-in duration-500 motion-reduce:animate-none">
+    <div
+      role="status"
+      aria-label={label}
+      aria-busy
+      className="animate-in fade-in duration-500 motion-reduce:animate-none"
+    >
       {children}
     </div>
   );
@@ -83,8 +100,8 @@ export function TodaySkeleton() {
         <div className="flex flex-col gap-5">
           <Skeleton className="h-4 w-28" />
           <div className="flex flex-col gap-3">
-            <Skeleton className="h-11 w-[28rem] max-w-full" />
-            <Skeleton className="h-11 w-[22rem] max-w-full" />
+            <Skeleton className="h-11 w-md max-w-full" />
+            <Skeleton className="h-11 w-88 max-w-full" />
           </div>
           <div className="flex gap-4">
             {["w-10", "w-10", "w-14", "w-14", "w-40"].map((width, i) => (
@@ -113,7 +130,7 @@ export function TodaySkeleton() {
             <Heading />
             <div className="grid grid-cols-2 gap-4">
               {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="aspect-[2/1] rounded-md" />
+                <Skeleton key={i} className="aspect-2/1 rounded-md" />
               ))}
             </div>
           </div>

@@ -7,7 +7,7 @@ import { chatContext } from "@/lib/chat-context";
 
 const INSTRUCTIONS = `You write the summary of the day at the top of "i", a personal start page. The data block below has tasks, notes, focus and scroll time, goals, weather and tram departures.
 
-Write 3 or 4 plain sentences, at most 80 words, in English, addressed to the reader as "you". Cover, in this order: how the day has gone so far, what needs to be done soon (overdue tasks first, then what is due today and in the next three days, with days and times, naming at most three items), then one short remark on focus and scrolling compared with the focus goal, the scroll budget and yesterday, naming the site that took most scroll time. The exact focus and scroll minutes are shown right next to the summary, so describe them in words (on track, behind, over budget, more than yesterday) instead of repeating the numbers. Skip anything empty. Match the time of day: in the evening, look back and point to tomorrow. Do not list undated tasks one by one and do not mention notes unless one is clearly about today. No greeting, no headings, no bullet points, no emoji, no advice beyond what the data supports. Only use facts from the data; round times the way the data writes them.`;
+Write exactly one short sentence, at most 15 words, in very simple everyday English: short common words, the way you would say it to a friend, no fancy or formal phrasing, addressed to the reader as "you", that sums up the day so far. Pick only what matters most; do not try to cover everything. Do not repeat numbers, they are shown next to the summary. No greeting, no lists, no emoji, no advice. Only use facts from the data.`;
 
 export type Part = "morning" | "afternoon" | "evening";
 

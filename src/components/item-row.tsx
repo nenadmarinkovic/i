@@ -1,18 +1,15 @@
 "use client";
 
-import { ArrowDown01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useState, type ReactNode, type Ref } from "react";
 
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { PRESS, SPRING } from "@/components/motion";
 import { PriorityFlag } from "@/components/item-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import {
   Empty as EmptyState,
   EmptyDescription,
@@ -49,9 +46,7 @@ export function ListPage({
         {action}
       </header>
       <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
-        <div className="-mx-4 flex min-w-0 flex-col gap-2">
-          {children}
-        </div>
+        <div className="-mx-4 flex min-w-0 flex-col gap-2">{children}</div>
         <aside className="flex flex-col gap-10">{aside}</aside>
       </div>
     </div>
@@ -69,7 +64,7 @@ export function Group({
   id?: string;
   label: string;
   icon: IconSvgElement;
-  count?: number;
+  count?: ReactNode;
   tone?: "signal";
   children: ReactNode;
 }) {
@@ -92,12 +87,17 @@ export function Group({
           <span className="font-normal text-faint tabular-nums">{count}</span>
         )}
       </h2>
-      <ul className="flex flex-col">{children}</ul>
+      <ul className="relative flex flex-col">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {children}
+        </AnimatePresence>
+      </ul>
     </section>
   );
 }
 
 export function ItemRow({
+  ref,
   text,
   done,
   urgent,
@@ -108,6 +108,7 @@ export function ItemRow({
   onDelete,
   onRename,
 }: {
+  ref?: Ref<HTMLLIElement>;
   text: string;
   done: boolean;
   urgent?: boolean;
@@ -120,6 +121,7 @@ export function ItemRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
+  const [pop, setPop] = useState(false);
 
   function save() {
     setEditing(false);
@@ -129,21 +131,41 @@ export function ItemRow({
   }
 
   return (
-    <li className="group/row relative flex min-h-13 items-center gap-3.5 rounded-xl px-4 transition-colors hover:bg-muted/60 animate-in fade-in duration-200 motion-reduce:animate-none">
+    <motion.li
+      ref={ref}
+      layout="position"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
+      transition={SPRING}
+      className="group/row relative flex min-h-13 items-center gap-3.5 rounded-xl px-4 transition-colors hover:bg-muted/60"
+    >
+      <motion.span
+        className="flex shrink-0"
+        whileHover={{ scale: 1.12 }}
+        whileTap={{ scale: 0.82 }}
+        transition={PRESS}
+      >
       <Checkbox
         checked={done}
-        onCheckedChange={onToggle}
+        onCheckedChange={() => {
+          setPop(true);
+          onToggle();
+        }}
+        onAnimationEnd={() => setPop(false)}
         aria-label={
           done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
         }
         className={cn(
-          "size-5 cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color,scale] duration-200 ease-out active:scale-90 [&_[data-slot=checkbox-indicator]>svg]:size-3",
+          "size-5 cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out [&_[data-slot=checkbox-indicator]>svg]:size-3",
+          pop && "task-pop",
           !done &&
             (urgent
               ? "border-signal/70 hover:border-signal hover:bg-signal/10"
               : "border-foreground/25 hover:border-foreground/60 hover:bg-foreground/5"),
         )}
       />
+      </motion.span>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:gap-4">
         {editing ? (
@@ -167,12 +189,14 @@ export function ItemRow({
           <span
             onClick={() => onRename && !done && setEditing(true)}
             className={cn(
-              "min-w-0 flex-1 text-[0.9375rem] leading-snug text-pretty text-foreground transition-colors duration-200",
+              "min-w-0 flex-1 text-[0.9375rem] leading-snug text-pretty text-foreground transition-colors duration-300",
               onRename && !done && "cursor-text",
-              done && "text-faint line-through decoration-faint/60",
+              done && "text-faint",
             )}
           >
-            {text}
+            <span className="task-strike" data-done={done || undefined}>
+              {text}
+            </span>
             {!done && priority > 0 && (
               <PriorityFlag
                 value={priority}
@@ -185,7 +209,7 @@ export function ItemRow({
         {aside && (
           <span
             className={cn(
-              "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] tabular-nums sm:text-sm",
+              "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] tabular-nums transition-colors duration-300 sm:text-sm",
               done
                 ? "text-faint"
                 : urgent
@@ -219,7 +243,7 @@ export function ItemRow({
           />
         )}
       </div>
-    </li>
+    </motion.li>
   );
 }
 
@@ -240,48 +264,6 @@ export function When({
       />
       {children}
     </span>
-  );
-}
-
-export function DoneGroup({
-  icon,
-  count,
-  children,
-}: {
-  icon: IconSvgElement;
-  count: number;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="flex flex-col gap-1 py-2"
-    >
-      <CollapsibleTrigger className="flex h-10 w-full items-center gap-2.5 rounded-xl px-4 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground">
-        <HugeiconsIcon
-          icon={icon}
-          size={17}
-          strokeWidth={1.75}
-          className="shrink-0"
-        />
-        Done today
-        <span className="font-normal text-faint tabular-nums">{count}</span>
-        <HugeiconsIcon
-          icon={ArrowDown01Icon}
-          size={15}
-          strokeWidth={2}
-          className={cn(
-            "ml-auto text-faint transition-transform duration-200",
-            open && "rotate-180",
-          )}
-        />
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <ul className="flex flex-col">{children}</ul>
-      </CollapsibleContent>
-    </Collapsible>
   );
 }
 

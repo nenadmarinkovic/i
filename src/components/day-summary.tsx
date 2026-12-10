@@ -7,7 +7,6 @@ import { hasAI } from "@/lib/ai";
 import { brief, partOfDay } from "@/lib/brief";
 import { localDay } from "@/lib/dates";
 import { day, plainSummary, type Day } from "@/lib/day";
-import { cn } from "@/lib/utils";
 
 const TEXT =
   "font-display text-[1.375rem] leading-[1.4] tracking-tight text-pretty";
@@ -17,19 +16,21 @@ function Frame({
   footer,
 }: {
   children: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
 }) {
   return (
     <div className="flex flex-1 flex-col gap-5">
       {children}
-      <div className="mt-auto flex h-5 items-center gap-4 text-sm text-muted-foreground">
-        {footer}
-      </div>
+      {footer && (
+        <div className="mt-auto flex h-5 items-center gap-4 text-sm text-muted-foreground">
+          {footer}
+        </div>
+      )}
     </div>
   );
 }
 
-function Hint({ children, lit }: { children: ReactNode; lit?: boolean }) {
+function Hint({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <HugeiconsIcon
@@ -37,7 +38,7 @@ function Hint({ children, lit }: { children: ReactNode; lit?: boolean }) {
         size={15}
         strokeWidth={1.75}
         aria-hidden
-        className={lit ? "text-signal" : "text-faint"}
+        className="text-faint"
       />
       {children}
     </span>
@@ -55,7 +56,7 @@ function Plain({ day }: { day: Day }) {
         </Hint>
       }
     >
-      <p className={cn(TEXT, "text-muted-foreground")}>{plainSummary(day)}</p>
+      <p className={TEXT}>{plainSummary(day)}</p>
     </Frame>
   );
 }
@@ -65,11 +66,7 @@ async function Written({ plain }: { plain: Day }) {
   const text = await brief(localDay(now), partOfDay(now));
   if (!text) return <Plain day={plain} />;
   return (
-    <Frame
-      footer={
-        <Hint lit>Written by AI from your tasks, focus and scroll time</Hint>
-      }
-    >
+    <Frame>
       <p className={TEXT}>{text}</p>
     </Frame>
   );

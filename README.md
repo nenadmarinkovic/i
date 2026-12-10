@@ -17,12 +17,14 @@ npm run dev
 
 The round button at the bottom right opens a chat that knows your tasks, notes, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-opus-5-5`). It only reads data, it never changes it.
 
-Below the weather, "Your day" sits next to Focus and Scroll. Without a key it lists what's overdue and due in the next three days (the first three, then how many more); with a key the same model writes a short summary of tasks, focus and scrolling (refreshed at most hourly, and at morning, afternoon and evening) that describes focus and scroll in words instead of repeating the numbers beside it.
+Below the weather, "Your day" sits next to Focus and Scroll and sums up what's overdue and due in the next three days, and how much you focused and scrolled today. Without a key it is one plain sentence built from the numbers; with a key the same model writes it (refreshed at most hourly, and at morning, afternoon and evening).
 
 ## Tasks, notes, goals and ⌘K
 
 - Todos and reminders are one list, Tasks. New task (N) opens a dialog with an optional date picker, time, repeat and priority (High, Medium, Low). Typing still works: dates and times are read from the text, and `!high`, `!med`, `!low` (or `!!!`, `!!`, `!`) set the priority. ⇧↵ adds and keeps the dialog open, and `#project` sets the project. The ⋯ button on a row changes those details later. Tasks can belong to a project: pick one in the dialog or the ⋯ editor, or type `#home` (`#belgrade-trip` becomes "belgrade trip"; an existing project matches whatever the capitalisation). The Tasks page groups by date (Overdue, Today, Tomorrow, Later, Anytime) or by project, switched at the top of the list and kept in the address as `?by=project`; the Projects panel lists open counts and jumps to each. Old `/todo` and `/reminders` links redirect to `/tasks`.
-- On Today the Tasks card can be filtered: All, Today (including overdue), Later and Anytime, and by project.
+- Ticking a task crosses it out where it is; it stays there until you leave the page, then sits at the bottom of its group.
+- On Today, Tasks can be filtered (All, Today including overdue, Later, Anytime, Done) and by project, and searched (the search button or `/`).
+- The Tasks page has a search field (`/` focuses it, Esc clears it), filters for project and priority, and a Done toggle to show or hide what's finished today.
 - Notes (`/notes`) are sticky notes: plain text, the first line is the title, they save as you type, and an emptied note is deleted. Each has a colour (yellow, pink, blue, green, lilac, peach) picked in the open note; new notes take the next colour. The latest four are on Today; clicking one (or Add) opens it right there, growing out of the note.
 - The bell in the header lists tasks that are due, with a Done button. While i is open in a tab it also shows a small pop-up and, once allowed ("Turn on browser notifications" in the bell), a browser notification. The Mac app sends its own notifications even when no tab is open; the Tasks page shows whether the Mac is connected.
 - Tasks with a date can repeat: `every day`, `every weekday`, `every mon 9:00`, `every 1st`, `weekly`, `monthly`, `yearly`. Ticking one off creates the next one; unticking removes it again.

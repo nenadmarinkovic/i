@@ -8,6 +8,8 @@ export const STOP = {
   lines: ["O", "12"],
 };
 
+const DEPOT = /betriebs(bhf|bahnhof)/i;
+
 export type Departures = {
   key: string;
   line: string;
@@ -19,7 +21,12 @@ type Monitor = {
   lines: Array<{
     name: string;
     towards: string;
-    departures: { departure: Array<{ departureTime: { timePlanned?: string; timeReal?: string } }> };
+    direction?: string;
+    departures: {
+      departure: Array<{
+        departureTime: { timePlanned?: string; timeReal?: string };
+      }>;
+    };
   }>;
 };
 
@@ -27,7 +34,10 @@ const title = (text: string) =>
   text
     .trim()
     .toLowerCase()
-    .replace(/(^|[\s-])(\p{L})/gu, (_, gap: string, letter: string) => gap + letter.toUpperCase())
+    .replace(
+      /(^|[\s-])(\p{L})/gu,
+      (_, gap: string, letter: string) => gap + letter.toUpperCase(),
+    )
     .replace(/\bU\b$/, "")
     .trim();
 
@@ -43,20 +53,44 @@ export async function departures(): Promise<Departures[] | null> {
     if (!response.ok) return null;
     const data = await response.json();
     const monitors: Monitor[] = data?.data?.monitors ?? [];
-    return monitors
+    const runs = monitors
       .flatMap((monitor) => monitor.lines)
-      .filter((line) => STOP.lines.includes(line.name) && title(line.towards) !== STOP.name)
-      .map((line) => ({
-        key: `${line.name}-${line.towards}`,
-        line: line.name,
-        towards: title(line.towards),
-        times: line.departures.departure
+      .filter(
+        (line) =>
+          STOP.lines.includes(line.name) &&
+          title(line.towards) !== STOP.name &&
+          !DEPOT.test(line.towards),
+      )
+      .flatMap((line) =>
+        line.departures.departure
           .map((d) => d.departureTime.timeReal ?? d.departureTime.timePlanned)
           .filter((time): time is string => typeof time === "string")
-          .map((time) => new Date(time).toISOString())
-          .slice(0, 4),
-      }))
-      .sort((a, b) => STOP.lines.indexOf(a.line) - STOP.lines.indexOf(b.line) || a.towards.localeCompare(b.towards));
+          .map((time) => ({
+            line: line.name,
+            direction: line.direction ?? line.towards,
+            towards: title(line.towards),
+            time: new Date(time).toISOString(),
+          })),
+      )
+      .sort((a, b) => a.time.localeCompare(b.time));
+
+    const groups = new Map<string, Departures>();
+    for (const run of runs) {
+      const key = `${run.line}-${run.direction}`;
+      const group = groups.get(key) ?? {
+        key,
+        line: run.line,
+        towards: run.towards,
+        times: [],
+      };
+      if (group.times.length < 4) group.times.push(run.time);
+      groups.set(key, group);
+    }
+    return [...groups.values()].sort(
+      (a, b) =>
+        STOP.lines.indexOf(a.line) - STOP.lines.indexOf(b.line) ||
+        a.towards.localeCompare(b.towards),
+    );
   } catch {
     return null;
   }

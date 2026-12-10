@@ -158,9 +158,7 @@ export async function Dashboard({
             <Live label="Focusing" />
           ) : target.focus ? (
             `Goal ${formatMinutes(target.focus)}`
-          ) : (
-            "Today"
-          )
+          ) : null
         }
       >
         <Figure
@@ -183,9 +181,7 @@ export async function Dashboard({
             <Live label={`On ${SITES[live.site]}`} />
           ) : target.scroll !== null ? (
             `Budget ${formatMinutes(target.scroll)}`
-          ) : (
-            "Today"
-          )
+          ) : null
         }
       >
         <Figure
