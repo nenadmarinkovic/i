@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Observation
+import OSLog
 
 struct ScrollSession: Codable, Identifiable, Equatable {
     let id: UUID
@@ -34,6 +35,7 @@ struct ScrollPayload: Encodable, Sendable {
 @MainActor
 @Observable
 final class ScrollTracker {
+    private static let log = Logger(subsystem: "com.nenadmarinkovic.focus", category: "scroll")
     private static let checkInterval: TimeInterval = 5
     private static let idleLimit: TimeInterval = 120
     private static let mergeGap: TimeInterval = 60
@@ -47,6 +49,7 @@ final class ScrollTracker {
     @ObservationIgnored private let store: SessionStore
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastSave = Date.distantPast
+    @ObservationIgnored private var lastReason = ""
     @ObservationIgnored private var syncing = false
     @ObservationIgnored private var resyncRequested = false
     @ObservationIgnored private var lastSyncAttempt = Date.distantPast
@@ -81,7 +84,16 @@ final class ScrollTracker {
     private func check() {
         let now = Date()
         hasAccess = BrowserProbe.hasAccess
-        let current = hasAccess && Self.idleSeconds < Self.idleLimit ? BrowserProbe.currentSite() : nil
+        let idle = Self.idleSeconds
+        let probe: BrowserProbe.Probe = !hasAccess
+            ? .init(site: nil, reason: "no accessibility access")
+            : idle >= Self.idleLimit ? .init(site: nil, reason: "idle") : BrowserProbe.currentSite()
+        let current = probe.site
+        let reason = "\(probe.site ?? "none"): \(probe.reason.replacingOccurrences(of: #"\(\d+ nodes\)"#, with: "", options: .regularExpression))"
+        if reason != lastReason {
+            Self.log.notice("scroll: \(probe.site ?? "none", privacy: .public) <- \(probe.reason, privacy: .public), idle \(Int(idle), privacy: .public) s")
+            lastReason = reason
+        }
         site = current
         var changed = false
 

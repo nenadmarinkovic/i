@@ -32,3 +32,8 @@ export function week(now: Date, intervals: Interval[]): Day[] {
     };
   });
 }
+
+export function chartMax(...weeks: Day[][]) {
+  const top = Math.max(60, ...weeks.flat().map((d) => d.minutes));
+  return Math.ceil(top / 30) * 30;
+}

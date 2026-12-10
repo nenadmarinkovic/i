@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 
+import { requireAuth } from "@/lib/auth-server";
 import { localDay } from "@/lib/dates";
 import { deletePerson, markContacted, savePerson, type PersonInput } from "@/lib/people";
 import * as todos from "@/lib/todos";
@@ -21,6 +22,7 @@ function text(value: unknown, max: number) {
 }
 
 export async function addTodo(todoId: string, value: string) {
+  await requireAuth();
   const body = text(value, 300);
   if (!body) return;
   todos.addTodo(id(todoId), body);
@@ -28,16 +30,19 @@ export async function addTodo(todoId: string, value: string) {
 }
 
 export async function setTodoDone(todoId: string, done: boolean) {
+  await requireAuth();
   todos.setTodoDone(id(todoId), done === true);
   refresh();
 }
 
 export async function deleteTodo(todoId: string) {
+  await requireAuth();
   todos.deleteTodo(id(todoId));
   refresh();
 }
 
 export async function savePersonAction(personId: string, input: PersonInput) {
+  await requireAuth();
   const name = text(input.name, 100);
   if (!name) throw new Error("Name is required");
   const everyDays = Number.isInteger(input.everyDays) && input.everyDays! > 0 && input.everyDays! <= 3660 ? input.everyDays : null;
@@ -49,11 +54,13 @@ export async function savePersonAction(personId: string, input: PersonInput) {
 }
 
 export async function markContactedAction(personId: string) {
+  await requireAuth();
   markContacted(id(personId), localDay(new Date()));
   refresh();
 }
 
 export async function deletePersonAction(personId: string) {
+  await requireAuth();
   deletePerson(id(personId));
   refresh();
 }

@@ -27,7 +27,12 @@ export function daysBetween(from: string, to: string) {
 }
 
 export function formatMinutes(minutes: number) {
+  if (minutes > 0 && minutes < 1) return "under 1 min";
   const m = Math.floor(minutes);
   if (m < 60) return `${m} min`;
   return m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+export function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

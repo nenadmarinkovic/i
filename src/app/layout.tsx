@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import Link from "next/link";
+import { cookies } from "next/headers";
+import { Suspense, type ReactNode } from "react";
 
-import { Logo } from "@/components/logo";
+import { AppHeader } from "@/components/app-header";
+import { AppSidebar } from "@/components/app-sidebar";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { Overview } from "@/components/overview";
 import { ThemeColorSync } from "@/components/theme-color-sync";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { HeaderWeather } from "@/components/today";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { getAuthedFromCookie } from "@/lib/auth-server";
 import { THEME_COLORS } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
@@ -32,7 +38,7 @@ const untitledSans = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "i",
+  title: { default: "i", template: "%s · i" },
   description: "Nenad's daily organizer",
   robots: { index: false, follow: false },
   applicationName: "i",
@@ -61,20 +67,34 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <Providers>
           <ThemeColorSync />
-          <div className="flex min-h-svh flex-col">
-            <nav className="sticky top-0 z-20 flex h-14 items-center justify-between bg-background px-4 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-10 after:bg-linear-to-b after:from-background after:to-transparent sm:px-6">
-              <Link href="/" aria-label="i, home" className="text-foreground transition-opacity duration-200 hover:opacity-70">
-                <Logo className="h-4.5 w-auto" />
-              </Link>
-              <ThemeToggle />
-            </nav>
-
-            <main className="flex flex-1 flex-col px-4 sm:px-6">{children}</main>
-
-            <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-24 bg-linear-to-t from-background to-transparent" />
-          </div>
+          <Suspense>
+            <Shell>{children}</Shell>
+          </Suspense>
         </Providers>
       </body>
     </html>
+  );
+}
+
+async function Shell({ children }: { children: ReactNode }) {
+  if (!(await getAuthedFromCookie())) return children;
+
+  const open = (await cookies()).get("sidebar_state")?.value !== "false";
+
+  return (
+    <SidebarProvider defaultOpen={open}>
+      <AutoRefresh />
+      <AppSidebar nav={<Overview />} />
+      <SidebarInset className="min-w-0">
+        <AppHeader
+          aside={
+            <Suspense>
+              <HeaderWeather />
+            </Suspense>
+          }
+        />
+        {children}
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

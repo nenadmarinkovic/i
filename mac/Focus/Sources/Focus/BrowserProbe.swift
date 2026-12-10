@@ -36,7 +36,18 @@ enum BrowserProbe {
         "com.microsoft.edgemac",
     ]
 
-    private static var enabledPIDs: Set<pid_t> = []
+    private static let tabURLScripts: [String: String] = [
+        "com.google.Chrome": "URL of active tab of front window",
+        "com.google.Chrome.beta": "URL of active tab of front window",
+        "com.google.Chrome.canary": "URL of active tab of front window",
+        "com.brave.Browser": "URL of active tab of front window",
+        "com.microsoft.edgemac": "URL of active tab of front window",
+        "company.thebrowser.Browser": "URL of active tab of front window",
+        "com.apple.Safari": "URL of current tab of front window",
+        "com.apple.SafariTechnologyPreview": "URL of current tab of front window",
+    ]
+
+    private static var compiledScripts: [String: NSAppleScript] = [:]
 
     static var hasAccess: Bool { AXIsProcessTrusted() }
 
@@ -45,38 +56,82 @@ enum BrowserProbe {
         _ = AXIsProcessTrustedWithOptions(options)
     }
 
-    static func currentSite() -> String? {
+    struct Probe: Equatable {
+        let site: String?
+        let reason: String
+    }
+
+    static func currentSite() -> Probe {
         guard let app = NSWorkspace.shared.frontmostApplication,
-              let bundle = app.bundleIdentifier,
-              browsers.contains(bundle) else { return nil }
+              let bundle = app.bundleIdentifier else { return Probe(site: nil, reason: "no front app") }
+        guard browsers.contains(bundle) else { return Probe(site: nil, reason: "front app \(bundle)") }
+
+        var scriptError = ""
+        if tabURLScripts[bundle] != nil {
+            switch frontTabURL(bundle) {
+            case .success(let url):
+                let site = url.host.flatMap(SocialSite.site(forHost:))
+                return Probe(site: site, reason: "\(bundle): tab url \(site ?? "other site")")
+            case .failure(let error):
+                scriptError = "apple events error \(error.code), "
+            }
+        }
 
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(appElement, 0.5)
-        if !enabledPIDs.contains(app.processIdentifier) {
-            AXUIElementSetAttributeValue(appElement, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-            enabledPIDs.insert(app.processIdentifier)
-        }
 
-        guard let window = element(appElement, kAXFocusedWindowAttribute) else { return nil }
-        if let url = webAreaURL(in: window) {
-            return url.host.flatMap(SocialSite.site(forHost:))
+        guard let window = element(appElement, kAXFocusedWindowAttribute) else {
+            return Probe(site: nil, reason: "\(bundle): \(scriptError)no focused window")
         }
-        return string(window, kAXTitleAttribute).flatMap(SocialSite.site(forTitle:))
+        let search = webAreaURL(in: window)
+        if let url = search.url {
+            let site = url.host.flatMap(SocialSite.site(forHost:))
+            return Probe(site: site, reason: "\(bundle): \(scriptError)page url \(site ?? "other site")")
+        }
+        let title = string(window, kAXTitleAttribute) ?? ""
+        let site = SocialSite.site(forTitle: title)
+        return Probe(site: site, reason: "\(bundle): \(scriptError)no url (\(search.visited) nodes), title \(site == nil ? "no match" : "match")")
     }
 
-    private static func webAreaURL(in window: AXUIElement) -> URL? {
+    struct ScriptError: Error {
+        let code: Int
+    }
+
+    private static func frontTabURL(_ bundle: String) -> Result<URL, ScriptError> {
+        if compiledScripts[bundle] == nil, let property = tabURLScripts[bundle] {
+            let source = """
+            tell application id "\(bundle)"
+                if (count of windows) is 0 then return ""
+                return \(property)
+            end tell
+            """
+            compiledScripts[bundle] = NSAppleScript(source: source)
+        }
+        guard let script = compiledScripts[bundle] else { return .failure(ScriptError(code: 0)) }
+        var error: NSDictionary?
+        let result = script.executeAndReturnError(&error)
+        if let error {
+            return .failure(ScriptError(code: (error[NSAppleScript.errorNumber] as? Int) ?? 0))
+        }
+        guard let text = result.stringValue, let url = URL(string: text), url.scheme?.hasPrefix("http") == true else {
+            return .failure(ScriptError(code: -1))
+        }
+        return .success(url)
+    }
+
+    private static func webAreaURL(in window: AXUIElement) -> (url: URL?, visited: Int) {
         var queue = [window]
         var visited = 0
         while !queue.isEmpty, visited < 800 {
             let current = queue.removeFirst()
             visited += 1
             if string(current, kAXRoleAttribute) == "AXWebArea" {
-                if let url = url(current, "AXURL"), url.scheme?.hasPrefix("http") == true { return url }
+                if let url = url(current, "AXURL"), url.scheme?.hasPrefix("http") == true { return (url, visited) }
                 continue
             }
             queue.append(contentsOf: children(current))
         }
-        return nil
+        return (nil, visited)
     }
 
     private static func copy(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
