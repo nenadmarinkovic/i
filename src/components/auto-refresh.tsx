@@ -18,7 +18,8 @@ export function AutoRefresh() {
       if (document.visibilityState === "visible") refresh();
     }, INTERVAL);
     const onVisible = () => {
-      if (document.visibilityState === "visible" && Date.now() - last > 5_000) refresh();
+      if (document.visibilityState === "visible" && Date.now() - last > 5_000)
+        refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);

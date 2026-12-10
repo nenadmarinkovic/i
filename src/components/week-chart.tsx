@@ -2,7 +2,12 @@
 
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
 
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
 import { capitalize, formatMinutes } from "@/lib/dates";
 import type { Day } from "@/lib/week";
 
@@ -28,8 +33,17 @@ export function WeekChart({
   }));
 
   return (
-    <ChartContainer config={config} className="aspect-auto h-36 w-full" aria-label={label}>
-      <BarChart data={data} accessibilityLayer margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barCategoryGap="22%">
+    <ChartContainer
+      config={config}
+      className="aspect-auto h-36 w-full"
+      aria-label={label}
+    >
+      <BarChart
+        data={data}
+        accessibilityLayer
+        margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
+        barCategoryGap="22%"
+      >
         <XAxis
           dataKey="day"
           tickLine={false}
@@ -41,7 +55,11 @@ export function WeekChart({
               y={y}
               dy={12}
               textAnchor="middle"
-              className={days[index]?.isToday ? "fill-foreground font-medium" : "fill-faint"}
+              className={
+                days[index]?.isToday
+                  ? "fill-foreground font-medium"
+                  : "fill-faint"
+              }
             >
               {payload.value}
             </text>
@@ -62,7 +80,13 @@ export function WeekChart({
             />
           }
         />
-        <Bar dataKey="minutes" radius={[5, 5, 2, 2]} minPointSize={2} animationDuration={550} animationEasing="ease-out" />
+        <Bar
+          dataKey="minutes"
+          radius={[5, 5, 2, 2]}
+          minPointSize={2}
+          animationDuration={550}
+          animationEasing="ease-out"
+        />
       </BarChart>
     </ChartContainer>
   );
