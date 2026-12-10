@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:i}/mac/Focus",
+            "name": "Debug Focus (mac/Focus)",
+            "target": "Focus",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Focus (mac/Focus)"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:i}/mac/Focus",
+            "name": "Release Focus (mac/Focus)",
+            "target": "Focus",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Focus (mac/Focus)"
+        }
+    ]
+}

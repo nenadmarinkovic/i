@@ -30,29 +30,43 @@ export async function Scroll() {
     }))
     .filter((s) => s.minutes >= 1);
 
-  const live = sessions.findLast((s) => s.running && nowMs - Date.parse(s.end) < LIVE_WINDOW_MS);
+  const live = sessions.findLast(
+    (s) => s.running && nowMs - Date.parse(s.end) < LIVE_WINDOW_MS,
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <p className="font-display text-[1.75rem] leading-none font-medium tracking-[-0.025em] tabular-nums">
+        <p className="font-display text-[1.75rem] leading-none font-medium tracking-tight tabular-nums">
           {formatMinutes(todayMinutes)}
-          <span className="ml-2 text-base font-normal tracking-normal text-muted-foreground">today</span>
+          <span className="ml-2 text-base font-normal tracking-normal text-muted-foreground">
+            today
+          </span>
         </p>
         <p className="text-sm text-muted-foreground tabular-nums">
           {live ? (
-            <span className="font-medium text-foreground">On {SITES[live.site]} now</span>
+            <span className="font-medium text-foreground">
+              On {SITES[live.site]} now
+            </span>
           ) : bySite.length > 0 ? (
-            bySite.map((s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`).join(" · ")
+            bySite
+              .map((s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`)
+              .join(" · ")
           ) : (
             "None today"
           )}
         </p>
       </div>
 
-      <WeekBars days={days} label="Time on X and Reddit this week" fill="bg-muted-foreground/45" />
+      <WeekBars
+        days={days}
+        label="Time on X and Reddit this week"
+        fill="bg-muted-foreground/45"
+      />
 
-      <p className="text-sm text-muted-foreground">This week {formatMinutes(weekMinutes)}</p>
+      <p className="text-sm text-muted-foreground">
+        This week {formatMinutes(weekMinutes)}
+      </p>
     </div>
   );
 }

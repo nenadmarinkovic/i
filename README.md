@@ -26,7 +26,7 @@ The app icon is `mac/Focus/icon/AppIcon.icns`, made from the nenadmarinkovic.com
 
 Focus also measures mindless time on X and Reddit ("Scroll"). Every 5 seconds it checks whether the front browser window (Chrome, Safari, Firefox and other common browsers) is on x.com, twitter.com or reddit.com while you are active (input in the last 2 minutes), reading the page address through the Accessibility API, or the window title as a fallback. Stretches less than a minute apart are merged. They are stored in `~/Library/Application Support/focus/scroll.json` and sent to `POST /api/scroll/sessions`.
 
-It needs the Accessibility permission: choose "Allow Scroll Tracking…" in the menu, then turn Focus on in System Settings > Privacy & Security > Accessibility. Focus is signed ad hoc, so after a rebuild macOS may need the switch turned off and on again.
+It needs the Accessibility permission: choose "Allow Scroll Tracking…" in the menu, then turn Focus on in System Settings > Privacy & Security > Accessibility. `build.sh` signs with the "Focus Local Signing" certificate from the login keychain when it exists, so the permission survives rebuilds. Without it the app is signed ad hoc and the switch must be turned off and on again after each rebuild.
 
 ## Focus sync
 
