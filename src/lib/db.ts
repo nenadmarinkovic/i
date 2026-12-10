@@ -1,10 +1,10 @@
 import "server-only";
 
 import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-const path = resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH ?? "data/i.db");
+const path = process.env.DATABASE_PATH ?? join(process.cwd(), "data", "i.db");
 
 const globalForDb = globalThis as unknown as { db?: DatabaseSync };
 
@@ -26,5 +26,4 @@ function open() {
   return db;
 }
 
-// One connection per process; survives dev hot reloads.
 export const db = (globalForDb.db ??= open());

@@ -93,8 +93,6 @@ final class FocusModel {
         }
     }
 
-    /// Sends finished, unsynced sessions in order. Stops at the first failure;
-    /// the rest are retried every few minutes, so offline time is never lost.
     private func syncPending() {
         guard !syncing, let sync = SessionSync(directory: store.directory) else { return }
         let pending = sessions.filter { $0.finished && !$0.synced }

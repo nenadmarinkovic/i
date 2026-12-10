@@ -4,7 +4,6 @@ import { sessionsSince } from "@/lib/focus";
 
 const DAYS = 7;
 
-// Days follow the server's local time zone: set TZ (e.g. TZ=Europe/Belgrade) on the VPS.
 function startOfDay(date: Date) {
   const day = new Date(date);
   day.setHours(0, 0, 0, 0);

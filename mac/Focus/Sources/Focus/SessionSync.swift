@@ -1,10 +1,5 @@
 import Foundation
 
-/// Sends finished sessions to i (`POST /api/focus/sessions`).
-///
-/// Configured by `~/Library/Application Support/focus/sync.json`:
-/// `{ "url": "https://i.nenadmarinkovic.com", "token": "..." }`
-/// Without that file, sync is off and sessions stay local.
 struct SessionSync: Sendable {
     struct Config: Decodable, Sendable {
         let url: URL
@@ -38,7 +33,6 @@ struct SessionSync: Sendable {
         return encoder
     }()
 
-    /// True only when the server accepted the session (2xx).
     func send(_ session: Session) async -> Bool {
         var request = URLRequest(url: config.url.appending(path: "api/focus/sessions"))
         request.httpMethod = "POST"

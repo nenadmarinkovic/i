@@ -14,7 +14,6 @@ function authorized(request: Request) {
   return timingSafeEqual(digest(match[1]), digest(token));
 }
 
-// Called by the Focus Mac app. Idempotent by session id.
 export async function POST(request: Request) {
   if (!process.env.FOCUS_TOKEN) {
     return Response.json({ error: "FOCUS_TOKEN is not set on the server" }, { status: 503 });
