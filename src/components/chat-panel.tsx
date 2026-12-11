@@ -152,7 +152,7 @@ export default function ChatPanel({
 
         <div
           ref={scrollRef}
-          className="flex-1 overflow-y-auto overscroll-contain px-4 py-4"
+          className="flex-1 overflow-y-auto scrollbar-stable overscroll-contain px-4 py-4"
         >
           {messages.length === 0 ? (
             <div className="flex h-full flex-col justify-end gap-3">

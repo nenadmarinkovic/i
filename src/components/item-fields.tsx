@@ -440,7 +440,7 @@ export function ProjectField({
           aria-label="Project"
           className="h-9 rounded-lg"
         />
-        <div className="flex max-h-64 flex-col overflow-y-auto pt-1">
+        <div className="flex max-h-64 flex-col overflow-y-auto scrollbar-stable pt-1">
           {matches.map((project) => (
             <Option
               key={project}

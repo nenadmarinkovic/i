@@ -16,6 +16,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Records } from "@/components/db-records";
+import { recordTime } from "@/lib/db-records";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ViewTabs } from "@/components/view-tabs";
 import type { Cell, Column, Snapshot, TableDump } from "@/lib/inspect";
@@ -241,7 +243,7 @@ function Inspector({
   const { copied, copy } = useCopy();
   const mounted = useMounted();
   return (
-    <aside className="flex min-w-0 flex-col gap-5 xl:sticky xl:top-24 xl:max-h-[calc(100svh-8rem)] xl:overflow-y-auto">
+    <aside className="flex min-w-0 flex-col gap-5 xl:sticky xl:top-24 xl:max-h-[calc(100svh-8rem)] xl:overflow-y-auto scrollbar-stable">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium">
           Row {position + 1} <span className="font-normal text-faint">of {total}</span>
@@ -406,7 +408,7 @@ export function DbBrowser({ snapshot, limit }: { snapshot: Snapshot; limit: numb
     [snapshot.tables],
   );
   const [name, setName] = useState(tables[0]?.name ?? "");
-  const [view, setView] = useState<"table" | "json">("table");
+  const [view, setView] = useState<"list" | "table" | "json">("list");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -422,8 +424,11 @@ export function DbBrowser({ snapshot, limit }: { snapshot: Snapshot; limit: numb
     const found = q
       ? table.rows.filter((r) => Object.values(r).some((v) => v !== null && String(v).toLowerCase().includes(q)))
       : table.rows;
-    return sort ? [...found].sort((a, b) => compare(a[sort.key], b[sort.key]) * sort.dir) : found;
-  }, [table, q, sort]);
+    if (sort) return [...found].sort((a, b) => compare(a[sort.key], b[sort.key]) * sort.dir);
+    if (view !== "list" || table.name === "settings") return found;
+    const times = new Map(found.map((r) => [r, recordTime(table.name, r)]));
+    return [...found].sort((a, b) => compare(times.get(b) ?? null, times.get(a) ?? null) || 0);
+  }, [table, q, sort, view]);
   const row = selected !== null ? rows[selected] : undefined;
 
   const pick = (next: string) => {
@@ -527,9 +532,13 @@ export function DbBrowser({ snapshot, limit }: { snapshot: Snapshot; limit: numb
                 id="db-view"
                 label="View"
                 value={view}
-                onChange={setView}
+                onChange={(next) => {
+                  setView(next);
+                  setSelected(null);
+                }}
                 dense
                 tabs={[
+                  { value: "list", label: "List" },
                   { value: "table", label: "Table" },
                   { value: "json", label: "JSON" },
                 ]}
@@ -543,6 +552,14 @@ export function DbBrowser({ snapshot, limit }: { snapshot: Snapshot; limit: numb
             <p className="py-10 text-sm text-faint">{q ? `Nothing matches “${query.trim()}”.` : "This table is empty."}</p>
           ) : (
             <div className={cn("grid min-w-0 gap-8", row && "xl:grid-cols-[minmax(0,1fr)_20rem]")}>
+              {view === "list" ? (
+                <Records
+                  table={table.name}
+                  rows={rows}
+                  selected={selected}
+                  onSelect={(index) => setSelected((s) => (s === index ? null : index))}
+                />
+              ) : (
               <Grid
                 table={table}
                 rows={rows}
@@ -555,6 +572,7 @@ export function DbBrowser({ snapshot, limit }: { snapshot: Snapshot; limit: numb
                 selected={selected}
                 onSelect={(index) => setSelected((s) => (s === index ? null : index))}
               />
+              )}
               {row && selected !== null && (
                 <Inspector
                   table={table}

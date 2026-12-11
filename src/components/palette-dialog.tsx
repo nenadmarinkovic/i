@@ -168,7 +168,7 @@ export default function PaletteDialog({
           id="command-list"
           ref={listRef}
           role="listbox"
-          className="max-h-[min(26rem,60vh)] overflow-y-auto bg-muted/40 px-3 pt-1 pb-3"
+          className="max-h-[min(26rem,60vh)] overflow-y-auto scrollbar-stable bg-muted/40 px-3 pt-1 pb-3"
         >
           {items.length === 0 && (
             <li className="px-3 py-10 text-center text-sm text-faint">

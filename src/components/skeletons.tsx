@@ -290,26 +290,24 @@ export function DbSkeleton() {
             </div>
             <Skeleton className="h-9 w-56 rounded-full" />
           </div>
-          <div className="flex flex-col">
-            <div className="flex h-9 items-center gap-6 border-b border-border px-3">
-              {["w-10", "w-16", "w-24", "w-14"].map((width, i) => (
-                <Skeleton key={i} className={cn("h-3", width)} />
-              ))}
-            </div>
-            {Array.from({ length: 8 }, (_, i) => (
-              <div
-                key={i}
-                className="flex h-11 items-center gap-6 border-b border-border/60 px-3 last:border-0"
-              >
-                <Skeleton className="h-3.5 w-10" />
-                <Skeleton className="h-3.5 w-16" />
-                <Skeleton
-                  className={cn(
-                    "h-3.5",
-                    ["w-48", "w-32", "w-56", "w-40"][i % 4],
-                  )}
-                />
-                <Skeleton className="h-3.5 w-14" />
+          <div className="flex flex-col gap-8">
+            {[4, 3].map((count, g) => (
+              <div key={g} className="flex flex-col gap-1">
+                <Skeleton className="mb-2 h-4 w-20" />
+                {Array.from({ length: count }, (_, i) => (
+                  <div key={i} className="flex items-start gap-4 py-3">
+                    <Skeleton className="mt-0.5 h-3.5 w-10" />
+                    <div className="flex flex-1 flex-col gap-2">
+                      <Skeleton
+                        className={cn(
+                          "h-4",
+                          ["w-48", "w-32", "w-56", "w-40"][(i + g) % 4],
+                        )}
+                      />
+                      <Skeleton className="h-3.5 w-36" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>

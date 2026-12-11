@@ -2,6 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@utility scrollbar-stable {
+  scrollbar-gutter: stable;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -167,6 +171,7 @@
     -webkit-font-smoothing: antialiased;
     font-kerning: normal;
     text-rendering: optimizeLegibility;
+    scrollbar-gutter: stable;
   }
   body {
     @apply bg-background text-foreground;
