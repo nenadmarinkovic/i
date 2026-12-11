@@ -95,7 +95,7 @@ export function Clock({ className }: { className?: string }) {
               y1="50"
               x2="50"
               y2="29"
-              strokeWidth="2"
+              strokeWidth="1.6"
               className="stroke-foreground"
             />
           </g>
@@ -105,7 +105,7 @@ export function Clock({ className }: { className?: string }) {
               y1="50"
               x2="50"
               y2="14"
-              strokeWidth="1.3"
+              strokeWidth="1"
               className="stroke-foreground"
             />
           </g>
@@ -116,9 +116,9 @@ export function Clock({ className }: { className?: string }) {
               x2="50"
               y2="8"
               strokeWidth="0.5"
-              className="stroke-signal"
+              className="stroke-muted-foreground"
             />
-            <circle cx="50" cy="50" r="1.3" className="fill-signal" />
+            <circle cx="50" cy="50" r="1.3" className="fill-muted-foreground" />
           </g>
         </g>
       )}

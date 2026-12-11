@@ -72,10 +72,12 @@ export function FocusControls({
             key={length.minutes}
             size={compact ? "sm" : "lg"}
             variant={
-              length.minutes === 25
-                ? "default"
-                : compact
-                  ? "ghost"
+              compact
+                ? length.minutes === 25
+                  ? "secondary"
+                  : "ghost"
+                : length.minutes === 25
+                  ? "default"
                   : "secondary"
             }
             disabled={busy}

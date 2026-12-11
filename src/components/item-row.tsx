@@ -98,7 +98,7 @@ export function Group({
         <span className="flex items-baseline gap-2.5">
           {label}
           {count !== undefined && (
-            <span className="font-normal text-faint tabular-nums">{count}</span>
+            <span className="font-normal tabular-nums">{count}</span>
           )}
         </span>
       </h2>

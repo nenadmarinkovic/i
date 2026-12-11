@@ -47,11 +47,11 @@ export function QuickLinks() {
               rel="noopener noreferrer"
               className="group/link flex h-12 items-center gap-3 rounded-lg px-2 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover"
             >
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground tabular-nums">
+              <span className="w-3 shrink-0 self-start pt-[7px] text-xs text-faint tabular-nums">
                 {(index + 1) % 10}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[0.9375rem] leading-tight">
+                <span className="truncate text-[0.9375rem] leading-tight text-foreground">
                   {link.label}
                 </span>
                 <span className="truncate text-xs text-faint">

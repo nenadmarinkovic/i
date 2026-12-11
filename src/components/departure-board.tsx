@@ -28,14 +28,14 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
         return (
           <li
             key={item.key}
-            className="grid h-16 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3.5"
+            className="grid h-14 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3.5"
           >
             <span className="flex h-8 items-center justify-center rounded-lg bg-[#e3000f] text-sm font-bold text-white">
               {item.line}
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span
-                className="truncate text-[0.9375rem] leading-tight"
+                className="truncate text-sm leading-tight text-muted-foreground"
                 title={item.towards}
               >
                 {item.towards}
@@ -56,14 +56,14 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
               {first === undefined ? (
                 <span className="text-faint">–</span>
               ) : first === 0 ? (
-                <span className="text-2xl font-semibold tracking-tight text-signal">
+                <span className="text-xl font-medium tracking-tight text-signal">
                   now
                 </span>
               ) : (
                 <>
                   <span
                     className={cn(
-                      "text-2xl font-semibold tracking-tight",
+                      "text-xl font-medium tracking-tight",
                       soon && "text-signal",
                     )}
                   >

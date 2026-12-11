@@ -63,7 +63,7 @@ export function DepartureSkeleton() {
       <Heading wide />
       <div className="flex flex-col">
         {["w-2/5", "w-1/3", "w-1/2"].map((width) => (
-          <div key={width} className="flex h-16 items-center gap-3">
+          <div key={width} className="flex h-14 items-center gap-3">
             <Skeleton className="h-8 w-9 rounded-lg" />
             <Skeleton className={cn("h-4", width)} />
             <Skeleton className="ml-auto h-5 w-12" />

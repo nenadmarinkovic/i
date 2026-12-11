@@ -104,7 +104,7 @@ export function Sticky({
       style={{ borderRadius: 6 }}
       className={cn(
         "group/sticky relative flex w-full flex-col overflow-hidden text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-        NOTE_COLORS[noteColor(note)].note,
+        NOTE_COLORS[noteColor(note)][size === "large" ? "note" : "soft"],
         size === "large" ? "aspect-square" : "aspect-8/5",
         drag && "cursor-grab active:cursor-grabbing",
         open && "invisible",

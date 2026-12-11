@@ -31,8 +31,8 @@ function Live({ title, on }: { title: string; on: boolean }) {
       {title}
       {on && (
         <span aria-hidden className="relative flex size-1.5">
-          <span className="absolute inset-0 animate-ping rounded-full bg-signal/60 motion-reduce:animate-none" />
-          <span className="relative size-1.5 rounded-full bg-signal" />
+          <span className="absolute inset-0 animate-ping rounded-full bg-foreground/40 motion-reduce:animate-none" />
+          <span className="relative size-1.5 rounded-full bg-foreground" />
         </span>
       )}
     </span>
@@ -161,7 +161,7 @@ export async function Dashboard({
           value={minutes(focusToday)}
           meta={
             running ? (
-              <span className="text-signal">Focusing now</span>
+              <span className="text-foreground">Focusing now</span>
             ) : streak > 0 ? (
               `${streak} ${streak === 1 ? "day" : "days"} in a row`
             ) : (
@@ -186,7 +186,7 @@ export async function Dashboard({
           value={minutes(scrollToday)}
           meta={
             live ? (
-              <span className="text-signal">On {SITES[live.site]} now</span>
+              <span className="text-foreground">On {SITES[live.site]} now</span>
             ) : target.scroll !== null ? (
               <span className={cn(overBudget && "font-medium text-signal")}>
                 {overBudget
