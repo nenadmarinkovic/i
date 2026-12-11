@@ -22,16 +22,6 @@ import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const untitledSerif = localFont({
-  src: [
-    { path: "./fonts/untitled/UntitledSerifWeb-Regular.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/untitled/UntitledSerifWeb-RegularItalic.woff2", weight: "400", style: "italic" },
-  ],
-  variable: "--font-untitled-serif",
-  display: "swap",
-  adjustFontFallback: "Times New Roman",
-});
-
 const untitledSans = localFont({
   src: [
     { path: "./fonts/untitled/UntitledSansWeb-Regular.woff2", weight: "400", style: "normal" },
@@ -69,7 +59,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn("font-sans antialiased", untitledSerif.variable, untitledSans.variable)}>
+    <html lang="en" suppressHydrationWarning className={cn("font-sans antialiased", untitledSans.variable)}>
       <body>
         <Providers>
           <ThemeColorSync />

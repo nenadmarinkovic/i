@@ -7,7 +7,7 @@
 @theme inline {
   --font-heading: var(--font-ui);
   --font-sans: var(--font-ui);
-  --font-serif: var(--font-reading);
+  --font-serif: var(--font-ui);
   --font-display: var(--font-untitled-sans), system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -55,7 +55,6 @@
 }
 
 :root {
-  --font-reading: var(--font-untitled-serif), Georgia, serif;
   --font-ui: var(--font-untitled-sans), system-ui, sans-serif;
   --background: #faf9f6;
   --foreground: #1f1a24;
@@ -184,8 +183,8 @@
   --chat-body: color-mix(in oklab, var(--foreground) 84%, transparent);
   --chat-rule: color-mix(in oklab, var(--foreground) 14%, transparent);
   color: var(--chat-body);
-  font-family: var(--font-reading);
-  font-size: 1.0625rem;
+  font-family: var(--font-ui);
+  font-size: 1rem;
   line-height: 1.6;
   font-kerning: normal;
   font-variant-ligatures: common-ligatures;
