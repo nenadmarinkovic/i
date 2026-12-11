@@ -9,6 +9,10 @@ export async function proxy(request: NextRequest) {
   const cookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = readSession(cookie);
 
+  if (request.nextUrl.pathname === "/login") {
+    return session ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
+  }
+
   if (!session) {
     if (request.nextUrl.pathname.startsWith("/api/")) {
       return new NextResponse("Unauthorized", { status: 401 });
@@ -35,6 +39,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/login",
     "/((?!login|api/login|api/focus|api/scroll|api/mac|_next/|favicon|apple-touch-icon|web-app-manifest|site\\.webmanifest).*)",
   ],
 };
