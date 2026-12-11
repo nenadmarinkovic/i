@@ -30,6 +30,7 @@ var (
 	signalHead   = headStyle.Foreground(signal)
 	faintStyle   = lipgloss.NewStyle().Foreground(faint)
 	textStyle    = lipgloss.NewStyle().Foreground(ink)
+	summaryStyle = lipgloss.NewStyle().Foreground(ink).Italic(true).PaddingLeft(2).Width(74)
 	okStyle      = lipgloss.NewStyle().Foreground(ok)
 	skyStyle     = lipgloss.NewStyle().Foreground(sky)
 	doneStyle    = lipgloss.NewStyle().Foreground(faint).Strikethrough(true)

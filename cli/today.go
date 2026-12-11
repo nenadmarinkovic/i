@@ -40,6 +40,10 @@ func runToday(cmd *cobra.Command, args []string) error {
 		}
 	}
 	say(head)
+	if d.Summary != "" {
+		say()
+		say(summaryStyle.Render(d.Summary))
+	}
 	if len(d.Tasks) == 0 {
 		say()
 		say("  " + faintStyle.Render("Nothing due today."))

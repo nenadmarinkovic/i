@@ -58,6 +58,7 @@ type Weather struct {
 
 type Today struct {
 	Date    string   `json:"date"`
+	Summary string   `json:"summary"`
 	Tasks   []Task   `json:"tasks"`
 	Focus   Focus    `json:"focus"`
 	Weather *Weather `json:"weather"`
