@@ -57,10 +57,7 @@ function Block({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-labelledby={id}
-      className="flex min-w-0 flex-col gap-4"
-    >
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
       <div className="flex min-h-9 items-center justify-between gap-6">
         <div className="flex min-w-0 items-baseline gap-3">
           <h2
@@ -337,7 +334,7 @@ export function TodayNotes({
           onReorder={notes.reorder}
           grid
         >
-          <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <ul className="grid grid-cols-2 items-start gap-4 xl:grid-cols-4">
             {shown.map((note) => (
               <SortableSticky
                 key={note.id}

@@ -19,7 +19,7 @@ import {
   noteColor,
   type NoteColor,
 } from "@/lib/note-colors";
-import { noteParts, noteTime } from "@/lib/note-text";
+import { joinNote, noteParts, noteTime, splitNote } from "@/lib/note-text";
 import { useMounted } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
@@ -177,16 +177,7 @@ function NotePanel({
             </button>
           </div>
           {note && (
-            <textarea
-              key={note.id}
-              autoFocus
-              value={note.body}
-              onChange={(event) => onChange({ body: event.target.value })}
-              maxLength={20_000}
-              placeholder={"Title\n\nWrite anything…"}
-              aria-label="Note"
-              className="field-sizing-content max-h-[60vh] min-h-88 w-full resize-none bg-transparent px-6 py-5 text-[1.0625rem] leading-relaxed outline-none placeholder:text-current placeholder:opacity-40 sm:px-8"
-            />
+            <NoteFields key={note.id} body={note.body} onChange={onChange} />
           )}
           <div className="flex items-center justify-between gap-4 px-6 pb-5 text-xs sm:px-8 sm:pb-6">
             {status === "failed" && !isDraft ? (
@@ -210,11 +201,7 @@ function NotePanel({
               </span>
             )}
             {isDraft ? (
-              <button
-                type="button"
-                onClick={onDelete}
-                className={FOOT_BUTTON}
-              >
+              <button type="button" onClick={onDelete} className={FOOT_BUTTON}>
                 <HugeiconsIcon
                   icon={Delete02Icon}
                   size={15}
@@ -228,10 +215,7 @@ function NotePanel({
                 description="This note will be gone for good."
                 onConfirm={onDelete}
                 trigger={
-                  <button
-                    type="button"
-                    className={FOOT_BUTTON}
-                  >
+                  <button type="button" className={FOOT_BUTTON}>
                     <HugeiconsIcon
                       icon={Delete02Icon}
                       size={15}
@@ -272,5 +256,48 @@ export function NoteDialog(props: DialogProps) {
       </AnimatePresence>
     </div>,
     document.body,
+  );
+}
+
+function NoteFields({
+  body,
+  onChange,
+}: {
+  body: string;
+  onChange: (patch: { body: string }) => void;
+}) {
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const { title, text } = splitNote(body);
+  return (
+    <div className="flex flex-col gap-2 px-6 pt-5 pb-5 sm:px-8">
+      <input
+        autoFocus={!title}
+        value={title}
+        onChange={(event) =>
+          onChange({ body: joinNote(event.target.value, text) })
+        }
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          textRef.current?.focus();
+        }}
+        maxLength={200}
+        placeholder="Title"
+        aria-label="Title"
+        className="w-full bg-transparent text-[1.25rem] leading-snug font-medium outline-none placeholder:text-current placeholder:opacity-40"
+      />
+      <textarea
+        ref={textRef}
+        autoFocus={!!title}
+        value={text}
+        onChange={(event) =>
+          onChange({ body: joinNote(title, event.target.value) })
+        }
+        maxLength={20_000}
+        placeholder="Write anything…"
+        aria-label="Note"
+        className="field-sizing-content max-h-[60vh] min-h-72 w-full resize-none bg-transparent text-[1.0625rem] leading-relaxed font-normal outline-none placeholder:text-current placeholder:opacity-40"
+      />
+    </div>
   );
 }

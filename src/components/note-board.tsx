@@ -17,7 +17,7 @@ import {
 } from "@/components/sortable";
 import { useNotes, type Note } from "@/components/use-notes";
 import { NOTE_COLORS, noteColor } from "@/lib/note-colors";
-import { noteParts, noteTime } from "@/lib/note-text";
+import { splitNote, noteTime } from "@/lib/note-text";
 import { useNow } from "@/lib/use-now";
 import { useShortcut } from "@/lib/use-shortcut";
 import { cn } from "@/lib/utils";
@@ -52,8 +52,10 @@ export function Sticky({
   drag,
 }: StickyProps & { drag?: ReturnType<typeof useSortableItem> }) {
   const sorting = useSorting();
-  const { title } = noteParts(note.body);
-  const rest = note.body.split("\n").slice(1).join("\n").trim();
+  const parts = splitNote(note.body);
+  const title = parts.title.trim();
+  const rest = parts.text.trim();
+  const small = size === "small";
   return (
     <motion.button
       type="button"
@@ -73,7 +75,7 @@ export function Sticky({
       className={cn(
         "group/sticky relative flex w-full flex-col overflow-hidden text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         NOTE_COLORS[noteColor(note)][size === "large" ? "note" : "soft"],
-        size === "large" ? "aspect-square" : "aspect-8/5",
+        small ? "min-h-24" : "aspect-square",
         drag && "cursor-grab active:cursor-grabbing",
         open && "invisible",
       )}
@@ -93,26 +95,26 @@ export function Sticky({
         transition={SPRING}
         className={cn(
           "flex flex-1 flex-col",
-          size === "large" ? "gap-3 p-5 sm:p-6" : "gap-1 p-4",
+          small ? "gap-1.5 p-4" : "gap-3 p-5 sm:p-6",
         )}
       >
-        <span
-          className={cn(
-            "font-medium text-pretty",
-            size === "large"
-              ? "line-clamp-2 text-[1.0625rem] leading-snug"
-              : "line-clamp-1 text-sm leading-snug",
-          )}
-        >
-          {title}
-        </span>
+        {(title || !rest) && (
+          <span
+            className={cn(
+              "font-medium text-pretty wrap-break-word",
+              small
+                ? "text-sm leading-snug"
+                : "line-clamp-2 text-[1.0625rem] leading-snug",
+            )}
+          >
+            {title || "Untitled"}
+          </span>
+        )}
         {rest && (
           <span
             className={cn(
-              "leading-relaxed whitespace-pre-line",
-              size === "large"
-                ? "line-clamp-[8] text-[0.9375rem] opacity-80"
-                : "line-clamp-2 text-xs opacity-75",
+              "font-normal leading-relaxed whitespace-pre-line wrap-break-word",
+              small ? "text-sm" : "line-clamp-8 text-[0.9375rem] opacity-85",
             )}
           >
             {rest}
@@ -121,7 +123,7 @@ export function Sticky({
         <span
           className={cn(
             "mt-auto tabular-nums opacity-55",
-            size === "large" ? "text-xs" : "text-[0.6875rem]",
+            small ? "pt-1.5 text-[0.6875rem]" : "text-xs",
           )}
           suppressHydrationWarning
         >
