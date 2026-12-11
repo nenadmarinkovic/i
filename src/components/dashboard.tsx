@@ -217,7 +217,7 @@ export async function Dashboard({
 
   return (
     <div className="grid gap-x-20 gap-y-16 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
-      <div className="flex min-w-0 flex-col gap-16 2xl:gap-12">
+      <div className="flex min-w-0 flex-col gap-14 2xl:gap-12">
         <TodayTasks
           projects={projects()}
           items={topTasks}
@@ -227,7 +227,7 @@ export async function Dashboard({
         />
         <TodayNotes items={noteItems} total={allNotes.length} now={nowMs} />
       </div>
-      <aside className="flex min-w-0 flex-col gap-12 2xl:gap-10 [&_[data-heading]]:text-[0.8125rem] [&_[data-heading]]:font-normal [&_[data-heading]]:text-muted-foreground">
+      <aside className="flex min-w-0 flex-col gap-12 2xl:gap-10 [&_[data-heading]]:text-[0.8125rem] [&_[data-heading]]:font-bold [&_[data-heading]]:text-muted-foreground">
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-2 items-start gap-x-8 gap-y-10 lg:gap-x-6">
             {figures}

@@ -134,7 +134,7 @@ async function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="flex flex-1 flex-col px-4 sm:px-6">
-        <div className="mx-auto flex w-full max-w-6xl min-w-0 2xl:max-w-7xl flex-col gap-16 pt-8 pb-28 sm:gap-20 sm:pt-10 lg:pb-14 2xl:gap-14">
+        <div className="mx-auto flex w-full max-w-6xl min-w-0 2xl:max-w-7xl flex-col gap-14 pt-8 pb-28 sm:gap-16 sm:pt-10 lg:pb-14 2xl:gap-14">
           <Suspense fallback={<StatementSkeleton />}>
             <Today
               name="Nenad"

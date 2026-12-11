@@ -69,7 +69,7 @@ export function CheerSlot({ children }: { children: ReactNode }) {
         role="status"
         aria-live="polite"
         className={cn(
-          "max-w-2xl self-start text-[1.1875rem] leading-relaxed text-pretty text-foreground transition-[opacity,filter] duration-500 ease-out motion-reduce:transition-none",
+          "max-w-2xl self-start text-[1.0625rem] leading-relaxed text-pretty text-foreground transition-[opacity,filter] duration-500 ease-out motion-reduce:transition-none",
           visible ? "opacity-100 blur-0" : "pointer-events-none opacity-0 blur-[2px]",
         )}
       >

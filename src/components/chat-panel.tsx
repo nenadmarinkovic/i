@@ -103,7 +103,7 @@ export default function ChatPanel({
         ref={panelRef}
         role={open ? "dialog" : undefined}
         data-chat
-        aria-label="Ask i"
+        aria-label="Ask"
         aria-hidden={!open}
         inert={!open}
         className={cn(
@@ -118,7 +118,7 @@ export default function ChatPanel({
       >
         <header className="flex h-14 shrink-0 items-center gap-1 pr-2 pl-4">
           <div className="min-w-0 flex-1">
-            <p className="font-sans text-sm leading-tight font-medium">Ask i</p>
+            <p className="font-sans text-sm leading-tight font-medium">Ask</p>
             <p className="truncate font-sans text-xs leading-tight text-muted-foreground">
               Ask, or add and change tasks
             </p>

@@ -50,37 +50,35 @@ export async function Today({
     : [];
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-6">
       <div className="flex min-w-0 items-center justify-between gap-12">
-        <div className="flex min-w-0 flex-col gap-5">
-          <p className="text-[0.9375rem] font-medium text-foreground">
-            {name ? `${greeting(now)}, ${name}` : greeting(now)}
-          </p>
-          <h1 className="font-display text-[2rem] leading-tight font-normal tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">
-            <span className="block">
-              {weekday} {date}.
-            </span>
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex min-w-0 flex-col gap-2.5">
+            <p className="text-[0.9375rem] font-medium text-signal-ink">
+              {weekday}, {date}
+            </p>
+            <h1 className="text-[2.25rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-[3.25rem]">
+              {name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}
+            </h1>
             {forecast ? (
-              <span className="block text-pretty">
-                <span className="whitespace-nowrap text-signal-ink">
+              <p className="text-[1.25rem] leading-snug tracking-[-0.01em] text-pretty text-muted-foreground sm:text-[1.5rem]">
+                <span className="whitespace-nowrap font-medium text-foreground">
                   <HugeiconsIcon
                     icon={skyIcon(forecast.sky, forecast.isDay)}
                     strokeWidth={1.75}
                     aria-hidden
-                    className="mr-1.5 inline size-[1.1em] translate-y-[-0.1em] align-middle"
+                    className="mr-1.5 inline size-[1.1em] translate-y-[-0.1em] align-middle text-signal-ink"
                   />
                   {forecast.temperature}°
                 </span>{" "}
-                <span className="text-muted-foreground">
-                  and {forecast.condition} in {PLACE.name}.
-                </span>
-              </span>
+                and {forecast.condition} in {PLACE.name}.
+              </p>
             ) : (
-              <span className="block text-muted-foreground">
+              <p className="text-[1.25rem] leading-snug text-muted-foreground sm:text-[1.5rem]">
                 No weather right now.
-              </span>
+              </p>
             )}
-          </h1>
+          </div>
           {summary}
         </div>
         {clock && <Clock className="size-32 shrink-0 max-md:hidden lg:size-38" />}

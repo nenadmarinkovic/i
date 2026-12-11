@@ -97,9 +97,9 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
           size="sm"
           onClick={() => show(true)}
           aria-label="New task"
-          className="-my-1 -mr-2 gap-1.5 rounded-full text-muted-foreground hover:text-foreground"
+          className="h-8 gap-1.5 rounded-full bg-muted/70 pr-3.5 pl-3 text-[0.8125rem] text-foreground transition-[background-color,scale] duration-200 hover:bg-muted active:scale-[0.96] dark:bg-muted dark:hover:bg-input"
         >
-          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4" />
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.25} className="size-3.5 text-signal-ink" />
           Add
         </Button>
       ) : (

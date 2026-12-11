@@ -103,8 +103,8 @@ export function Chat() {
         ref={toggleRef}
         onClick={() => (open ? close(true) : show())}
         aria-expanded={open}
-        aria-label={open ? "Close chat" : "Ask i"}
-        title={open ? "Close" : "Ask i"}
+        aria-label={open ? "Close chat" : "Ask"}
+        title={open ? "Close" : "Ask"}
         className={cn(
           "fixed right-4 bottom-4 z-40 size-12 touch-manipulation rounded-full p-0 sm:right-6 sm:bottom-6",
           "transition-[scale,opacity] duration-200 ease-out hover:bg-primary hover:opacity-90 active:scale-[0.97]",

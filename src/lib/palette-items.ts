@@ -74,7 +74,7 @@ export function paletteItems({
         {
           id: "ask",
           group: "Ask",
-          label: `Ask i: ${text}`,
+          label: `Ask: ${text}`,
           icon: AiChat02Icon,
           run: () => actions.ask(text),
         },

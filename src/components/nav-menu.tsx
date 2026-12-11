@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { TabPill } from "@/components/motion";
 import { NAV, type NavBadge, type NavHref } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
@@ -28,12 +29,13 @@ export function NavMenu({
                 href={item.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "group/link flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm whitespace-nowrap outline-none transition-[background-color,color] duration-150 focus-visible:ring-3 focus-visible:ring-ring/35",
+                  "group/link relative isolate flex h-8 items-center gap-2 rounded-full px-3 text-sm whitespace-nowrap outline-none transition-[background-color,color,opacity] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-70",
                   current
                     ? "font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted",
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                 )}
               >
+                {current && <TabPill id="nav-pill" />}
                 <span>{item.label}</span>
                 {badge && (
                   <span

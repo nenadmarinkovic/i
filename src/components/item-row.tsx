@@ -263,7 +263,7 @@ function ItemRowView({
               }}
               maxLength={300}
               aria-label="Edit text"
-              className="min-w-0 flex-1 bg-transparent text-[0.9375rem] leading-snug outline-none"
+              className="min-w-0 flex-1 bg-transparent text-[0.9375rem] leading-snug font-medium outline-none"
             />
           ) : (
             <span
@@ -281,7 +281,7 @@ function ItemRowView({
               tabIndex={renamable ? 0 : undefined}
               aria-label={renamable ? `Rename "${text}"` : undefined}
               className={cn(
-                "min-w-0 flex-1 rounded-md text-[0.9375rem] leading-snug text-pretty text-foreground outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring/35",
+                "min-w-0 flex-1 rounded-md text-[0.9375rem] leading-snug font-medium text-pretty text-foreground outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring/35",
                 renamable && "cursor-text",
                 done && "text-faint",
               )}

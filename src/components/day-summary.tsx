@@ -9,7 +9,7 @@ import { localDay } from "@/lib/dates";
 import { day, plainSummary, type Day } from "@/lib/day";
 
 const TEXT =
-  "max-w-2xl text-[1.1875rem] leading-relaxed text-pretty text-muted-foreground";
+  "max-w-2xl text-[1.0625rem] leading-relaxed text-pretty text-foreground/75";
 
 function Frame({
   children,

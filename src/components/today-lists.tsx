@@ -14,7 +14,7 @@ import { SortableSticky } from "@/components/note-board";
 import { NoteDialog } from "@/components/note-dialog";
 import { QuickAdd } from "@/components/quick-add";
 import { SortableList } from "@/components/sortable";
-import { HEADING, SUBTITLE } from "@/components/section";
+import { SUBTITLE } from "@/components/section";
 
 import {
   ALL,
@@ -59,21 +59,24 @@ function Block({
   return (
     <section
       aria-labelledby={id}
-      className="flex h-full min-w-0 flex-col gap-5"
+      className="flex min-w-0 flex-col gap-4"
     >
-      <div className="flex min-h-8 items-center justify-between gap-6">
+      <div className="flex min-h-9 items-center justify-between gap-6">
         <div className="flex min-w-0 items-baseline gap-3">
-          <h2 id={id} className={HEADING}>
+          <h2
+            id={id}
+            className="text-[1.375rem] leading-none font-bold tracking-[-0.02em] text-foreground"
+          >
             <Link
               href={href}
-              className="group/title inline-flex items-center gap-1 outline-none hover:text-muted-foreground focus-visible:underline"
+              className="group/title inline-flex items-center gap-1 rounded-md outline-none transition-opacity duration-200 hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-50"
             >
               {title}
               <HugeiconsIcon
                 icon={ArrowRight01Icon}
-                size={14}
-                strokeWidth={2}
-                className="text-faint"
+                size={18}
+                strokeWidth={2.25}
+                className="translate-y-px text-faint transition-transform duration-200 group-hover/title:translate-x-0.5"
               />
             </Link>
           </h2>
@@ -82,16 +85,20 @@ function Block({
         {add}
       </div>
       {children}
-      <div className="mt-auto flex h-5 items-center">
-        {more > 0 && (
-          <Link
-            href={href}
-            className="text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
-          >
-            {more} more {more === 1 ? noun[0] : noun[1]}
-          </Link>
-        )}
-      </div>
+      {more > 0 && (
+        <Link
+          href={href}
+          className="group/more inline-flex items-center gap-1 self-start text-sm text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:text-foreground"
+        >
+          {more} more {more === 1 ? noun[0] : noun[1]}
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={14}
+            strokeWidth={2}
+            className="transition-transform duration-200 group-hover/more:translate-x-0.5"
+          />
+        </Link>
+      )}
     </section>
   );
 }
@@ -186,7 +193,7 @@ export function TodayTasks({
       noun={["task", "tasks"]}
     >
       <div className="flex flex-1 flex-col gap-3">
-        <div className="flex h-8 items-center justify-between gap-2">
+        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-2">
           {searching ? (
             <SearchField
               value={query}
@@ -246,7 +253,7 @@ export function TodayTasks({
           )}
         </div>
         {shown.length === 0 ? (
-          <p className="m-auto px-4 py-8 text-[0.9375rem] text-faint">
+          <p className="py-6 text-[0.9375rem] text-faint">
             {tasks.length === 0
               ? "Nothing to do. Press N to add something."
               : query.trim()
@@ -303,12 +310,12 @@ export function TodayNotes({
           type="button"
           onClick={() => notes.create()}
           aria-label="New note"
-          className="-mr-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-muted/70 pr-3.5 pl-3 text-[0.8125rem] font-medium text-foreground outline-none transition-[background-color,scale] duration-200 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-[0.96] dark:bg-muted dark:hover:bg-input"
         >
           <HugeiconsIcon
             icon={PlusSignIcon}
-            strokeWidth={2}
-            className="size-4"
+            strokeWidth={2.25}
+            className="size-3.5 text-signal-ink"
           />
           Add
         </button>
@@ -320,7 +327,7 @@ export function TodayNotes({
         <button
           type="button"
           onClick={() => notes.create()}
-          className="flex flex-1 items-center justify-center rounded-2xl bg-muted/60 p-8 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground"
+          className="flex min-h-32 items-center justify-center rounded-2xl bg-muted/60 p-8 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground"
         >
           Jot down anything. It saves as you type.
         </button>

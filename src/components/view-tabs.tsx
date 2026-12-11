@@ -37,18 +37,18 @@ export function ViewTabs<T extends string>({
       }
       spacing={1}
       aria-label={label}
-      className="rounded-full p-0.5"
+      className="rounded-full bg-muted/80 p-0.5 dark:bg-muted"
     >
       {tabs.map((tab) => (
         <ToggleGroupItem
           key={tab.value}
           value={tab.value}
           className={cn(
-            "relative isolate h-7 gap-1.5 rounded-full text-[0.8125rem] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground",
+            "relative isolate h-7 gap-1.5 rounded-full text-[0.8125rem] font-normal text-muted-foreground transition-colors duration-200 hover:bg-transparent hover:text-foreground active:opacity-70 aria-pressed:bg-transparent aria-pressed:text-foreground",
             dense ? "px-2.5" : "px-3",
           )}
         >
-          {value === tab.value && <TabPill id={id} />}
+          {value === tab.value && <TabPill id={id} raised />}
           {tab.icon && (
             <HugeiconsIcon icon={tab.icon} size={14} strokeWidth={1.75} />
           )}
