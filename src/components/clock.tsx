@@ -26,12 +26,12 @@ function hand(period: number, elapsed: number) {
 
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
 
-const NUMBERS = Array.from({ length: 12 }, (_, i) => {
-  const angle = ((i + 1) * Math.PI) / 6;
+const NUMBERS = [12, 3, 6, 9].map((value) => {
+  const angle = (value * Math.PI) / 6;
   return {
-    value: i + 1,
-    x: +(50 + 37 * Math.sin(angle)).toFixed(2),
-    y: +(50 - 37 * Math.cos(angle)).toFixed(2),
+    value,
+    x: +(50 + 36 * Math.sin(angle)).toFixed(2),
+    y: +(50.6 - 36 * Math.cos(angle)).toFixed(2),
   };
 });
 
@@ -61,25 +61,17 @@ export function Clock({ className }: { className?: string }) {
       }
       className={cn("aspect-square", className)}
     >
-      <circle
-        cx="50"
-        cy="50"
-        r="49"
-        fill="none"
-        strokeWidth="0.6"
-        className="stroke-border"
-      />
       {TICKS.map((i) => (
         <line
           key={i}
           x1="50"
-          y1="4"
+          y1="3"
           x2="50"
-          y2={i % 5 === 0 ? 7 : 6}
+          y2={i % 5 === 0 ? 6.5 : 5.2}
           transform={`rotate(${i * 6} 50 50)`}
-          strokeWidth={i % 5 === 0 ? 0.7 : 0.45}
+          strokeWidth={i % 5 === 0 ? 0.7 : 0.4}
           strokeLinecap="round"
-          className="stroke-faint"
+          className={i % 5 === 0 ? "stroke-faint" : "stroke-border"}
         />
       ))}
       {NUMBERS.map((n) => (
@@ -89,8 +81,8 @@ export function Clock({ className }: { className?: string }) {
           y={n.y}
           textAnchor="middle"
           dominantBaseline="central"
-          fontSize="8.5"
-          className="fill-muted-foreground font-sans"
+          fontSize="11"
+          className="fill-muted-foreground font-display"
         >
           {n.value}
         </text>
@@ -102,8 +94,8 @@ export function Clock({ className }: { className?: string }) {
               x1="50"
               y1="50"
               x2="50"
-              y2="27"
-              strokeWidth="2.6"
+              y2="29"
+              strokeWidth="2"
               className="stroke-foreground"
             />
           </g>
@@ -112,21 +104,21 @@ export function Clock({ className }: { className?: string }) {
               x1="50"
               y1="50"
               x2="50"
-              y2="13"
-              strokeWidth="1.8"
+              y2="14"
+              strokeWidth="1.3"
               className="stroke-foreground"
             />
           </g>
           <g style={hand(60, elapsed)}>
             <line
               x1="50"
-              y1="57"
+              y1="56"
               x2="50"
-              y2="10"
-              strokeWidth="0.7"
+              y2="8"
+              strokeWidth="0.5"
               className="stroke-signal"
             />
-            <circle cx="50" cy="50" r="1.6" className="fill-signal" />
+            <circle cx="50" cy="50" r="1.3" className="fill-signal" />
           </g>
         </g>
       )}

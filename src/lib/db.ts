@@ -99,6 +99,11 @@ function migrate(db: DatabaseSync) {
   `);
   if (!hasColumn(db, "notes", "color")) db.exec("ALTER TABLE notes ADD COLUMN color TEXT");
   if (!hasColumn(db, "tasks", "project")) db.exec("ALTER TABLE tasks ADD COLUMN project TEXT");
+  if (!hasColumn(db, "tasks", "position")) db.exec("ALTER TABLE tasks ADD COLUMN position REAL");
+  if (!hasColumn(db, "notes", "position")) {
+    db.exec("ALTER TABLE notes ADD COLUMN position REAL");
+    db.exec("UPDATE notes SET position = (SELECT COUNT(*) FROM notes AS newer WHERE newer.updated_at > notes.updated_at)");
+  }
   if (!hadTasks) {
     db.exec(`
       INSERT OR IGNORE INTO tasks (id, text, due_day, due_time, repeat, priority, next_id, created_at, done_at)

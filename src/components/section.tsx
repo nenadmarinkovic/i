@@ -87,7 +87,7 @@ export function BlockHeading({
 }) {
   return (
     <div className="flex min-h-6 flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-      <Tag id={id} className={HEADING}>
+      <Tag id={id} data-heading className={HEADING}>
         {title}
       </Tag>
       {subtitle && <div className={SUBTITLE}>{subtitle}</div>}

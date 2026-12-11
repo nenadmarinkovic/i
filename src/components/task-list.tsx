@@ -24,6 +24,7 @@ import {
   deleteTask,
   deleteTasks,
   renameTask,
+  reorderTasks,
   setTaskDone,
   updateTask,
 } from "@/app/actions";
@@ -53,6 +54,7 @@ import {
   ALL,
   matchesPriority,
   matchesProject,
+  byPosition,
   matchesQuery,
   PriorityFilter,
   ProjectFilter,
@@ -76,6 +78,7 @@ export type Task = {
   repeat: Repeat | null;
   priority: Priority;
   project: string | null;
+  position: number | null;
   done: boolean;
 };
 
@@ -131,7 +134,8 @@ type Change =
   | { type: "rename"; id: string; text: string }
   | ({ type: "update"; id: string } & Fields)
   | { type: "delete"; id: string }
-  | { type: "delete-many"; ids: string[] };
+  | { type: "delete-many"; ids: string[] }
+  | { type: "reorder"; ids: string[] };
 
 function apply(items: Task[], change: Change): Task[] {
   switch (change.type) {
@@ -158,6 +162,12 @@ function apply(items: Task[], change: Change): Task[] {
       );
     case "delete":
       return items.filter((t) => t.id !== change.id);
+    case "reorder": {
+      const place = new Map(change.ids.map((id, index) => [id, index]));
+      return items.map((t) =>
+        place.has(t.id) ? { ...t, position: place.get(t.id)! } : t,
+      );
+    }
     case "delete-many": {
       const gone = new Set(change.ids);
       return items.filter((t) => !gone.has(t.id));
@@ -251,6 +261,7 @@ export function useTaskRows(
     group?: string,
     flat = false,
     showProject = true,
+    sortable = false,
   ) => {
     const overdue = isOverdue(task, today, now);
     const when = task.day
@@ -342,6 +353,7 @@ export function useTaskRows(
         }
         selected={selected?.has(task.id)}
         onSelect={selected ? () => toggleSelected(task.id) : undefined}
+        sortId={sortable && !selected ? task.id : undefined}
       />
     );
   };
@@ -359,7 +371,10 @@ export function useTaskRows(
     },
   };
 
-  return { tasks, row, selection };
+  const reorder = (ids: string[]) =>
+    run({ type: "reorder", ids }, () => reorderTasks(ids));
+
+  return { tasks, row, selection, reorder };
 }
 
 export function TaskList({
@@ -379,7 +394,7 @@ export function TaskList({
   projects: string[];
   by: View;
 }) {
-  const { tasks, row, selection } = useTaskRows(
+  const { tasks, row, selection, reorder } = useTaskRows(
     items,
     today,
     tomorrow,
@@ -419,7 +434,9 @@ export function TaskList({
       matchesPriority(t, priority),
   );
   const byPriority = (a: Task, b: Task) =>
-    Number(a.done) - Number(b.done) || b.priority - a.priority;
+    Number(a.done) - Number(b.done) ||
+    byPosition(a, b) ||
+    b.priority - a.priority;
   const groups = [
     {
       key: "overdue",
@@ -487,6 +504,7 @@ export function TaskList({
   const picked = visible.filter((t) => selection.ids.has(t.id));
   const allPicked = visible.length > 0 && picked.length === visible.length;
   const { active: selecting, stop: stopSelecting } = selection;
+  const sortable = by === "date" && !selecting;
 
   useEffect(() => {
     if (!selecting) return;
@@ -598,7 +616,7 @@ export function TaskList({
           <SearchField value={query} onChange={setQuery} shortcut="/" />
           {selecting ? (
             <div className="flex h-8 items-center justify-between gap-3.5 animate-in fade-in duration-200 motion-reduce:animate-none">
-              <label className="flex min-w-0 cursor-pointer items-center gap-3.5 select-none">
+              <label className="flex min-w-0 cursor-pointer items-center gap-3.5 pl-[18px] select-none">
                 <Checkbox
                   checked={allPicked}
                   indeterminate={picked.length > 0 && !allPicked}
@@ -606,7 +624,7 @@ export function TaskList({
                     selection.set(allPicked ? [] : visible.map((t) => t.id))
                   }
                   aria-label={allPicked ? "Select none" : "Select all"}
-                  className="size-5 rounded-md border-[1.5px] border-foreground/25 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
+                  className="mx-px size-[18px] rounded-[5px] border-[1.5px] border-foreground/30 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
                 />
                 <span className="truncate text-[0.9375rem] tabular-nums">
                   {picked.length > 0 ? (
@@ -714,6 +732,16 @@ export function TaskList({
                 tone={
                   group.key === "overdue" && left > 0 ? "signal" : undefined
                 }
+                sortable={
+                  sortable
+                    ? {
+                        ids: group.items
+                          .filter((t) => !t.done)
+                          .map((t) => t.id),
+                        onReorder: reorder,
+                      }
+                    : undefined
+                }
               >
                 {group.items.map((t) =>
                   row(
@@ -721,6 +749,7 @@ export function TaskList({
                     by === "date" ? group.key : undefined,
                     false,
                     by === "date",
+                    sortable && !t.done,
                   ),
                 )}
               </Group>

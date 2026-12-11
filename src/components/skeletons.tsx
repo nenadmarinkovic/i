@@ -103,45 +103,38 @@ export function TodaySkeleton() {
             <Skeleton className="h-11 w-md max-w-full" />
             <Skeleton className="h-11 w-88 max-w-full" />
           </div>
+          <Skeleton className="h-6 w-136 max-w-full" />
           <div className="flex gap-4">
             {["w-10", "w-10", "w-14", "w-14", "w-40"].map((width, i) => (
               <Skeleton key={i} className={cn("h-4", width)} />
             ))}
           </div>
         </div>
-        <div className="grid gap-x-16 gap-y-16 lg:grid-cols-2">
-          <div className="flex flex-col gap-5">
-            <Skeleton className="h-4 w-24" />
-            {["w-3/4", "w-2/3", "w-1/2"].map((width) => (
-              <Skeleton key={width} className={cn("h-6", width)} />
-            ))}
-          </div>
-          <div className="grid grid-cols-2 items-start gap-x-8 sm:gap-x-16">
-            <Figure />
-            <Figure />
-          </div>
-        </div>
-        <div className="grid gap-x-16 gap-y-16 lg:grid-cols-2">
-          <div className="flex flex-col gap-5">
-            <Heading />
-            <ListCard rows={4} />
-          </div>
-          <div className="flex flex-col gap-5">
-            <Heading />
-            <div className="grid grid-cols-2 gap-4">
-              {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="aspect-2/1 rounded-md" />
-              ))}
+        <div className="grid gap-x-20 gap-y-16 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
+          <div className="flex flex-col gap-16 2xl:gap-12">
+            <div className="flex flex-col gap-5">
+              <Heading />
+              <ListCard rows={6} />
+            </div>
+            <div className="flex flex-col gap-5">
+              <Heading />
+              <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <Skeleton key={i} className="aspect-2/1 rounded-md" />
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-        <div className="grid gap-x-16 gap-y-16 lg:grid-cols-2">
-          <DepartureSkeleton />
-          <div className="flex flex-col gap-5">
-            <Heading />
-            <div className="grid grid-cols-2 gap-x-8 gap-y-6">
-              {Array.from({ length: 8 }, (_, i) => (
-                <Skeleton key={i} className="h-6 w-32" />
+          <div className="flex flex-col gap-12">
+            <div className="grid grid-cols-2 items-start gap-x-6">
+              <Figure />
+              <Figure />
+            </div>
+            <DepartureSkeleton />
+            <div className="flex flex-col gap-5">
+              <Heading />
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-6 w-40" />
               ))}
             </div>
           </div>

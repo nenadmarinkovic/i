@@ -12,12 +12,13 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import {
   NoteDialog,
-  Sticky,
+  SortableSticky,
   useNotes,
   type Note,
 } from "@/components/note-board";
 import { TabPill } from "@/components/motion";
 import { QuickAdd } from "@/components/quick-add";
+import { SortableList } from "@/components/sortable";
 import { HEADING, SUBTITLE } from "@/components/section";
 import { useTaskRows, type Task } from "@/components/task-list";
 import {
@@ -35,7 +36,7 @@ import { cn } from "@/lib/utils";
 import { isOverdue } from "@/lib/when";
 import { noteTime } from "@/lib/note-text";
 
-const NOTES = 4;
+const NOTES = 8;
 
 function Block({
   id,
@@ -121,7 +122,13 @@ export function TodayTasks({
   now: string;
   projects: string[];
 }) {
-  const { tasks, row } = useTaskRows(items, today, tomorrow, now, projects);
+  const { tasks, row, reorder } = useTaskRows(
+    items,
+    today,
+    tomorrow,
+    now,
+    projects,
+  );
   const [view, setView] = useState<View>("all");
   const [project, setProject] = useState(ALL);
   const [searching, setSearching] = useState(false);
@@ -144,7 +151,7 @@ export function TodayTasks({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const { sorted } = useSettledOrder(tasks, today, now);
+  const { sorted, late } = useSettledOrder(tasks, today, now);
   const open = sorted.filter((t) => !t.done);
   const doneCount = sorted.length - open.length;
   const scoped = sorted.filter(
@@ -164,6 +171,14 @@ export function TodayTasks({
   const overdue = open.filter((t) => isOverdue(t, today, now)).length;
   const dueToday = open.filter((t) => t.day !== null && t.day <= today).length;
   const shown = scoped.filter((t) => inView(t, view));
+  const visible = shown.slice(0, limit);
+  const bucket = new Map(
+    visible.map((t) => [
+      t.id,
+      late(t) ? 0 : t.day === today ? 1 : t.day === null ? 2 : 3,
+    ]),
+  );
+  const movable = visible.filter((t) => !t.done).map((t) => t.id);
   const used = projectsOf(sorted);
   const close = () => {
     setQuery("");
@@ -273,13 +288,19 @@ export function TodayTasks({
                   : "Nothing here."}
           </p>
         ) : (
-          <ul className="relative -mx-4 flex flex-col">
-            <AnimatePresence mode="popLayout" initial={false}>
-              {shown
-                .slice(0, limit)
-                .map((task) => row(task, undefined, true, project === ALL))}
-            </AnimatePresence>
-          </ul>
+          <SortableList
+            ids={movable}
+            onReorder={reorder}
+            canDrop={(a, b) => bucket.get(a) === bucket.get(b)}
+          >
+            <ul className="relative -mx-4 flex flex-col">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {visible.map((task) =>
+                  row(task, undefined, true, project === ALL, !task.done),
+                )}
+              </AnimatePresence>
+            </ul>
+          </SortableList>
         )}
       </div>
     </Block>
@@ -335,19 +356,25 @@ export function TodayNotes({
           Jot down anything. It saves as you type.
         </button>
       ) : (
-        <ul className="grid grid-cols-2 gap-4">
-          {shown.map((note) => (
-            <li key={note.id}>
-              <Sticky
+        <SortableList
+          ids={shown.map((note) => note.id)}
+          onReorder={notes.reorder}
+          grid
+        >
+          <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            {shown.map((note) => (
+              <SortableSticky
+                key={note.id}
                 note={note}
                 now={now}
                 size="small"
                 shared={note.id !== notes.fresh}
+                open={notes.current?.id === note.id}
                 onOpen={() => notes.open(note.id)}
               />
-            </li>
-          ))}
-        </ul>
+            ))}
+          </ul>
+        </SortableList>
       )}
       <NoteDialog
         note={notes.current}

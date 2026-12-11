@@ -6,6 +6,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode, type Ref } from "react";
 
 import { ConfirmDelete } from "@/components/confirm-delete";
+import {
+  Grip,
+  SortableList,
+  useSortableItem,
+  useSorting,
+} from "@/components/sortable";
 import { PRESS, SPRING } from "@/components/motion";
 import { PriorityFlag } from "@/components/item-fields";
 import { Button } from "@/components/ui/button";
@@ -59,6 +65,7 @@ export function Group({
   icon,
   count,
   tone,
+  sortable,
   children,
 }: {
   id?: string;
@@ -66,16 +73,25 @@ export function Group({
   icon: IconSvgElement;
   count?: ReactNode;
   tone?: "signal";
+  sortable?: { ids: string[]; onReorder: (ids: string[]) => void };
   children: ReactNode;
 }) {
+  const list = (
+    <ul className="relative flex flex-col">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {children}
+      </AnimatePresence>
+    </ul>
+  );
   return (
     <section id={id} className="flex scroll-mt-24 flex-col gap-1 py-2">
       <h2
         className={cn(
-          "flex h-10 items-center gap-3.5 px-4 text-sm font-medium text-muted-foreground",
+          "flex h-10 items-center gap-3.5 pr-4 pl-2 text-sm font-medium text-muted-foreground",
           tone === "signal" && "text-signal",
         )}
       >
+        <span aria-hidden className="-mr-1 w-4 shrink-0" />
         <span className="flex w-5 shrink-0 justify-center">
           <HugeiconsIcon icon={icon} size={17} strokeWidth={1.75} />
         </span>
@@ -86,29 +102,33 @@ export function Group({
           )}
         </span>
       </h2>
-      <ul className="relative flex flex-col">
-        <AnimatePresence mode="popLayout" initial={false}>
-          {children}
-        </AnimatePresence>
-      </ul>
+      {sortable ? (
+        <SortableList ids={sortable.ids} onReorder={sortable.onReorder}>
+          {list}
+        </SortableList>
+      ) : (
+        list
+      )}
     </section>
   );
 }
 
-export function ItemRow({
-  ref,
-  text,
-  done,
-  urgent,
-  aside,
-  priority = 0,
-  editor,
-  onToggle,
-  onDelete,
-  onRename,
-  selected = false,
-  onSelect,
-}: {
+type Drag = ReturnType<typeof useSortableItem>;
+
+function SortableItemRow({ sortId, ...props }: RowProps & { sortId: string }) {
+  const drag = useSortableItem(sortId);
+  return <ItemRowView {...props} drag={drag} />;
+}
+
+export function ItemRow({ sortId, ...props }: RowProps & { sortId?: string }) {
+  return sortId ? (
+    <SortableItemRow {...props} sortId={sortId} />
+  ) : (
+    <ItemRowView {...props} />
+  );
+}
+
+type RowProps = {
   ref?: Ref<HTMLLIElement>;
   text: string;
   done: boolean;
@@ -121,7 +141,24 @@ export function ItemRow({
   onRename?: (text: string) => void;
   selected?: boolean;
   onSelect?: () => void;
-}) {
+};
+
+function ItemRowView({
+  ref,
+  drag,
+  text,
+  done,
+  urgent,
+  aside,
+  priority = 0,
+  editor,
+  onToggle,
+  onDelete,
+  onRename,
+  selected = false,
+  onSelect,
+}: RowProps & { drag?: Drag }) {
+  const sorting = useSorting();
   const selecting = onSelect !== undefined;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
@@ -135,139 +172,164 @@ export function ItemRow({
   }
 
   return (
-    <motion.li
-      ref={ref}
-      layout="position"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
-      transition={SPRING}
-      onClick={selecting ? onSelect : undefined}
+    <li
+      ref={(node) => {
+        drag?.setNode(node);
+        if (typeof ref === "function") ref(node);
+        else if (ref) ref.current = node;
+      }}
+      style={drag?.style}
+      {...drag?.props}
       className={cn(
-        "group/row relative flex min-h-13 items-center gap-3.5 rounded-xl px-4 transition-colors hover:bg-muted/60",
-        selecting && "cursor-pointer select-none",
-        selected && "bg-muted hover:bg-muted",
+        "rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/35",
+        drag && "cursor-grab active:cursor-grabbing",
       )}
     >
-      <motion.span
-        className="flex shrink-0"
-        whileHover={{ scale: 1.12 }}
-        whileTap={{ scale: 0.82 }}
-        transition={PRESS}
-        onClick={selecting ? (event) => event.stopPropagation() : undefined}
-      >
-        {selecting ? (
-          <Checkbox
-            checked={selected}
-            onCheckedChange={onSelect}
-            aria-label={selected ? `Unselect "${text}"` : `Select "${text}"`}
-            className="size-5 cursor-pointer rounded-md border-[1.5px] border-foreground/25 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
-          />
-        ) : (
-          <Checkbox
-            checked={done}
-            onCheckedChange={() => {
-              setPop(true);
-              onToggle();
-            }}
-            onAnimationEnd={() => setPop(false)}
-            aria-label={
-              done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
-            }
-            className={cn(
-              "size-5 cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out [&_[data-slot=checkbox-indicator]>svg]:size-3",
-              pop && "task-pop",
-              !done &&
-                (urgent
-                  ? "border-signal/70 hover:border-signal hover:bg-signal/10"
-                  : "border-foreground/25 hover:border-foreground/60 hover:bg-foreground/5"),
-            )}
-          />
-        )}
-      </motion.span>
-
-      <div className="flex min-w-0 flex-1 flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:gap-4">
-        {editing ? (
-          <input
-            autoFocus
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={save}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") save();
-              if (event.key === "Escape") {
-                setDraft(text);
-                setEditing(false);
-              }
-            }}
-            maxLength={300}
-            aria-label="Edit text"
-            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] leading-snug outline-none"
-          />
-        ) : (
-          <span
-            onClick={() => !selecting && onRename && !done && setEditing(true)}
-            className={cn(
-              "min-w-0 flex-1 text-[0.9375rem] leading-snug text-pretty text-foreground transition-colors duration-300",
-              onRename && !done && "cursor-text",
-              done && "text-faint",
-            )}
-          >
-            <span className="task-strike" data-done={done || undefined}>
-              {text}
-            </span>
-            {!done && priority > 0 && (
-              <PriorityFlag
-                value={priority}
-                className="ml-2 inline-block -translate-y-px align-middle"
-              />
-            )}
-          </span>
-        )}
-
-        {aside && (
-          <span
-            className={cn(
-              "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] tabular-nums transition-colors duration-300 sm:text-sm",
-              done
-                ? "text-faint"
-                : urgent
-                  ? "font-medium text-signal"
-                  : "text-muted-foreground",
-            )}
-          >
-            {aside}
-          </span>
-        )}
-      </div>
-
-      <div
+      <motion.div
+        layout={sorting.active ? false : "position"}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
+        transition={SPRING}
+        onClick={selecting ? onSelect : undefined}
         className={cn(
-          "-mr-2 flex shrink-0 items-center",
-          selecting && "invisible",
+          "group/row relative flex min-h-13 items-center gap-3.5 rounded-xl pr-4 pl-2 transition-colors hover:bg-muted/60",
+          selecting && "cursor-pointer select-none",
+          (selected || drag?.dragging) && "bg-muted hover:bg-muted",
         )}
       >
-        {!done && editor ? (
-          editor
-        ) : (
-          <ConfirmDelete
-            title={`Delete “${text}”?`}
-            description="This task will be gone for good."
-            onConfirm={onDelete}
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Delete "${text}"`}
-                className="rounded-full text-faint hover:text-foreground max-sm:opacity-60"
-              >
-                <HugeiconsIcon icon={Cancel01Icon} size={15} />
-              </Button>
-            }
-          />
-        )}
-      </div>
-    </motion.li>
+        <span
+          aria-hidden
+          className={cn(
+            "-mr-1 flex w-4 shrink-0 items-center justify-center self-stretch",
+            drag &&
+              "cursor-grab text-muted-foreground transition-colors duration-150 hover:text-foreground active:cursor-grabbing",
+          )}
+        >
+          {drag && <Grip className="size-2.5" />}
+        </span>
+        <motion.span
+          className="flex w-5 shrink-0 justify-center"
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.82 }}
+          transition={PRESS}
+          onClick={selecting ? (event) => event.stopPropagation() : undefined}
+        >
+          {selecting ? (
+            <Checkbox
+              checked={selected}
+              onCheckedChange={onSelect}
+              aria-label={selected ? `Unselect "${text}"` : `Select "${text}"`}
+              className="size-[18px] cursor-pointer rounded-[5px] border-[1.5px] border-foreground/30 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
+            />
+          ) : (
+            <Checkbox
+              checked={done}
+              onCheckedChange={() => {
+                setPop(true);
+                onToggle();
+              }}
+              onAnimationEnd={() => setPop(false)}
+              aria-label={
+                done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
+              }
+              className={cn(
+                "size-[18px] cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out [&_[data-slot=checkbox-indicator]>svg]:size-3",
+                pop && "task-pop",
+                !done &&
+                  (urgent
+                    ? "border-signal/70 hover:border-signal hover:bg-signal/10"
+                    : "border-foreground/30 hover:border-foreground/60 hover:bg-foreground/5"),
+              )}
+            />
+          )}
+        </motion.span>
+
+        <div className="flex min-w-0 flex-1 flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:gap-4">
+          {editing ? (
+            <input
+              autoFocus
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onBlur={save}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") save();
+                if (event.key === "Escape") {
+                  setDraft(text);
+                  setEditing(false);
+                }
+              }}
+              maxLength={300}
+              aria-label="Edit text"
+              className="min-w-0 flex-1 bg-transparent text-[0.9375rem] leading-snug outline-none"
+            />
+          ) : (
+            <span
+              onClick={() =>
+                !selecting && onRename && !done && setEditing(true)
+              }
+              className={cn(
+                "min-w-0 flex-1 text-[0.9375rem] leading-snug text-pretty text-foreground transition-colors duration-300",
+                onRename && !done && "cursor-text",
+                done && "text-faint",
+              )}
+            >
+              <span className="task-strike" data-done={done || undefined}>
+                {text}
+              </span>
+              {!done && priority > 0 && (
+                <PriorityFlag
+                  value={priority}
+                  className="ml-2 inline-block -translate-y-px align-middle"
+                />
+              )}
+            </span>
+          )}
+
+          {aside && (
+            <span
+              className={cn(
+                "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] tabular-nums transition-colors duration-300 sm:text-sm",
+                done
+                  ? "text-faint"
+                  : urgent
+                    ? "font-medium text-signal"
+                    : "text-muted-foreground",
+              )}
+            >
+              {aside}
+            </span>
+          )}
+        </div>
+
+        <div
+          className={cn(
+            "-mr-2 flex shrink-0 items-center",
+            selecting && "invisible",
+          )}
+        >
+          {!done && editor ? (
+            editor
+          ) : (
+            <ConfirmDelete
+              title={`Delete “${text}”?`}
+              description="This task will be gone for good."
+              onConfirm={onDelete}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Delete "${text}"`}
+                  className="rounded-full text-faint hover:text-foreground max-sm:opacity-60"
+                >
+                  <HugeiconsIcon icon={Cancel01Icon} size={15} />
+                </Button>
+              }
+            />
+          )}
+        </div>
+      </motion.div>
+    </li>
   );
 }
 

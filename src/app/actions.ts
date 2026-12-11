@@ -95,11 +95,26 @@ export async function deleteTask(taskId: string) {
 
 export async function deleteTasks(taskIds: unknown) {
   await requireAuth();
-  if (!Array.isArray(taskIds) || taskIds.length > 5000) throw new Error("Invalid ids");
-  const ids = [...new Set(taskIds.map(id))];
-  if (ids.length === 0) return;
-  tasks.deleteTasks(ids);
+  const list = ids(taskIds);
+  if (list.length === 0) return;
+  tasks.deleteTasks(list);
   refresh();
+}
+
+function ids(value: unknown) {
+  if (!Array.isArray(value) || value.length > 5000) throw new Error("Invalid ids");
+  return [...new Set(value.map(id))];
+}
+
+export async function reorderTasks(taskIds: unknown) {
+  await requireAuth();
+  tasks.reorderTasks(ids(taskIds));
+  refresh();
+}
+
+export async function reorderNotes(noteIds: unknown) {
+  await requireAuth();
+  notes.reorderNotes(ids(noteIds));
 }
 
 export async function renameTask(taskId: string, value: string) {
@@ -113,8 +128,7 @@ export async function renameTask(taskId: string, value: string) {
 export async function saveNote(noteId: string, value: string, color: string | null = null) {
   await requireAuth();
   const body = typeof value === "string" ? value.slice(0, 20_000) : "";
-  if (body.trim()) notes.saveNote(id(noteId), body, isNoteColor(color) ? color : null);
-  else notes.deleteNote(id(noteId));
+  notes.saveNote(id(noteId), body, isNoteColor(color) ? color : null);
 }
 
 export async function setNoteColor(noteId: string, color: string) {

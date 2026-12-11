@@ -13,13 +13,14 @@ export type Task = {
   repeat: Repeat | null;
   priority: Priority;
   project: string | null;
+  position: number | null;
   done: boolean;
 };
 
 export const MORNING = "09:00";
 
 const list = db.prepare(`
-  SELECT id, text, due_day AS day, due_time AS time, repeat, priority, project, done_at AS doneAt FROM tasks
+  SELECT id, text, due_day AS day, due_time AS time, repeat, priority, project, position, done_at AS doneAt FROM tasks
   WHERE done_at IS NULL OR done_at >= ?
   ORDER BY due_day IS NULL, due_day, due_time IS NOT NULL, due_time, priority DESC, created_at
 `);
@@ -90,6 +91,18 @@ export function setTaskDone(id: string, done: boolean) {
 
 export function deleteTask(id: string) {
   db.prepare("DELETE FROM tasks WHERE id = ?").run(id);
+}
+
+export function reorderTasks(ids: string[]) {
+  const place = db.prepare("UPDATE tasks SET position = ? WHERE id = ?");
+  db.exec("BEGIN");
+  try {
+    ids.forEach((id, index) => place.run(index, id));
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 export function deleteTasks(ids: string[]) {

@@ -7,6 +7,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { connection } from "next/server";
+import type { ReactNode } from "react";
 
 import { Clock } from "@/components/clock";
 import { skyIcon } from "@/lib/sky";
@@ -20,7 +21,7 @@ function greeting(now: Date) {
   return "Good evening";
 }
 
-export async function Today() {
+export async function Today({ summary }: { summary?: ReactNode }) {
   await connection();
   const now = new Date();
   const forecast = await weather();
@@ -42,7 +43,7 @@ export async function Today() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <div className="flex min-w-0 items-start justify-between gap-8">
+      <div className="flex min-w-0 items-center justify-between gap-12">
         <div className="flex min-w-0 flex-col gap-5">
           <p className="text-[0.9375rem] font-medium text-foreground">
             {greeting(now)}
@@ -72,8 +73,9 @@ export async function Today() {
               </span>
             )}
           </h1>
+          {summary}
         </div>
-        <Clock className="size-28 shrink-0 max-sm:hidden lg:size-32" />
+        <Clock className="size-40 shrink-0 max-md:hidden lg:size-46" />
       </div>
       {stats.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">

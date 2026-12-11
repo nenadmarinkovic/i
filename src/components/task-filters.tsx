@@ -41,6 +41,16 @@ function remember(seen: Seen, tasks: Task[]): Seen {
   return { ...seen, ...added };
 }
 
+export function byPosition(
+  a: { position: number | null },
+  b: { position: number | null },
+) {
+  if (a.position === b.position) return 0;
+  if (a.position === null) return 1;
+  if (b.position === null) return -1;
+  return a.position - b.position;
+}
+
 export function useSettledOrder(tasks: Task[], today: string, now: string) {
   const [seen, setSeen] = useState<Seen>(() => remember({}, tasks));
   if (tasks.some((t) => !(t.id in seen))) setSeen(remember(seen, tasks));
@@ -56,6 +66,7 @@ export function useSettledOrder(tasks: Task[], today: string, now: string) {
   const sorted = [...tasks].sort(
     (a, b) =>
       rank(a) - rank(b) ||
+      byPosition(a, b) ||
       (a.day ?? "").localeCompare(b.day ?? "") ||
       (a.time ?? "99").localeCompare(b.time ?? "99") ||
       b.priority - a.priority ||

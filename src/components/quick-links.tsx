@@ -38,7 +38,7 @@ export function QuickLinks() {
       title="Links"
       subtitle={`Keys 1–${LINKS.length >= 10 ? "0" : LINKS.length}`}
     >
-      <ul className="-mx-2 grid gap-x-8 sm:grid-cols-2">
+      <ul className="-mx-2 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 2xl:gap-x-2">
         {LINKS.map((link, index) => (
           <li key={link.href}>
             <a

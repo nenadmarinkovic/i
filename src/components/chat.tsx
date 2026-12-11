@@ -226,7 +226,7 @@ export function Chat() {
         aria-hidden={!open}
         inert={!open}
         className={cn(
-          "fixed z-50 flex flex-col overflow-hidden bg-popover text-popover-foreground ring-1 ring-foreground/10",
+          "fixed z-50 flex flex-col overflow-hidden bg-popover text-popover-foreground",
           "inset-x-0 bottom-0 h-[min(36rem,85svh)] rounded-t-2xl",
           "sm:inset-x-auto sm:right-6 sm:bottom-22 sm:h-[min(34rem,calc(100svh-8rem))] sm:w-92 sm:rounded-2xl",
           "origin-bottom transition-[opacity,translate,scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:origin-bottom-right",
@@ -283,13 +283,13 @@ export function Chat() {
                     style={{ animationDelay: `${60 + i * 50}ms` }}
                   >
                     <Button
-                      variant={i === 0 ? "default" : "outline"}
+                      variant={i === 0 ? "default" : "ghost"}
                       size="sm"
                       onClick={() => send(s)}
                       className={cn(
                         "h-8 rounded-full px-3.5 text-[0.8125rem]",
                         i > 0 &&
-                          "font-normal text-muted-foreground dark:bg-white/7 dark:hover:bg-white/12",
+                          "bg-muted/60 font-normal text-muted-foreground hover:bg-muted dark:bg-white/7 dark:hover:bg-white/12",
                       )}
                     >
                       {i === 0 && (
@@ -332,7 +332,7 @@ export function Chat() {
         </div>
 
         <form onSubmit={onSubmit} className="shrink-0 p-3 pt-0">
-          <div className="flex items-end gap-2 rounded-xl bg-muted/60 p-1.5 pl-3 dark:bg-white/7 transition-shadow focus-within:ring-3 focus-within:ring-ring/30">
+          <div className="flex items-end gap-2 rounded-xl bg-muted/60 p-1.5 pl-3 transition-colors focus-within:bg-muted dark:bg-white/7 dark:focus-within:bg-white/10">
             <Textarea
               ref={inputRef}
               value={input}

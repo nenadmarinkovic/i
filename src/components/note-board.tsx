@@ -20,9 +20,15 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { deleteNote, saveNote } from "@/app/actions";
+import { deleteNote, reorderNotes, saveNote } from "@/app/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PRESS, SPRING } from "@/components/motion";
+import {
+  Grip,
+  SortableList,
+  useSortableItem,
+  useSorting,
+} from "@/components/sortable";
 import { Button } from "@/components/ui/button";
 import {
   COLOR_NAMES,
@@ -50,40 +56,72 @@ function isTyping(target: EventTarget | null) {
   );
 }
 
+type StickyProps = {
+  note: Note;
+  now: number;
+  size?: "large" | "small";
+  shared?: boolean;
+  open?: boolean;
+  onOpen: () => void;
+};
+
+export function SortableSticky(props: StickyProps) {
+  const drag = useSortableItem(props.note.id);
+  return (
+    <li ref={(node) => drag.setNode(node)} style={drag.style}>
+      <Sticky {...props} drag={drag} />
+    </li>
+  );
+}
 
 export function Sticky({
   note,
   now,
   size = "large",
   shared = true,
+  open = false,
   onOpen,
-}: {
-  note: Note;
-  now: number;
-  size?: "large" | "small";
-  shared?: boolean;
-  onOpen: () => void;
-}) {
+  drag,
+}: StickyProps & { drag?: ReturnType<typeof useSortableItem> }) {
+  const sorting = useSorting();
   const { title } = noteParts(note.body);
   const rest = note.body.split("\n").slice(1).join("\n").trim();
   return (
     <motion.button
       type="button"
-      layoutId={shared ? `note-${note.id}` : undefined}
+      {...drag?.props}
+      layoutId={shared && !sorting.active ? `note-${note.id}` : undefined}
       data-note-id={note.id}
       transition={SPRING}
       whileHover={{ y: -3, transition: PRESS }}
       whileTap={{ y: 1, scale: 0.97, transition: PRESS }}
-      onClick={onOpen}
+      animate={
+        drag?.dragging ? { scale: 1.04, rotate: -1.5 } : { scale: 1, rotate: 0 }
+      }
+      onClick={() => {
+        if (!sorting.dropped()) onOpen();
+      }}
       style={{ borderRadius: 6 }}
       className={cn(
-        "relative flex w-full flex-col overflow-hidden text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+        "group/sticky relative flex w-full flex-col overflow-hidden text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         NOTE_COLORS[noteColor(note)].note,
         size === "large" ? "aspect-square" : "aspect-2/1",
+        drag && "cursor-grab active:cursor-grabbing",
+        open && "invisible",
       )}
     >
+      {drag && (
+        <Grip
+          className={cn(
+            "pointer-events-none absolute opacity-60",
+            size === "large"
+              ? "top-3 right-3 size-3"
+              : "top-2.5 right-2.5 size-2.5",
+          )}
+        />
+      )}
       <motion.span
-        layout
+        layout={!sorting.active}
         transition={SPRING}
         className={cn(
           "flex flex-1 flex-col",
@@ -221,27 +259,24 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
     [flush],
   );
 
-  const create = useCallback(
-    () => {
-      flush();
-      const last = notes[0];
-      const color = last
-        ? COLOR_NAMES[
-            (COLOR_NAMES.indexOf(noteColor(last)) + 1) % COLOR_NAMES.length
-          ]
-        : "yellow";
-      const id = crypto.randomUUID();
-      setOpenId(null);
-      setFresh(id);
-      setDraft({
-        id,
-        body: "",
-        color,
-        updatedAt: new Date().toISOString(),
-      });
-    },
-    [flush, notes],
-  );
+  const create = useCallback(() => {
+    flush();
+    const last = notes[0];
+    const color = last
+      ? COLOR_NAMES[
+          (COLOR_NAMES.indexOf(noteColor(last)) + 1) % COLOR_NAMES.length
+        ]
+      : "yellow";
+    const id = crypto.randomUUID();
+    setOpenId(null);
+    setFresh(id);
+    setDraft({
+      id,
+      body: "",
+      color,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [flush, notes]);
 
   const close = useCallback(() => {
     const changed = pending.current !== null;
@@ -249,7 +284,6 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
     setDraft(null);
     setFresh(null);
     setOpenId(null);
-    setNotes((list) => list.filter((n) => n.body.trim()));
     if (refreshOnClose && changed) router.refresh();
   }, [flush, refreshOnClose, router]);
 
@@ -267,11 +301,7 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
       setOpenId(updated.id);
       setNotes((list) => [updated, ...list]);
     } else {
-      setNotes((list) =>
-        patch.body !== undefined
-          ? [updated, ...list.filter((n) => n.id !== updated.id)]
-          : list.map((n) => (n.id === updated.id ? updated : n)),
-      );
+      setNotes((list) => list.map((n) => (n.id === updated.id ? updated : n)));
     }
     if (!updated.body.trim() && draft) return;
     pending.current = {
@@ -281,6 +311,16 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
     };
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(flush, SAVE_MS);
+  }
+
+  function reorder(ids: string[]) {
+    setNotes((list) => {
+      const byId = new Map(list.map((n) => [n.id, n]));
+      const queue = ids.filter((id) => byId.has(id));
+      const moved = new Set(queue);
+      return list.map((n) => (moved.has(n.id) ? byId.get(queue.shift()!)! : n));
+    });
+    startSaving(() => reorderNotes(ids));
   }
 
   function remove() {
@@ -297,7 +337,7 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
     }
   }
 
-  const list = notes.filter((n) => n.body.trim());
+  const list = notes;
 
   return {
     list,
@@ -310,6 +350,7 @@ export function useNotes(items: Note[], { refreshOnClose = false } = {}) {
     close,
     update,
     remove,
+    reorder,
   };
 }
 
@@ -326,9 +367,7 @@ type DialogProps = {
 const noop = () => () => {};
 
 function hasSticky(id: string) {
-  return (
-    document.querySelector(`[data-note-id="${CSS.escape(id)}"]`) !== null
-  );
+  return document.querySelector(`[data-note-id="${CSS.escape(id)}"]`) !== null;
 }
 
 function useModal(onClose: () => void) {
@@ -383,6 +422,7 @@ function NotePanel({
     >
       <motion.div
         layoutId={`note-${note.id}`}
+        layoutCrossfade={false}
         role="dialog"
         aria-modal="true"
         aria-label={note.body.trim() ? noteParts(note.body).title : "New note"}
@@ -571,36 +611,42 @@ export function NoteBoard({
         </Button>
       </header>
 
-      <ul className="grid grid-cols-2 gap-5 sm:gap-7 md:grid-cols-3 xl:grid-cols-4">
-        <li>
-          <button
-            type="button"
-            onClick={() => create()}
-            className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-md bg-muted/60 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
-          >
-            <span className="flex size-11 items-center justify-center rounded-full bg-background dark:bg-card">
-              <HugeiconsIcon
-                icon={list.length ? PlusSignIcon : Note01Icon}
-                size={20}
-                strokeWidth={1.75}
-              />
-            </span>
-            <span className="text-sm">
-              {list.length ? "New note" : "Write your first note"}
-            </span>
-          </button>
-        </li>
-        {list.map((note) => (
-          <li key={note.id}>
-            <Sticky
+      <SortableList
+        ids={list.map((note) => note.id)}
+        onReorder={notes.reorder}
+        grid
+      >
+        <ul className="grid grid-cols-2 gap-5 sm:gap-7 md:grid-cols-3 xl:grid-cols-4">
+          <li>
+            <button
+              type="button"
+              onClick={() => create()}
+              className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-md bg-muted/60 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
+            >
+              <span className="flex size-11 items-center justify-center rounded-full bg-background dark:bg-card">
+                <HugeiconsIcon
+                  icon={list.length ? PlusSignIcon : Note01Icon}
+                  size={20}
+                  strokeWidth={1.75}
+                />
+              </span>
+              <span className="text-sm">
+                {list.length ? "New note" : "Write your first note"}
+              </span>
+            </button>
+          </li>
+          {list.map((note) => (
+            <SortableSticky
+              key={note.id}
               note={note}
               now={now}
               shared={note.id !== notes.fresh}
+              open={notes.current?.id === note.id}
               onOpen={() => open(note.id)}
             />
-          </li>
-        ))}
-      </ul>
+          ))}
+        </ul>
+      </SortableList>
 
       <NoteDialog
         note={notes.current}

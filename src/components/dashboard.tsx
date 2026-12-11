@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
+import { FocusControls } from "@/components/focus-controls";
 import { Card } from "@/components/section";
 import { TodayNotes, TodayTasks } from "@/components/today-lists";
 import {
@@ -11,6 +12,7 @@ import {
   startOfDay,
   startOfWeek,
 } from "@/lib/dates";
+import { pendingCommand } from "@/lib/commands";
 import { sessionsSince } from "@/lib/focus";
 import { focusStreak, goals } from "@/lib/goals";
 import { notes } from "@/lib/notes";
@@ -23,19 +25,21 @@ import { clockNow } from "@/lib/when";
 
 const LIVE_WINDOW_MS = 6 * 60 * 1000;
 
-function Live({ label }: { label: string }) {
+function Live({ title, on }: { title: string; on: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-signal">
-      <span className="relative flex size-1.5">
-        <span className="absolute inset-0 animate-ping rounded-full bg-signal/60 motion-reduce:animate-none" />
-        <span className="relative size-1.5 rounded-full bg-signal" />
-      </span>
-      {label}
+    <span className="inline-flex items-center gap-2">
+      {title}
+      {on && (
+        <span aria-hidden className="relative flex size-1.5">
+          <span className="absolute inset-0 animate-ping rounded-full bg-signal/60 motion-reduce:animate-none" />
+          <span className="relative size-1.5 rounded-full bg-signal" />
+        </span>
+      )}
     </span>
   );
 }
 
-const LIMIT = 4;
+const LIMIT = 6;
 const NOTES = 8;
 
 function Figure({
@@ -85,12 +89,10 @@ function Meter({
 
 export async function Dashboard({
   statement,
-  summary,
   transit,
   links,
 }: {
   statement: ReactNode;
-  summary: ReactNode;
   transit: ReactNode;
   links: ReactNode;
 }) {
@@ -152,21 +154,19 @@ export async function Dashboard({
       <Card
         plain
         href="/focus"
-        title="Focus"
-        subtitle={
-          running ? (
-            <Live label="Focusing" />
-          ) : target.focus ? (
-            `Goal ${formatMinutes(target.focus)}`
-          ) : null
-        }
+        title={<Live title="Focus" on={Boolean(running)} />}
+        subtitle={target.focus ? `Goal ${formatMinutes(target.focus)}` : null}
       >
         <Figure
           value={minutes(focusToday)}
           meta={
-            streak > 0
-              ? `${streak} ${streak === 1 ? "day" : "days"} in a row`
-              : `${capitalize(formatMinutes(focusWeek))} this week`
+            running ? (
+              <span className="text-signal">Focusing now</span>
+            ) : streak > 0 ? (
+              `${streak} ${streak === 1 ? "day" : "days"} in a row`
+            ) : (
+              `${capitalize(formatMinutes(focusWeek))} this week`
+            )
           }
         >
           {target.focus && <Meter value={focusToday} max={target.focus} />}
@@ -175,19 +175,19 @@ export async function Dashboard({
       <Card
         plain
         href="/focus"
-        title="Scroll"
+        title={<Live title="Scroll" on={Boolean(live)} />}
         subtitle={
-          live ? (
-            <Live label={`On ${SITES[live.site]}`} />
-          ) : target.scroll !== null ? (
-            `Budget ${formatMinutes(target.scroll)}`
-          ) : null
+          target.scroll !== null
+            ? `Budget ${formatMinutes(target.scroll)}`
+            : null
         }
       >
         <Figure
           value={minutes(scrollToday)}
           meta={
-            target.scroll !== null ? (
+            live ? (
+              <span className="text-signal">On {SITES[live.site]} now</span>
+            ) : target.scroll !== null ? (
               <span className={cn(overBudget && "font-medium text-signal")}>
                 {overBudget
                   ? `${formatMinutes(scrollToday - target.scroll)} over budget`
@@ -209,26 +209,11 @@ export async function Dashboard({
   );
 
   return (
-    <div className="flex flex-col gap-16">
+    <div className="flex flex-col gap-16 sm:gap-20 2xl:gap-14">
       <div className="min-w-0">{statement}</div>
 
-      <div className="grid gap-x-16 gap-y-16 lg:grid-cols-2">
-        <section
-          aria-labelledby="day-heading"
-          className="flex h-full min-w-0 flex-col gap-5"
-        >
-          <h2 id="day-heading" className="text-[0.9375rem] font-medium">
-            Your day
-          </h2>
-          {summary}
-        </section>
-        <div className="grid min-w-0 grid-cols-2 items-start gap-x-8 gap-y-14 sm:gap-x-16">
-          {figures}
-        </div>
-      </div>
-
-      <div className="grid gap-x-16 gap-y-16 lg:grid-cols-2">
-        <div className="min-w-0">
+      <div className="grid gap-x-20 gap-y-16 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="flex min-w-0 flex-col gap-16 2xl:gap-12">
           <TodayTasks
             projects={projects()}
             items={topTasks}
@@ -237,15 +222,22 @@ export async function Dashboard({
             tomorrow={tomorrow}
             now={time}
           />
-        </div>
-        <div className="min-w-0">
           <TodayNotes items={noteItems} total={allNotes.length} now={nowMs} />
         </div>
-      </div>
-
-      <div className="grid gap-x-16 gap-y-16 lg:grid-cols-2">
-        <div className="min-w-0">{transit}</div>
-        <div className="min-w-0">{links}</div>
+        <aside className="flex min-w-0 flex-col gap-12 2xl:gap-10 [&_[data-heading]]:text-[0.8125rem] [&_[data-heading]]:font-normal [&_[data-heading]]:text-muted-foreground">
+          <div className="flex flex-col gap-6">
+            <div className="grid grid-cols-2 items-start gap-x-8 gap-y-10 lg:gap-x-6">
+              {figures}
+            </div>
+            <FocusControls
+              compact
+              running={Boolean(running)}
+              waiting={pendingCommand(now) !== null}
+            />
+          </div>
+          {transit}
+          {links}
+        </aside>
       </div>
     </div>
   );

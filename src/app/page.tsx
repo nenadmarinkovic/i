@@ -11,11 +11,14 @@ export default function Home() {
   return (
     <Suspense fallback={<TodaySkeleton />}>
       <Dashboard
-        statement={<Today />}
-        summary={
-          <Suspense fallback={<SummarySkeleton />}>
-            <DaySummary />
-          </Suspense>
+        statement={
+          <Today
+            summary={
+              <Suspense fallback={<SummarySkeleton />}>
+                <DaySummary />
+              </Suspense>
+            }
+          />
         }
         transit={
           <Suspense fallback={<DepartureSkeleton />}>
