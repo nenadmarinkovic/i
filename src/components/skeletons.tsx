@@ -120,7 +120,7 @@ export function TodaySkeleton() {
               <Heading />
               <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
                 {Array.from({ length: 4 }, (_, i) => (
-                  <Skeleton key={i} className="aspect-2/1 rounded-md" />
+                  <Skeleton key={i} className="aspect-8/5 rounded-md" />
                 ))}
               </div>
             </div>
