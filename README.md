@@ -1,4 +1,4 @@
-# i
+# Nenad's Dashboard
 
 Personal start page and daily organizer at i.nenadmarinkovic.com: today and weather, focus time, tasks, notes.
 
