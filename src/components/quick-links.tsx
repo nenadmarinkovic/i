@@ -30,7 +30,7 @@ export function QuickLinks() {
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/link relative flex h-12 items-center gap-2.5 rounded-lg px-2 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover"
+              className="group/link relative flex h-12 items-center gap-2.5 rounded-xl px-2 outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted/60"
             >
               <span className="w-3 shrink-0 self-start pt-[7px] text-xs text-faint tabular-nums">
                 {(index + 1) % 10}
