@@ -243,8 +243,10 @@ export async function Dashboard({
               waiting={pendingCommand(now) !== null}
             />
           </div>
-          {transit}
-          {links}
+          <div className="grid gap-12 sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-1 2xl:gap-10">
+            {transit}
+            {links}
+          </div>
         </aside>
       </div>
     </div>

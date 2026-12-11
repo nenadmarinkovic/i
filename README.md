@@ -43,6 +43,33 @@ Below the weather, "Your day" sits next to Focus and Scroll and sums up what's o
 - Set a daily focus goal and a scroll budget at the bottom of the Focus page. Today then shows progress, a streak and how much scroll time is left.
 - ⌘K (or Search in the header) opens a command palette: go to a page, find a note by any word in it, add a task or note, start or stop focus, open a link, switch theme or ask the chat.
 
+## CLI
+
+`cli/` is a Go command, `i`, for the same tasks, notes and focus from the terminal.
+
+```bash
+cd cli && go install .
+i login
+```
+
+`i login` asks for the server address and the token: set `CLI_TOKEN` on the server (`openssl rand -hex 32`); it's separate from the Mac's `FOCUS_TOKEN`. It saves both to `~/.config/i/config.json`; `I_URL` and `I_TOKEN` override them.
+
+```text
+i                          today: weather, what's due, focus
+i tasks [-d]               tasks by group (-d adds those done today)
+i tasks add <text>         same parsing as quick add: "pay rent fri 9:00 #home !high"
+i tasks done|undo|rm [q]   by search; without one, pick from a list
+i notes                    notes, newest first
+i notes show|rm [q]        print or delete one
+i notes add [text]         from the arguments, stdin, or an editor
+i focus [-w]               today's focus; -w shows a live countdown
+i focus 25|50|120          start focus on the Mac
+i focus stop
+i get tasks, i set focus 25   the same commands, longer spelling
+```
+
+Every command takes `--json`. The CLI talks to `/api/v1` (`tasks`, `tasks/:id`, `notes`, `notes/:id`, `focus`, `today`) with `Authorization: Bearer $CLI_TOKEN`.
+
 ## Mac app
 
 ```bash

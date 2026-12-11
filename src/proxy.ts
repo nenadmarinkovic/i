@@ -40,6 +40,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/login",
-    "/((?!login|api/login|api/focus|api/scroll|api/mac|_next/|favicon|apple-touch-icon|web-app-manifest|site\\.webmanifest).*)",
+    "/((?!login|api/login|api/focus|api/scroll|api/mac|api/v1/|_next/|favicon|apple-touch-icon|web-app-manifest|site\\.webmanifest).*)",
   ],
 };

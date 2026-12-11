@@ -24,9 +24,21 @@ import "./globals.css";
 
 const untitledSans = localFont({
   src: [
-    { path: "./fonts/untitled/UntitledSansWeb-Regular.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/untitled/UntitledSansWeb-Medium.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/untitled/UntitledSansWeb-Bold.woff2", weight: "700", style: "normal" },
+    {
+      path: "./fonts/untitled/UntitledSansWeb-Regular.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/untitled/UntitledSansWeb-Medium.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "./fonts/untitled/UntitledSansWeb-Bold.woff2",
+      weight: "700",
+      style: "normal",
+    },
   ],
   variable: "--font-untitled-sans",
   display: "swap",
@@ -42,11 +54,23 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml", media: "(prefers-color-scheme: light)" },
-      { url: "/favicon-dark.svg", type: "image/svg+xml", media: "(prefers-color-scheme: dark)" },
+      {
+        url: "/favicon.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        url: "/favicon-dark.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: dark)",
+      },
       { url: "/favicon-96x96.png", type: "image/png", sizes: "96x96" },
     ],
-    apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    apple: {
+      url: "/apple-touch-icon.png",
+      sizes: "180x180",
+      type: "image/png",
+    },
   },
 };
 
@@ -59,7 +83,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn("font-sans antialiased", untitledSans.variable)}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn("font-sans antialiased", untitledSans.variable)}
+    >
       <body>
         <Providers>
           <ThemeColorSync />
@@ -82,10 +110,14 @@ async function Shell({ children }: { children: ReactNode }) {
       <CommandPalette />
       <ActionNotice />
       <header className="sticky top-0 z-20 flex h-16 items-center gap-6 bg-background/85 px-4 backdrop-blur-md supports-backdrop-filter:bg-background/70 max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-3 sm:px-6">
-        <Link href="/" aria-label="i, home" className="text-foreground transition-opacity duration-200 hover:opacity-70">
+        <Link
+          href="/"
+          aria-label="i, home"
+          className="text-foreground transition-opacity duration-200 hover:opacity-70"
+        >
           <Logo className="h-5 w-auto" />
         </Link>
-        <div className="order-last w-full sm:order-none sm:w-auto">
+        <div className="order-last w-full sm:order-0 sm:w-auto">
           <Suspense fallback={<NavMenu />}>
             <Overview />
           </Suspense>
@@ -98,14 +130,19 @@ async function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="flex flex-1 flex-col px-4 sm:px-6">
-        <PageTransition className="mx-auto flex w-full max-w-6xl min-w-0 2xl:max-w-7xl flex-col gap-14 pt-8 pb-28 sm:gap-16 sm:pt-10 lg:pb-14">{children}</PageTransition>
+        <PageTransition className="mx-auto flex w-full max-w-6xl min-w-0 2xl:max-w-7xl flex-col gap-14 pt-8 pb-28 sm:gap-16 sm:pt-10 lg:pb-14">
+          {children}
+        </PageTransition>
       </main>
 
       <footer className="relative z-20 flex justify-center px-4 pb-4 text-center sm:px-6">
         <Colophon />
       </footer>
 
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-24 bg-linear-to-t from-background to-transparent" />
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-24 bg-linear-to-t from-background to-transparent"
+      />
     </div>
   );
 }

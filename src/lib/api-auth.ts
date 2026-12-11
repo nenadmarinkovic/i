@@ -6,11 +6,11 @@ function digest(value: string) {
   return createHash("sha256").update(value).digest();
 }
 
-export function rejectUnauthorized(request: Request): Response | null {
-  const token = process.env.FOCUS_TOKEN;
+export function rejectUnauthorized(request: Request, name: "FOCUS_TOKEN" | "CLI_TOKEN" = "FOCUS_TOKEN"): Response | null {
+  const token = process.env[name];
   if (!token) {
     return Response.json(
-      { error: "FOCUS_TOKEN is not set on the server" },
+      { error: `${name} is not set on the server` },
       { status: 503 },
     );
   }
