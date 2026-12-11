@@ -3,7 +3,7 @@
 import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -27,4 +27,15 @@ export function RefreshButton() {
       {refreshing ? "Refreshing…" : "Refresh"}
     </Button>
   );
+}
+
+export function Poll({ every }: { every: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, every);
+    return () => clearInterval(timer);
+  }, [router, every]);
+  return null;
 }

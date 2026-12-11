@@ -4,14 +4,16 @@ import {
   Database01Icon,
   GitBranchIcon,
   LinkSquare02Icon,
+  Loading03Icon,
   PackageIcon,
   Rocket01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { format } from "date-fns";
 
+import { CommitMessage } from "@/components/commit-message";
 import { Empty, ListPage, Numbers, Panel } from "@/components/item-row";
-import { RefreshButton } from "@/components/refresh-button";
+import { Poll, RefreshButton } from "@/components/refresh-button";
 import {
   fetchDokploySnapshot,
   getDokployConfig,
@@ -162,10 +164,11 @@ function sortProjects(groups: ProjectGroup[]) {
   );
 }
 
-type Part = Text & { icon: IconSvgElement; failed: boolean };
+type Part = Text & { icon: IconSvgElement; failed: boolean; deploying: boolean };
 
 function servicePart(s: DokployService): Part {
   const failed = s.status === "error";
+  const deploying = s.status === "running";
   if (isDatabase(s)) {
     const version = s.image?.split(":")[1]?.split("-")[0];
     const name = version ? `${TYPE_LABEL[s.type]} ${version}` : TYPE_LABEL[s.type];
@@ -177,6 +180,7 @@ function servicePart(s: DokployService): Part {
         .filter(Boolean)
         .join(" · "),
       failed,
+      deploying,
     };
   }
   const repo =
@@ -192,6 +196,7 @@ function servicePart(s: DokployService): Part {
       href: s.source?.url ?? undefined,
       title: repo,
       failed,
+      deploying,
     };
   }
   const domain = s.domains[0];
@@ -201,15 +206,16 @@ function servicePart(s: DokployService): Part {
     href: domain ? domainUrl(domain) : undefined,
     title: domain ? domain.host : s.image ?? undefined,
     failed,
+    deploying,
   };
 }
 
 function StatusDot({ status, className }: { status: DokployStatus; className?: string }) {
   return (
-    <span title={STATUS_LABEL[status]} className={cn("relative flex size-2", className)}>
+    <span title={STATUS_LABEL[status]} className={cn("relative flex size-2 items-center justify-center", className)}>
       <span className="sr-only">{STATUS_LABEL[status]}</span>
       {status === "running" && (
-        <span className="absolute inset-0 animate-ping rounded-full bg-foreground/40 motion-reduce:animate-none" />
+        <span className="absolute -inset-1 animate-ping rounded-full bg-foreground/30 motion-reduce:animate-none" />
       )}
       <span
         aria-hidden
@@ -231,11 +237,13 @@ function PartItem({ part }: { part: Part }) {
       <HugeiconsIcon icon={part.icon} size={14} strokeWidth={1.75} className="shrink-0 opacity-70" />
       <span className="truncate">{part.text}</span>
       {part.failed && <span className="shrink-0 font-medium">failed</span>}
+      {part.deploying && <span className="shrink-0 font-medium">deploying</span>}
     </>
   );
   const className = cn(
     "inline-flex max-w-full min-w-0 items-center gap-1.5",
     part.failed && "text-signal-ink",
+    part.deploying && "text-foreground",
   );
   if (part.href)
     return (
@@ -272,7 +280,12 @@ function ProjectRow({ group, dokployUrl, now }: { group: ProjectGroup; dokployUr
         : relativeTime(activity, now);
 
   return (
-    <li className="group/project grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 rounded-xl px-4 py-4 transition-colors hover:bg-muted/60">
+    <li
+      className={cn(
+        "group/project grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 rounded-xl px-4 py-4",
+        status === "running" && "bg-muted/60",
+      )}
+    >
       <StatusDot status={status} className="-translate-y-px self-center" />
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <h2 className="truncate text-[0.9375rem] font-medium">{group.name}</h2>
@@ -291,11 +304,23 @@ function ProjectRow({ group, dokployUrl, now }: { group: ProjectGroup; dokployUr
         {when && (
           <span
             className={cn(
-              "text-[0.8125rem] tabular-nums",
-              status === "error" ? "font-medium text-signal-ink" : "text-faint",
+              "inline-flex items-center gap-1.5 text-[0.8125rem] tabular-nums",
+              status === "error"
+                ? "font-medium text-signal-ink"
+                : status === "running"
+                  ? "font-medium text-foreground"
+                  : "text-faint",
             )}
             title={activity ? format(new Date(activity), "d MMM yyyy, HH:mm") : undefined}
           >
+            {status === "running" && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={14}
+                strokeWidth={2}
+                className="animate-spin motion-reduce:animate-none"
+              />
+            )}
             {when}
           </span>
         )}
@@ -316,12 +341,9 @@ function ProjectRow({ group, dokployUrl, now }: { group: ProjectGroup; dokployUr
         )}
       </div>
       {commit && commit !== "Manual deployment" && (
-        <p
-          className="col-start-2 col-end-4 truncate text-sm text-muted-foreground"
-          title={primary?.lastDeploy?.description ?? commit}
-        >
-          {commit}
-        </p>
+        <div className="col-start-2 col-end-4 min-w-0">
+          <CommitMessage message={commit} className="max-w-full text-sm text-muted-foreground" />
+        </div>
       )}
       <div className="col-start-2 col-end-4 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-faint">
         {parts.map((part, i) => (
@@ -348,15 +370,21 @@ function RecentDeploys({ services, now }: { services: DokployService[]; now: num
               <span
                 className={cn(
                   "shrink-0 text-[0.8125rem] tabular-nums",
-                  deploy.status === "error" ? "font-medium text-signal-ink" : "text-faint",
+                  deploy.status === "error"
+                    ? "font-medium text-signal-ink"
+                    : deploy.status === "running"
+                      ? "font-medium text-foreground"
+                      : "text-faint",
                 )}
               >
-                {deploy.status === "error" ? "Failed" : relativeTime(at, now)}
+                {deploy.status === "error"
+                  ? "Failed"
+                  : deploy.status === "running"
+                    ? "Deploying"
+                    : relativeTime(at, now)}
               </span>
             </span>
-            <span className="truncate text-[0.8125rem] text-muted-foreground" title={deploy.title}>
-              {deploy.title}
-            </span>
+            <CommitMessage message={deploy.title} className="text-[0.8125rem] text-muted-foreground" />
           </li>
         ))}
       </ul>
@@ -381,15 +409,26 @@ export async function DokployLog() {
       ? "Couldn't reach Dokploy"
       : [
           plural(groups.length, "project"),
-          errors > 0 ? `${errors} failing` : deploying > 0 ? `${deploying} deploying` : "all healthy",
+          errors === 0 && deploying === 0 ? "all healthy" : null,
+          deploying > 0 ? `${deploying} deploying` : null,
+          errors > 0 ? `${errors} failing` : null,
           `checked ${format(now, "HH:mm")}`,
-        ].join(", ");
+        ]
+          .filter(Boolean)
+          .join(", ");
 
   return (
     <ListPage
       title="Log"
       summary={summary}
-      action={configured ? <RefreshButton /> : null}
+      action={
+        configured ? (
+          <>
+            {deploying > 0 && <Poll every={5000} />}
+            <RefreshButton />
+          </>
+        ) : null
+      }
       aside={
         snapshot && (
           <>
