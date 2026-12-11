@@ -40,11 +40,13 @@ import {
   SearchField,
   useSettledOrder,
 } from "@/components/task-filters";
+import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toggle } from "@/components/ui/toggle";
 import { useTaskRows, type Task } from "@/components/use-task-rows";
 import { ViewTabs } from "@/components/view-tabs";
+import { useCollapsed } from "@/lib/use-collapsed";
 import { useMounted } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
@@ -118,12 +120,13 @@ export function TaskList({
     projects,
   );
   const [by, setBy] = useState<View>(initialBy);
+  const [collapsed, setOpen] = useCollapsed(by);
   const show = (view: View, anchor?: string) => {
     setBy(view);
     window.history.replaceState(
       null,
       "",
-      view === "project" ? "?by=project" : window.location.pathname,
+      view === "date" ? "?by=date" : window.location.pathname,
     );
     if (anchor)
       requestAnimationFrame(() =>
@@ -443,12 +446,24 @@ export function TaskList({
         className="flex flex-col gap-2 animate-in fade-in duration-200 motion-reduce:animate-none"
       >
         {shown.length > 0 ? (
-          shown.map((group) => {
+          <Accordion
+            multiple
+            value={shown.map((g) => g.key).filter((key) => !collapsed.has(key))}
+            onValueChange={(open) =>
+              setOpen(
+                shown.map((g) => g.key),
+                open as string[],
+              )
+            }
+            className="gap-1"
+          >
+          {shown.map((group) => {
             const left = group.items.filter((t) => !t.done).length;
             return (
               <Group
                 key={group.key}
                 id={group.key}
+                value={group.key}
                 icon={group.icon}
                 label={group.label}
                 count={left > 0 ? left : "all done"}
@@ -477,7 +492,8 @@ export function TaskList({
                 )}
               </Group>
             );
-          })
+          })}
+          </Accordion>
         ) : filtering || (!showDone && done.length > 0) ? (
           <Empty icon={Search01Icon} title="No matching tasks">
             <span className="flex flex-col items-center gap-4">

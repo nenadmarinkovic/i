@@ -15,6 +15,11 @@ import {
 import { PRESS, SPRING } from "@/components/motion";
 import { PriorityFlag } from "@/components/item-fields";
 import { PageHeader } from "@/components/page-header";
+import {
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { CelebrationBurst } from "@/components/celebration-burst";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -55,6 +60,7 @@ export function ListPage({
 
 export function Group({
   id,
+  value,
   label,
   icon,
   count,
@@ -63,6 +69,7 @@ export function Group({
   children,
 }: {
   id?: string;
+  value: string;
   label: string;
   icon: IconSvgElement;
   count?: ReactNode;
@@ -78,10 +85,14 @@ export function Group({
     </ul>
   );
   return (
-    <section id={id} className="flex scroll-mt-24 flex-col gap-1 py-2">
-      <h2
+    <AccordionItem
+      id={id}
+      value={value}
+      className="flex scroll-mt-24 flex-col py-1 not-last:border-b-0"
+    >
+      <AccordionTrigger
         className={cn(
-          "flex h-10 items-center gap-3.5 pr-4 pl-2 text-sm font-medium text-muted-foreground",
+          "h-10 items-center gap-3.5 rounded-xl border-0 py-0 pr-4 pl-2 text-muted-foreground transition-colors duration-200 hover:bg-muted/60 hover:no-underline",
           tone === "signal" && "text-signal-ink",
         )}
       >
@@ -95,15 +106,17 @@ export function Group({
             <span className="font-normal tabular-nums">{count}</span>
           )}
         </span>
-      </h2>
-      {sortable ? (
-        <SortableList ids={sortable.ids} onReorder={sortable.onReorder}>
-          {list}
-        </SortableList>
-      ) : (
-        list
-      )}
-    </section>
+      </AccordionTrigger>
+      <AccordionContent className="pt-1 pb-1 [&_a]:no-underline">
+        {sortable ? (
+          <SortableList ids={sortable.ids} onReorder={sortable.onReorder}>
+            {list}
+          </SortableList>
+        ) : (
+          list
+        )}
+      </AccordionContent>
+    </AccordionItem>
   );
 }
 

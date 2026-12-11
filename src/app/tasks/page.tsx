@@ -8,7 +8,7 @@ import { Tasks } from "@/components/tasks";
 export const metadata: Metadata = { title: "Tasks" };
 
 export default function TasksPage({ searchParams }: PageProps<"/tasks">) {
-  const by = searchParams.then((params): View => (params.by === "project" ? "project" : "date"));
+  const by = searchParams.then((params): View => (params.by === "date" ? "date" : "project"));
   return (
     <Suspense fallback={<ListSkeleton label="Loading tasks" />}>
       <Tasks by={by} />

@@ -23,20 +23,20 @@ export function QuickLinks() {
       title="Links"
       subtitle={`Keys 1–${LINKS.length >= 10 ? "0" : LINKS.length}`}
     >
-      <ul className="-mx-2 grid 2xl:grid-cols-2 2xl:gap-x-2">
+      <ul className="-mx-2 grid grid-cols-2 gap-x-2">
         {LINKS.map((link, index) => (
           <li key={link.href}>
             <a
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group/link flex h-12 items-center gap-3 rounded-lg px-2 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover"
+              className="group/link relative flex h-12 items-center gap-2.5 rounded-lg px-2 outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover"
             >
               <span className="w-3 shrink-0 self-start pt-[7px] text-xs text-faint tabular-nums">
                 {(index + 1) % 10}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[0.9375rem] leading-tight text-foreground">
+                <span className="truncate pr-3 text-[0.9375rem] leading-tight text-foreground">
                   {link.label}
                 </span>
                 <span className="truncate text-xs text-faint">
@@ -48,7 +48,7 @@ export function QuickLinks() {
                 size={14}
                 strokeWidth={2}
                 aria-hidden
-                className="shrink-0 text-faint opacity-0 transition-opacity duration-150 group-hover/link:opacity-100 group-focus-visible/link:opacity-100"
+                className="absolute top-2 right-1.5 text-faint opacity-0 transition-opacity duration-150 group-hover/link:opacity-100 group-focus-visible/link:opacity-100"
               />
             </a>
           </li>
