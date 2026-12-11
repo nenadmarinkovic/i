@@ -34,7 +34,7 @@ type ChatEvent =
   | { type: "done" };
 
 const SUGGESTIONS = [
-  "What's on my plate today?",
+  "What do I have today?",
   "How was my focus this week?",
   "Start focus for 50 min",
 ];
