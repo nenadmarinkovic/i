@@ -46,7 +46,7 @@ const untitledSans = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "i", template: "%s · i" },
+  title: { default: "Nenad's Dashboard", template: "%s - Nenad's Dashboard" },
   description: "Nenad's daily organizer",
   robots: { index: false, follow: false },
   applicationName: "i",
