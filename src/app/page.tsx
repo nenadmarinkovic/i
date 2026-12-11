@@ -13,6 +13,7 @@ export default function Home() {
       <Dashboard
         statement={
           <Today
+            name="Nenad"
             summary={
               <Suspense fallback={<SummarySkeleton />}>
                 <DaySummary />

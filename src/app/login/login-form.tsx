@@ -22,6 +22,8 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [pending, startTransition] = useTransition();
   const busy = submitting || pending;
 
@@ -38,6 +40,7 @@ export function LoginForm() {
     if (!res?.ok) {
       const data = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
       setError(data?.error ?? "Sign in failed");
+      setAttempt((n) => n + 1);
       return;
     }
     startTransition(() => {
@@ -47,41 +50,50 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex w-full max-w-xs flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="password">Password</Label>
-        <div className="relative">
-          <Input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            autoFocus
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={error ? true : undefined}
-            className="h-10 pr-10"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            aria-pressed={showPassword}
-            className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-lg text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <HugeiconsIcon icon={showPassword ? ViewOffSlashIcon : ViewIcon} strokeWidth={1.75} className="size-4.5" />
-          </button>
-        </div>
+    <form onSubmit={onSubmit} className="login-rise flex w-full flex-col gap-3 [animation-delay:140ms]">
+      <Label htmlFor="password" className="sr-only">
+        Password
+      </Label>
+      <div key={attempt} className={attempt > 0 ? "login-shake relative" : "relative"}>
+        <Input
+          id="password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          autoFocus
+          required
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+          onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+          onBlur={() => setCapsLock(false)}
+          aria-invalid={error ? true : undefined}
+          className="h-12 px-4 pr-12 text-base"
+        />
+        <button
+          type="button"
+          onClick={() => setShowPassword((v) => !v)}
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          aria-pressed={showPassword}
+          className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-lg text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <HugeiconsIcon icon={showPassword ? ViewOffSlashIcon : ViewIcon} strokeWidth={1.75} className="size-4.5" />
+        </button>
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <Button type="submit" size="lg" disabled={busy || password.length === 0} className="h-10 w-full gap-2">
-        {busy && <Spinner />}
-        {busy ? "Signing in" : "Sign in"}
+      <Button type="submit" size="lg" disabled={busy} className="h-12 w-full justify-between px-4 text-[0.9375rem]">
+        <span className="flex items-center gap-2">
+          {busy && <Spinner />}
+          {busy ? "Signing in" : "Sign in"}
+        </span>
+        <kbd className="font-sans text-xs font-normal opacity-60">Enter</kbd>
       </Button>
+      <p role={error ? "alert" : undefined} className="min-h-5 text-sm">
+        {error ? (
+          <span className="text-destructive">{error}</span>
+        ) : capsLock ? (
+          <span className="text-faint">Caps Lock is on</span>
+        ) : null}
+      </p>
     </form>
   );
 }

@@ -3,8 +3,8 @@ export const LINKS = [
   { label: "Calendar", href: "https://calendar.google.com" },
   { label: "GitHub", href: "https://github.com/nenadmarinkovic" },
   { label: "CER10", href: "https://cer10.org" },
-  { label: "Deutsch", href: "https://de.nenadmarinkovic.com" },
   { label: "Monolinie", href: "https://monolinie.com" },
   { label: "Sprachenwald", href: "https://preview.sprachenwald.com" },
   { label: "Maps", href: "https://maps.google.com" },
+  { label: "Hetzner", href: "https://console.hetzner.com/projects" },
 ] as const;

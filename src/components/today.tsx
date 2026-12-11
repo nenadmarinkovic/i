@@ -21,7 +21,15 @@ function greeting(now: Date) {
   return "Good evening";
 }
 
-export async function Today({ summary }: { summary?: ReactNode }) {
+export async function Today({
+  summary,
+  name,
+  clock = true,
+}: {
+  summary?: ReactNode;
+  name?: string;
+  clock?: boolean;
+}) {
   await connection();
   const now = new Date();
   const forecast = await weather();
@@ -46,7 +54,7 @@ export async function Today({ summary }: { summary?: ReactNode }) {
       <div className="flex min-w-0 items-center justify-between gap-12">
         <div className="flex min-w-0 flex-col gap-5">
           <p className="text-[0.9375rem] font-medium text-foreground">
-            {greeting(now)}
+            {name ? `${greeting(now)}, ${name}` : greeting(now)}
           </p>
           <h1 className="font-display text-[2rem] leading-tight font-normal tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">
             <span className="block">
@@ -75,7 +83,7 @@ export async function Today({ summary }: { summary?: ReactNode }) {
           </h1>
           {summary}
         </div>
-        <Clock className="size-40 shrink-0 max-md:hidden lg:size-46" />
+        {clock && <Clock className="size-40 shrink-0 max-md:hidden lg:size-46" />}
       </div>
       {stats.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">
