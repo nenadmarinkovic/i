@@ -75,7 +75,7 @@ export async function Today({ summary }: { summary?: ReactNode }) {
           </h1>
           {summary}
         </div>
-        <Clock className="size-28 shrink-0 max-md:hidden lg:size-32" />
+        <Clock className="size-40 shrink-0 max-md:hidden lg:size-46" />
       </div>
       {stats.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">

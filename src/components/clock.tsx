@@ -69,9 +69,9 @@ export function Clock({ className }: { className?: string }) {
           x2="50"
           y2={i % 5 === 0 ? 6.5 : 5.2}
           transform={`rotate(${i * 6} 50 50)`}
-          strokeWidth={i % 5 === 0 ? 0.7 : 0.4}
+          strokeWidth={i % 5 === 0 ? 0.7 : 0.5}
           strokeLinecap="round"
-          className={i % 5 === 0 ? "stroke-faint" : "stroke-border"}
+          className={i % 5 === 0 ? "stroke-faint" : "stroke-faint/60"}
         />
       ))}
       {NUMBERS.map((n) => (
@@ -95,7 +95,7 @@ export function Clock({ className }: { className?: string }) {
               y1="50"
               x2="50"
               y2="29"
-              strokeWidth="1.6"
+              strokeWidth="2"
               className="stroke-foreground"
             />
           </g>
@@ -105,7 +105,7 @@ export function Clock({ className }: { className?: string }) {
               y1="50"
               x2="50"
               y2="14"
-              strokeWidth="1"
+              strokeWidth="1.3"
               className="stroke-foreground"
             />
           </g>
@@ -116,9 +116,9 @@ export function Clock({ className }: { className?: string }) {
               x2="50"
               y2="8"
               strokeWidth="0.5"
-              className="stroke-muted-foreground"
+              className="stroke-signal"
             />
-            <circle cx="50" cy="50" r="1.3" className="fill-muted-foreground" />
+            <circle cx="50" cy="50" r="1.3" className="fill-signal" />
           </g>
         </g>
       )}
