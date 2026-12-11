@@ -4,6 +4,7 @@ import { z } from "zod";
 import { FALLBACK_BETA, MODEL, anthropic, describeError, hasAI } from "@/lib/ai";
 import { getAuthedFromCookie } from "@/lib/auth-server";
 import { chatContext } from "@/lib/chat-context";
+import { STATUS, TOOLS, isTool, runTool } from "@/lib/chat-tools";
 
 const RequestSchema = z.object({
   messages: z
@@ -12,7 +13,14 @@ const RequestSchema = z.object({
     .max(30),
 });
 
-export type ChatEvent = { type: "text"; text: string } | { type: "error"; text: string } | { type: "done" };
+export type ChatEvent =
+  | { type: "text"; text: string }
+  | { type: "status"; text: string }
+  | { type: "changed" }
+  | { type: "error"; text: string }
+  | { type: "done" };
+
+const MAX_STEPS = 8;
 
 const INSTRUCTIONS = `You are the assistant inside "i", Nenad's personal start page and daily organizer. It tracks his tasks (with optional dates, times and repeats), his notes, focus sessions (from his Focus menu bar app), mindless scrolling time on a few sites, the weather in Vienna and tram departures near home.
 
@@ -20,7 +28,7 @@ The data block below is everything you know about him. Answer only from it; when
 
 Keep answers short: this is a small chat window. Usually 1–3 sentences, or up to 5 short bullet points. No headings, no intro, no closing offer. Go longer only when he asks for detail.
 
-You cannot change anything yourself. If he asks you to add, complete or delete a task or note, tell him to use the New task button (N) on the Tasks page or New note on the Notes page.
+You can change things with your tools: add, update, tick off or delete tasks, add notes, and start or stop focus on his Mac. Act when he asks for a change; don't ask for confirmation unless it is unclear which task he means. Use the task ids from the data. Delete only when he says delete or remove; "done", "finished" or "tick off" means set_task_done. Never change anything he did not ask for. After a change, say in one short sentence what you did.
 
 Reply in the language he writes in.`;
 
@@ -52,26 +60,60 @@ export async function POST(request: Request) {
           const context = await chatContext();
           const messages: Anthropic.Beta.BetaMessageParam[] = parsed.data.messages.map((m) => ({ role: m.role, content: m.content }));
 
-          const response = anthropic().beta.messages.stream(
-            {
-              model: MODEL,
-              max_tokens: 4000,
-              betas: [FALLBACK_BETA],
-              fallbacks: "default",
-              output_config: { effort: "low" },
-              system: [
-                { type: "text", text: INSTRUCTIONS, cache_control: { type: "ephemeral" } },
-                { type: "text", text: `<data>\n${context}\n</data>` },
-              ],
-              messages,
-            },
-            { signal: abort.signal },
-          );
+          let wrote = false;
 
-          response.on("text", (text) => emit({ type: "text", text }));
+          for (let step = 0; step < MAX_STEPS; step++) {
+            const response = anthropic().beta.messages.stream(
+              {
+                model: MODEL,
+                max_tokens: 4000,
+                betas: [FALLBACK_BETA],
+                fallbacks: "default",
+                output_config: { effort: "low" },
+                system: [
+                  { type: "text", text: INSTRUCTIONS, cache_control: { type: "ephemeral" } },
+                  { type: "text", text: `<data>\n${context}\n</data>` },
+                ],
+                tools: TOOLS,
+                messages,
+              },
+              { signal: abort.signal },
+            );
 
-          const final = await response.finalMessage();
-          if (final.stop_reason === "refusal") emit({ type: "error", text: "I can't answer that." });
+            let started = false;
+            response.on("text", (text) => {
+              if (!started && wrote) emit({ type: "text", text: "\n\n" });
+              started = wrote = true;
+              emit({ type: "text", text });
+            });
+
+            const final = await response.finalMessage();
+            if (final.stop_reason === "refusal") {
+              emit({ type: "error", text: "I can't answer that." });
+              break;
+            }
+            if (final.stop_reason !== "tool_use") break;
+
+            const calls = final.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+            messages.push({ role: "assistant", content: final.content });
+
+            const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+            let changed = false;
+            for (const call of calls) {
+              emit({ type: "status", text: isTool(call.name) ? STATUS[call.name] : "Working" });
+              let result: ReturnType<typeof runTool>;
+              try {
+                result = runTool(call.name, call.input);
+              } catch (error) {
+                console.error("[chat tool]", call.name, error);
+                result = { content: "That failed.", isError: true };
+              }
+              changed ||= Boolean(result.changed);
+              results.push({ type: "tool_result", tool_use_id: call.id, content: result.content, is_error: result.isError });
+            }
+            if (changed) emit({ type: "changed" });
+            messages.push({ role: "user", content: results });
+          }
         }
       } catch (error) {
         if (!abort.signal.aborted) {

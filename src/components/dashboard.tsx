@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
+import { Countdown } from "@/components/countdown";
 import { FocusControls } from "@/components/focus-controls";
 import { Card } from "@/components/section";
 import { TodayNotes, TodayTasks } from "@/components/today-lists";
@@ -25,14 +26,19 @@ import { clockNow } from "@/lib/when";
 
 const LIVE_WINDOW_MS = 6 * 60 * 1000;
 
-function Live({ title, on }: { title: string; on: boolean }) {
+function Live({ title, on, signal }: { title: string; on: boolean; signal?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       {title}
       {on && (
         <span aria-hidden className="relative flex size-1.5">
-          <span className="absolute inset-0 animate-ping rounded-full bg-foreground/40 motion-reduce:animate-none" />
-          <span className="relative size-1.5 rounded-full bg-foreground" />
+          <span
+            className={cn(
+              "absolute inset-0 animate-ping rounded-full motion-reduce:animate-none",
+              signal ? "bg-signal/60" : "bg-foreground/40",
+            )}
+          />
+          <span className={cn("relative size-1.5 rounded-full", signal ? "bg-signal" : "bg-foreground")} />
         </span>
       )}
     </span>
@@ -154,14 +160,19 @@ export async function Dashboard({
       <Card
         plain
         href="/focus"
-        title={<Live title="Focus" on={Boolean(running)} />}
+        title={<Live title="Focus" on={Boolean(running)} signal />}
         subtitle={target.focus ? `Goal ${formatMinutes(target.focus)}` : null}
       >
         <Figure
           value={minutes(focusToday)}
           meta={
             running ? (
-              <span className="text-foreground">Focusing now</span>
+              <span className="flex flex-col gap-0.5">
+                <span className="text-foreground">Focusing now</span>
+                <span>
+                  <Countdown end={running.end} className="tabular-nums" /> left
+                </span>
+              </span>
             ) : streak > 0 ? (
               `${streak} ${streak === 1 ? "day" : "days"} in a row`
             ) : (

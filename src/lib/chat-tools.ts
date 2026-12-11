@@ -1,0 +1,184 @@
+import "server-only";
+
+import type Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+
+import { DAY, FOCUS_LENGTHS, TIME, UUID } from "@/lib/checks";
+import { queueCommand } from "@/lib/commands";
+import * as notes from "@/lib/notes";
+import { cleanProject } from "@/lib/project";
+import * as tasks from "@/lib/tasks";
+import { REPEATS } from "@/lib/when";
+
+const id = z.string().regex(UUID);
+const day = z.string().regex(DAY).nullable();
+const time = z.string().regex(TIME).nullable();
+const repeat = z.enum(REPEATS as [string, ...string[]]).nullable();
+const priority = z.number().int().min(0).max(3);
+const project = z.string().max(60).nullable();
+
+const schemas = {
+  add_task: z.object({
+    text: z.string().trim().min(1).max(300),
+    day: day.optional(),
+    time: time.optional(),
+    repeat: repeat.optional(),
+    priority: priority.optional(),
+    project: project.optional(),
+  }),
+  update_task: z.object({
+    id,
+    text: z.string().trim().min(1).max(300).optional(),
+    day: day.optional(),
+    time: time.optional(),
+    repeat: repeat.optional(),
+    priority: priority.optional(),
+    project: project.optional(),
+  }),
+  set_task_done: z.object({ id, done: z.boolean() }),
+  delete_task: z.object({ id }),
+  add_note: z.object({ text: z.string().trim().min(1).max(20_000) }),
+  start_focus: z.object({ minutes: z.number().refine((m) => (FOCUS_LENGTHS as readonly number[]).includes(m), `Must be ${FOCUS_LENGTHS.join(", ")}`) }),
+  stop_focus: z.object({}),
+};
+
+export type ToolName = keyof typeof schemas;
+
+const nullable = (type: string, description: string) => ({ type: [type, "null"], description });
+
+const taskFields = {
+  day: nullable("string", "Due date as YYYY-MM-DD, or null for no date."),
+  time: nullable("string", "Time as HH:MM (24h), only with a day; null for none."),
+  repeat: { type: ["string", "null"], enum: [...REPEATS, null], description: "Repeat cycle, only with a day; null for none." },
+  priority: { type: "integer", enum: [0, 1, 2, 3], description: "0 none, 1 low, 2 medium, 3 high." },
+  project: nullable("string", "Project name in lowercase words, or null for none."),
+};
+
+export const TOOLS: Anthropic.Beta.BetaTool[] = [
+  {
+    name: "add_task",
+    description: "Add a task. Only pass the fields he gave or clearly implied; work out dates from today's date in the data.",
+    input_schema: {
+      type: "object",
+      properties: { text: { type: "string", description: "The task, without the date, time or project words." }, ...taskFields },
+      required: ["text"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "update_task",
+    description: "Change an existing task by id. Fields left out stay as they are; pass null to clear one.",
+    input_schema: {
+      type: "object",
+      properties: { id: { type: "string" }, text: { type: "string" }, ...taskFields },
+      required: ["id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "set_task_done",
+    description: "Tick a task off (done true) or reopen it (done false). Ticking a repeating task creates the next one.",
+    input_schema: {
+      type: "object",
+      properties: { id: { type: "string" }, done: { type: "boolean" } },
+      required: ["id", "done"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "delete_task",
+    description: "Delete a task for good. Only when he explicitly asks to delete or remove it.",
+    input_schema: { type: "object", properties: { id: { type: "string" } }, required: ["id"], additionalProperties: false },
+  },
+  {
+    name: "add_note",
+    description: "Add a sticky note. The first line is its title.",
+    input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"], additionalProperties: false },
+  },
+  {
+    name: "start_focus",
+    description: "Start a focus session on his Mac (it blocks distracting sites). Only these lengths exist.",
+    input_schema: {
+      type: "object",
+      properties: { minutes: { type: "integer", enum: [...FOCUS_LENGTHS] } },
+      required: ["minutes"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "stop_focus",
+    description: "Stop the running focus session on his Mac.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  },
+];
+
+export const STATUS: Record<ToolName, string> = {
+  add_task: "Adding task",
+  update_task: "Updating task",
+  set_task_done: "Updating task",
+  delete_task: "Deleting task",
+  add_note: "Adding note",
+  start_focus: "Starting focus",
+  stop_focus: "Stopping focus",
+};
+
+export function isTool(name: string): name is ToolName {
+  return name in schemas;
+}
+
+const describe = (t: tasks.Task) =>
+  JSON.stringify({ id: t.id, text: t.text, day: t.day, time: t.time, repeat: t.repeat, priority: t.priority, project: t.project, done: t.done });
+
+export function runTool(name: string, input: unknown): { content: string; isError?: boolean; changed?: boolean } {
+  if (!isTool(name)) return { content: `Unknown tool ${name}.`, isError: true };
+  const parsed = schemas[name].safeParse(input);
+  if (!parsed.success) return { content: `Invalid input: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ")}`, isError: true };
+  const args = parsed.data as Record<string, unknown>;
+
+  if (name === "add_task") {
+    const a = parsed.data as z.infer<typeof schemas.add_task>;
+    const taskId = crypto.randomUUID();
+    const due = a.day ?? null;
+    tasks.addTask(taskId, a.text, due, due ? (a.time ?? null) : null, due ? ((a.repeat as tasks.Task["repeat"]) ?? null) : null, (a.priority ?? 0) as tasks.Task["priority"], cleanProject(a.project ?? null));
+    return { content: `Added: ${describe(tasks.task(taskId)!)}`, changed: true };
+  }
+
+  if (name === "start_focus") {
+    queueCommand("start", args.minutes as number);
+    return { content: "Start sent to the Mac; it picks it up within 15 seconds if it is on.", changed: true };
+  }
+
+  if (name === "stop_focus") {
+    queueCommand("stop");
+    return { content: "Stop sent to the Mac.", changed: true };
+  }
+
+  if (name === "add_note") {
+    const noteId = crypto.randomUUID();
+    notes.saveNote(noteId, args.text as string);
+    return { content: `Added note ${noteId}.`, changed: true };
+  }
+
+  const current = tasks.task(args.id as string);
+  if (!current) return { content: "No task with that id.", isError: true };
+
+  if (name === "set_task_done") {
+    tasks.setTaskDone(current.id, args.done as boolean);
+    return { content: `${args.done ? "Done" : "Reopened"}: ${current.text}`, changed: true };
+  }
+
+  if (name === "delete_task") {
+    tasks.deleteTask(current.id);
+    return { content: `Deleted: ${current.text}`, changed: true };
+  }
+
+  const a = parsed.data as z.infer<typeof schemas.update_task>;
+  const nextDay = a.day === undefined ? current.day : a.day;
+  const nextTime = a.time === undefined ? current.time : a.time;
+  const nextRepeat = a.repeat === undefined ? current.repeat : (a.repeat as tasks.Task["repeat"]);
+  const nextPriority = a.priority === undefined ? current.priority : (a.priority as tasks.Task["priority"]);
+  const nextProject = a.project === undefined ? current.project : cleanProject(a.project);
+  if (a.text) tasks.renameTask(current.id, a.text);
+  tasks.updateTask(current.id, nextDay, nextDay ? nextTime : null, nextDay ? nextRepeat : null, nextPriority, nextProject);
+  return { content: `Updated: ${describe(tasks.task(current.id)!)}`, changed: true };
+}

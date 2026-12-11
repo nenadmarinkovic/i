@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 
 import { requireAuth } from "@/lib/auth-server";
+import { DAY, FOCUS_LENGTHS, TIME, UUID } from "@/lib/checks";
 import { queueCommand } from "@/lib/commands";
 import { FOCUS_GOALS, SCROLL_BUDGETS } from "@/lib/goal-options";
 import { setGoal } from "@/lib/goals";
@@ -13,9 +14,6 @@ import { isNoteColor } from "@/lib/note-colors";
 import { cleanProject } from "@/lib/project";
 import { REPEATS, type Repeat } from "@/lib/when";
 
-const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function id(value: unknown) {
   if (typeof value !== "string" || !UUID.test(value)) throw new Error("Invalid id");
@@ -131,6 +129,11 @@ export async function saveNote(noteId: string, value: string, color: string | nu
   notes.saveNote(id(noteId), body, isNoteColor(color) ? color : null);
 }
 
+export async function searchableNotes() {
+  await requireAuth();
+  return notes.notes().map((note) => ({ id: note.id, body: note.body.slice(0, 5000) }));
+}
+
 export async function setNoteColor(noteId: string, color: string) {
   await requireAuth();
   if (!isNoteColor(color)) throw new Error("Invalid color");
@@ -152,7 +155,7 @@ export async function setGoals(focus: number | null, scroll: number | null) {
 
 export async function startFocus(minutes: number) {
   await requireAuth();
-  if (![25, 50, 120].includes(minutes)) throw new Error("Invalid length");
+  if (!(FOCUS_LENGTHS as readonly number[]).includes(minutes)) throw new Error("Invalid length");
   queueCommand("start", minutes);
   refresh();
 }

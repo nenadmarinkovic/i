@@ -64,6 +64,17 @@ export function updateTask(id: string, day: string | null, time: string | null, 
   );
 }
 
+const byId = db.prepare(
+  "SELECT id, text, due_day AS day, due_time AS time, repeat, priority, project, position, done_at AS doneAt FROM tasks WHERE id = ?",
+);
+
+export function task(id: string): Task | null {
+  const row = byId.get(id) as (Omit<Task, "done"> & { doneAt: string | null }) | undefined;
+  if (!row) return null;
+  const { doneAt, ...rest } = row;
+  return { ...rest, done: doneAt !== null };
+}
+
 const one = db.prepare("SELECT text, due_day AS day, due_time AS time, repeat, priority, project, next_id AS nextId FROM tasks WHERE id = ?");
 
 export function setTaskDone(id: string, done: boolean) {

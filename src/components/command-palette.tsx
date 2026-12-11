@@ -21,7 +21,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-import { addTask, saveNote, startFocus, stopFocus } from "@/app/actions";
+import { addTask, saveNote, searchableNotes, startFocus, stopFocus } from "@/app/actions";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +31,7 @@ import {
 import { Kbd } from "@/components/ui/kbd";
 import { localDay } from "@/lib/dates";
 import { LINKS } from "@/lib/links";
+import { noteParts } from "@/lib/note-text";
 import { parseProject } from "@/lib/project";
 import { cn } from "@/lib/utils";
 import { parseWhen, repeatLabel, whenLabel } from "@/lib/when";
@@ -50,12 +51,14 @@ const PAGES = [
   { href: "/focus", label: "Focus" },
   { href: "/tasks", label: "Tasks" },
   { href: "/notes", label: "Notes" },
+  { href: "/db", label: "Database" },
 ];
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const [notes, setNotes] = useState<Array<{ id: string; body: string }>>([]);
   const [, startTransition] = useTransition();
   const listRef = useRef<HTMLUListElement>(null);
   const router = useRouter();
@@ -76,6 +79,17 @@ export function CommandPalette() {
       window.removeEventListener("i:palette", onOpen);
     };
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    searchableNotes()
+      .then((list) => current && setNotes(list))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [open]);
 
   function show(value: boolean) {
     setOpen(value);
@@ -205,12 +219,31 @@ export function CommandPalette() {
         `${item.group} ${item.label} ${item.keywords ?? ""}`.toLowerCase();
       return words.every((word) => haystack.includes(word));
     });
+    const found: Item[] = words.length
+      ? notes
+          .filter((note) => {
+            const body = note.body.toLowerCase();
+            return words.every((word) => body.includes(word));
+          })
+          .slice(0, 6)
+          .map((note) => {
+            const parts = noteParts(note.body);
+            return {
+              id: `open-note:${note.id}`,
+              group: "Notes",
+              label: parts.title,
+              hint: parts.preview.slice(0, 40) || undefined,
+              icon: Note01Icon,
+              run: () => router.push(`/notes?id=${note.id}`),
+            };
+          })
+      : [];
     const timed = Boolean(when && (when.day || when.time || when.repeat));
     const ordered = timed
       ? [dynamic[1], dynamic[0], dynamic[2]].filter(Boolean)
       : dynamic;
-    return matching.length > 0 ? [...matching, ...ordered] : ordered;
-  }, [text, router, resolvedTheme, setTheme]);
+    return [...matching, ...found, ...ordered];
+  }, [text, notes, router, resolvedTheme, setTheme]);
 
   const current = Math.min(active, Math.max(0, items.length - 1));
 
@@ -238,7 +271,7 @@ export function CommandPalette() {
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <DialogDescription className="sr-only">
-          Go to a page, add a task or note, start focus, open a link or ask i.
+          Go to a page, find a note, add a task or note, start focus, open a link or ask i.
         </DialogDescription>
         <div className="flex items-center gap-3.5 px-6">
           <HugeiconsIcon
@@ -268,7 +301,7 @@ export function CommandPalette() {
                 choose(items[current]);
               }
             }}
-            placeholder="Type a command, a task or a question"
+            placeholder="Type a command, a note to find, a task or a question"
             aria-label="Command"
             aria-controls="command-list"
             aria-activedescendant={

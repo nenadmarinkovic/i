@@ -55,7 +55,7 @@ export async function chatContext(): Promise<string> {
     });
 
   const taskLine = (t: (typeof allTasks)[number]) =>
-    `${t.day ? `${t.day}${t.time ? ` ${t.time}` : ""}` : "no date"} — ${t.text}${t.priority ? ` [${priorityLabel(t.priority).toLowerCase()} priority]` : ""}${t.repeat && t.day ? ` (repeats: ${repeatLabel(t.repeat, t.day).toLowerCase()})` : ""}${t.project ? ` #${t.project}` : ""}`;
+    `[${t.id}] ${t.day ? `${t.day}${t.time ? ` ${t.time}` : ""}` : "no date"} — ${t.text}${t.priority ? ` [${priorityLabel(t.priority).toLowerCase()} priority]` : ""}${t.repeat && t.day ? ` (repeats: ${repeatLabel(t.repeat, t.day).toLowerCase()})` : ""}${t.project ? ` #${t.project}` : ""}`;
   const rain = forecast ? rainNote(forecast, now) : null;
 
   const sections = [
@@ -64,7 +64,7 @@ export async function chatContext(): Promise<string> {
       ? `Weather in ${PLACE.name}: ${forecast.temperature}° and ${forecast.condition}, high ${forecast.high}°, low ${forecast.low}°, rain chance ${forecast.rainChance}%, sunset ${forecast.sunset}.${rain ? ` Hourly forecast: ${rain.toLowerCase()}.` : ""}`
       : `Weather in ${PLACE.name}: unavailable.`,
     `Goals: ${target.focus ? `focus ${formatMinutes(target.focus)} a day (current streak ${focusStreak(target.focus, now)} days)` : "no focus goal"}; ${target.scroll ? `scroll budget ${formatMinutes(target.scroll)} a day` : "no scroll budget"}.`,
-    `<tasks_open date_time_text>\n${openTasks.map(taskLine).join("\n") || "none"}\n</tasks_open>`,
+    `<tasks_open id_date_time_text>\n${openTasks.map(taskLine).join("\n") || "none"}\n</tasks_open>`,
     `<tasks_done_last_${HISTORY_DAYS}_days>\n${doneTasks.map(taskLine).join("\n") || "none"}\n</tasks_done_last_${HISTORY_DAYS}_days>`,
     `<notes newest_first>\n${recentNotes.map((n) => `--- edited ${n.updatedAt.slice(0, 10)}\n${n.body.slice(0, 1500)}`).join("\n") || "none"}\n</notes>`,
     `<focus_sessions_today>\n${focusToday.join("\n") || "none"}\n</focus_sessions_today>`,

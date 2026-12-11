@@ -15,7 +15,7 @@ npm run dev
 
 ## Chat
 
-The round button at the bottom right opens a chat that knows your tasks, notes, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-opus-5-5`). It only reads data, it never changes it.
+The round button at the bottom right opens a chat that knows your tasks, notes, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-opus-5-5`). It can also make changes: add, change, tick off or delete tasks (deleting only when you say so), add notes, and start or stop focus on the Mac. The page refreshes after a change.
 
 Below the weather, "Your day" sits next to Focus and Scroll and sums up what's overdue and due in the next three days, and how much you focused and scrolled today. Without a key it is one plain sentence built from the numbers; with a key the same model writes it (refreshed at most hourly, and at morning, afternoon and evening).
 
@@ -29,9 +29,7 @@ Below the weather, "Your day" sits next to Focus and Scroll and sums up what's o
 - Reminders come only from the Mac app, as macOS notifications, even when no tab is open. The Tasks page shows whether the Mac is connected.
 - Tasks with a date can repeat: `every day`, `every weekday`, `every mon 9:00`, `every 1st`, `weekly`, `monthly`, `yearly`. Ticking one off creates the next one; unticking removes it again.
 - Set a daily focus goal and a scroll budget at the bottom of the Focus page. Today then shows progress, a streak and how much scroll time is left.
-- ⌘K (or Search in the header) opens a command palette: go to a page, add a task or note, start or stop focus, open a link, switch theme or ask the chat.
-
-## Mac app
+- ⌘K (or Search in the header) opens a command palette: go to a page, find a note by any word in it, add a task or note, start or stop focus, open a link, switch theme or ask the chat.
 
 ## Mac app
 

@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import Markdown from "react-markdown";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -28,16 +29,18 @@ type Message = { role: "user" | "assistant"; content: string };
 type ChatEvent =
   | { type: "text"; text: string }
   | { type: "status"; text: string }
+  | { type: "changed" }
   | { type: "error"; text: string }
   | { type: "done" };
 
 const SUGGESTIONS = [
   "What's on my plate today?",
   "How was my focus this week?",
-  "Where did my scroll time go?",
+  "Start focus for 50 min",
 ];
 
 export function Chat() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -131,6 +134,7 @@ export function Chat() {
 
     const abort = new AbortController();
     abortRef.current = abort;
+    let changed = false;
 
     const append = (chunk: string) =>
       update((prev) => {
@@ -168,6 +172,7 @@ export function Chat() {
             setStatus(null);
             append(event.text);
           } else if (event.type === "status") setStatus(event.text);
+          else if (event.type === "changed") changed = true;
           else if (event.type === "error") setError(event.text);
         }
       }
@@ -178,6 +183,7 @@ export function Chat() {
       setBusy(false);
       setStatus(null);
       abortRef.current = null;
+      if (changed) router.refresh();
       update((prev) =>
         prev.at(-1)?.role === "assistant" && !prev.at(-1)?.content
           ? prev.slice(0, -1)
@@ -239,7 +245,7 @@ export function Chat() {
           <div className="min-w-0 flex-1">
             <p className="font-sans text-sm leading-tight font-medium">Ask i</p>
             <p className="truncate font-sans text-xs leading-tight text-muted-foreground">
-              Tasks, notes, focus and scroll
+              Ask, or add and change tasks
             </p>
           </div>
           {messages.length > 0 && (
@@ -273,7 +279,7 @@ export function Chat() {
           {messages.length === 0 ? (
             <div className="flex h-full flex-col justify-end gap-3">
               <p className="animate-in font-sans text-sm text-muted-foreground duration-300 fade-in">
-                Short answers from your own i data.
+                Short answers from your own i data. It can also add tasks and notes, tick things off and start focus.
               </p>
               <ul className="flex flex-col items-start gap-1.5">
                 {SUGGESTIONS.map((s, i) => (
@@ -339,7 +345,7 @@ export function Chat() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
               rows={1}
-              placeholder="Ask about your day…"
+              placeholder="Ask or tell i…"
               className="max-h-32 min-h-8 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 text-sm shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
             />
             {busy ? (
