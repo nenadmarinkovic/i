@@ -592,7 +592,7 @@ export function EditorRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-10 items-center justify-between gap-6">
+    <div className="flex min-h-12 items-center justify-between gap-6">
       <span className="text-sm text-muted-foreground">{label}</span>
       {children}
     </div>
@@ -631,16 +631,16 @@ export function ItemEditor({
         align="end"
         sideOffset={6}
         initialFocus={(type) => type === "keyboard"}
-        className="w-[min(24rem,calc(100vw-2rem))] gap-0 rounded-2xl p-0"
+        className="w-[min(26rem,calc(100vw-2rem))] gap-0 overflow-hidden rounded-2xl p-0"
       >
-        <div className="flex flex-col gap-1 px-5 pt-5 pb-3">
+        <div className="flex flex-col gap-1.5 px-6 pt-6 pb-4">
           <p className="text-xs font-medium text-faint">Edit</p>
-          <p className="line-clamp-2 text-[0.9375rem] font-medium text-pretty">
+          <p className="line-clamp-2 text-base font-medium text-pretty">
             {title}
           </p>
         </div>
-        <div className="flex flex-col px-5 pb-3">{children}</div>
-        <div className="bg-muted/50 p-2">
+        <div className="flex flex-col gap-0.5 px-6 pb-5">{children}</div>
+        <div className="flex items-center justify-between gap-4 px-5 pt-1 pb-5">
           <ConfirmDelete
             title={`Delete “${title}”?`}
             description="This task will be gone for good."
@@ -648,17 +648,18 @@ export function ItemEditor({
             trigger={
               <button
                 type="button"
-                className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-destructive/10 pr-3.5 pl-3 text-[0.8125rem] font-medium text-destructive outline-none transition-[background-color,scale] duration-200 hover:bg-destructive/15 focus-visible:ring-3 focus-visible:ring-destructive/25 active:scale-[0.96] dark:bg-destructive/15 dark:hover:bg-destructive/25"
               >
                 <HugeiconsIcon
                   icon={Delete02Icon}
-                  size={17}
+                  size={15}
                   strokeWidth={1.75}
                 />
-                Delete
+                Delete task
               </button>
             }
           />
+          <span className="text-xs text-faint">Changes save automatically</span>
         </div>
       </PopoverContent>
     </Popover>
