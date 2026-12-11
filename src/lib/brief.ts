@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 
-import { FALLBACK_BETA, MODEL, anthropic, hasAI } from "@/lib/ai";
+import { FALLBACK, MODEL, anthropic, hasAI } from "@/lib/ai";
 import { chatContext } from "@/lib/chat-context";
 
 const INSTRUCTIONS = `You write the summary of the day at the top of "i", a personal start page. The data block below has tasks, notes, focus and scroll time, goals, weather and tram departures.
@@ -29,8 +29,7 @@ export async function brief(today: string, part: Part): Promise<string | null> {
     const message = await anthropic().beta.messages.create({
       model: MODEL,
       max_tokens: 1000,
-      betas: [FALLBACK_BETA],
-      fallbacks: "default",
+      ...FALLBACK,
       output_config: { effort: "low" },
       system: INSTRUCTIONS,
       messages: [{ role: "user", content: `<data>\n${context}\n</data>\n\nWrite the ${part} brief for ${today}.` }],

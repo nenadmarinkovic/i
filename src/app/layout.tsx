@@ -6,6 +6,7 @@ import { Suspense, type ReactNode } from "react";
 import { ActionNotice } from "@/components/action-notice";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Chat } from "@/components/chat";
+import { CheerSlot } from "@/components/cheer";
 import { CommandPalette } from "@/components/command-palette";
 import { Colophon } from "@/components/colophon";
 import { DaySummary, SummarySkeleton } from "@/components/day-summary";
@@ -138,9 +139,11 @@ async function Shell({ children }: { children: ReactNode }) {
             <Today
               name="Nenad"
               summary={
-                <Suspense fallback={<SummarySkeleton />}>
-                  <DaySummary />
-                </Suspense>
+                <CheerSlot>
+                  <Suspense fallback={<SummarySkeleton />}>
+                    <DaySummary />
+                  </Suspense>
+                </CheerSlot>
               }
             />
           </Suspense>

@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
-import { FALLBACK_BETA, MODEL, anthropic, describeError, hasAI } from "@/lib/ai";
+import { FALLBACK, MODEL, anthropic, describeError, hasAI } from "@/lib/ai";
 import { getAuthedFromCookie } from "@/lib/auth-server";
 import { chatContext } from "@/lib/chat-context";
 import { chatRequests } from "@/lib/rate-limit";
@@ -80,8 +80,7 @@ export async function POST(request: Request) {
               {
                 model: MODEL,
                 max_tokens: 4000,
-                betas: [FALLBACK_BETA],
-                fallbacks: "default",
+                ...FALLBACK,
                 output_config: { effort: "low" },
                 system: [
                   { type: "text", text: INSTRUCTIONS, cache_control: { type: "ephemeral" } },

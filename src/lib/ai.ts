@@ -2,8 +2,11 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
-export const MODEL = process.env.I_MODEL || "claude-opus-5-5";
-export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+export const MODEL = process.env.I_MODEL || "claude-haiku-5-5";
+
+export const FALLBACK = MODEL.startsWith("claude-haiku")
+  ? {}
+  : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
 
 export function hasAI(): boolean {
   return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE);

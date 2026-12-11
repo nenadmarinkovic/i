@@ -16,6 +16,7 @@ import { PRESS, SPRING } from "@/components/motion";
 import { PriorityFlag } from "@/components/item-fields";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { CelebrationBurst } from "@/components/celebration-burst";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Empty as EmptyState,
@@ -156,6 +157,7 @@ function ItemRowView({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
   const [pop, setPop] = useState(false);
+  const [burst, setBurst] = useState(0);
   const renamable = !selecting && onRename !== undefined && !done;
 
   function edit() {
@@ -207,7 +209,7 @@ function ItemRowView({
           <span aria-hidden className="-mr-1 w-4 shrink-0 self-stretch" />
         )}
         <motion.span
-          className="flex w-5 shrink-0 justify-center"
+          className="relative flex w-5 shrink-0 justify-center"
           whileHover={{ scale: 1.08 }}
           whileTap={{ scale: 0.82 }}
           transition={PRESS}
@@ -225,6 +227,7 @@ function ItemRowView({
               checked={done}
               onCheckedChange={() => {
                 setPop(true);
+                if (!done) setBurst((n) => n + 1);
                 onToggle();
               }}
               onAnimationEnd={() => setPop(false)}
@@ -241,6 +244,7 @@ function ItemRowView({
               )}
             />
           )}
+          {burst > 0 && <CelebrationBurst key={burst} className="top-1/2 left-1/2" />}
         </motion.span>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:gap-4">

@@ -38,3 +38,5 @@ export function clientIp(headers: Headers) {
   const forwarded = headers.get("x-forwarded-for")?.split(",").map((part) => part.trim()).filter(Boolean);
   return headers.get("x-real-ip") || forwarded?.at(-1) || "unknown";
 }
+
+export const cheerRequests = createLimiter({ windowMs: 60_000, max: 12, globalMax: 12 });

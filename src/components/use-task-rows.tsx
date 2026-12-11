@@ -31,6 +31,7 @@ import {
   RepeatField,
   TimeField,
 } from "@/components/item-fields";
+import { cheer } from "@/components/cheer";
 import { ItemRow, When } from "@/components/item-row";
 import type { Priority } from "@/lib/priority";
 import { runAction } from "@/lib/run-action";
@@ -233,11 +234,12 @@ export function useTaskRows(
             </EditorRow>
           </ItemEditor>
         }
-        onToggle={() =>
+        onToggle={() => {
+          if (!task.done) cheer(task.id);
           run({ type: "toggle", id: task.id, done: !task.done }, () =>
             setTaskDone(task.id, !task.done),
-          )
-        }
+          );
+        }}
         onDelete={() =>
           run({ type: "delete", id: task.id }, () => deleteTask(task.id))
         }
