@@ -108,7 +108,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
         onClick={() => show(true)}
         className="h-11 gap-2 rounded-full pr-5 pl-4 text-[0.9375rem] transition-[background-color,scale] duration-200 hover:bg-primary/85 active:scale-[0.97]"
       >
-        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-[18px]" />
+        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4.5" />
         New task
       </Button>
       )}

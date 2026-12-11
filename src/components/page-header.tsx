@@ -44,7 +44,7 @@ export function AddButton({
       <HugeiconsIcon
         icon={PlusSignIcon}
         strokeWidth={2}
-        className="size-[18px]"
+        className="size-4.5"
       />
       {children}
     </Button>

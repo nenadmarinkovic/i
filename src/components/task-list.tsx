@@ -58,8 +58,8 @@ const slug = (name: string) =>
   `project-${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}`;
 
 const VIEWS = [
-  { value: "date" as const, label: "By date", icon: Calendar03Icon },
   { value: "project" as const, label: "By project", icon: Folder01Icon },
+  { value: "date" as const, label: "By date", icon: Calendar03Icon },
 ];
 
 function MacStatus({ mac }: { mac: { seen: string; age: number } | null }) {
@@ -336,7 +336,7 @@ export function TaskList({
           <SearchField value={query} onChange={setQuery} shortcut="/" />
           {selecting ? (
             <div className="flex h-8 items-center justify-between gap-3.5 animate-in fade-in duration-200 motion-reduce:animate-none">
-              <label className="flex min-w-0 cursor-pointer items-center gap-3.5 pl-[18px] select-none">
+              <label className="flex min-w-0 cursor-pointer items-center gap-3.5 pl-4.5 select-none">
                 <Checkbox
                   checked={allPicked}
                   indeterminate={picked.length > 0 && !allPicked}
@@ -344,7 +344,7 @@ export function TaskList({
                     selection.set(allPicked ? [] : visible.map((t) => t.id))
                   }
                   aria-label={allPicked ? "Select none" : "Select all"}
-                  className="mx-px size-[18px] rounded-[5px] border-[1.5px] border-foreground/30 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
+                  className="mx-px size-4.5 rounded-[5px] border-[1.5px] border-foreground/30 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
                 />
                 <span className="truncate text-[0.9375rem] tabular-nums">
                   {picked.length > 0 ? (
@@ -457,42 +457,42 @@ export function TaskList({
             }
             className="gap-1"
           >
-          {shown.map((group) => {
-            const left = group.items.filter((t) => !t.done).length;
-            return (
-              <Group
-                key={group.key}
-                id={group.key}
-                value={group.key}
-                icon={group.icon}
-                label={group.label}
-                count={left > 0 ? left : "all done"}
-                tone={
-                  group.key === "overdue" && left > 0 ? "signal" : undefined
-                }
-                sortable={
-                  sortable
-                    ? {
-                        ids: group.items
-                          .filter((t) => !t.done)
-                          .map((t) => t.id),
-                        onReorder: reorder,
-                      }
-                    : undefined
-                }
-              >
-                {group.items.map((t) =>
-                  row(
-                    t,
-                    by === "date" ? group.key : undefined,
-                    false,
-                    by === "date",
-                    sortable && !t.done,
-                  ),
-                )}
-              </Group>
-            );
-          })}
+            {shown.map((group) => {
+              const left = group.items.filter((t) => !t.done).length;
+              return (
+                <Group
+                  key={group.key}
+                  id={group.key}
+                  value={group.key}
+                  icon={group.icon}
+                  label={group.label}
+                  count={left > 0 ? left : "all done"}
+                  tone={
+                    group.key === "overdue" && left > 0 ? "signal" : undefined
+                  }
+                  sortable={
+                    sortable
+                      ? {
+                          ids: group.items
+                            .filter((t) => !t.done)
+                            .map((t) => t.id),
+                          onReorder: reorder,
+                        }
+                      : undefined
+                  }
+                >
+                  {group.items.map((t) =>
+                    row(
+                      t,
+                      by === "date" ? group.key : undefined,
+                      false,
+                      by === "date",
+                      sortable && !t.done,
+                    ),
+                  )}
+                </Group>
+              );
+            })}
           </Accordion>
         ) : filtering || (!showDone && done.length > 0) ? (
           <Empty icon={Search01Icon} title="No matching tasks">

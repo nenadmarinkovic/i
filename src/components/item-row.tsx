@@ -233,7 +233,7 @@ function ItemRowView({
               checked={selected}
               onCheckedChange={onSelect}
               aria-label={selected ? `Unselect "${text}"` : `Select "${text}"`}
-              className="size-[18px] cursor-pointer rounded-[5px] border-[1.5px] border-foreground/30 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
+              className="size-4.5 cursor-pointer rounded-[5px] border-[1.5px] border-foreground/30 transition-[background-color,border-color] duration-200 ease-out hover:border-foreground/60 [&_[data-slot=checkbox-indicator]>svg]:size-3"
             />
           ) : (
             <Checkbox
@@ -248,7 +248,7 @@ function ItemRowView({
                 done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
               }
               className={cn(
-                "size-[18px] cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out [&_[data-slot=checkbox-indicator]>svg]:size-3",
+                "size-4.5 cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out [&_[data-slot=checkbox-indicator]>svg]:size-3",
                 pop && "task-pop",
                 !done &&
                   (urgent

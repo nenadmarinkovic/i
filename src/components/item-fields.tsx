@@ -54,7 +54,7 @@ function Chip({
       className={cn(
         "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/35",
         active
-          ? "bg-foreground/[0.07] font-medium text-foreground hover:bg-foreground/10 dark:bg-foreground/10 dark:hover:bg-foreground/15"
+          ? "bg-foreground/7 font-medium text-foreground hover:bg-foreground/10 dark:bg-foreground/10 dark:hover:bg-foreground/15"
           : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
         active && clearable && "pr-8",
         className,
@@ -163,7 +163,9 @@ export function DateField({
               label={value ? dayLabel(value, today) : "Date"}
               active={value !== null}
               clearable={optional}
-              tone={value !== null && value < today ? "text-signal-ink" : undefined}
+              tone={
+                value !== null && value < today ? "text-signal-ink" : undefined
+              }
             />
           }
         />
@@ -617,7 +619,7 @@ export function ItemEditor({
           <button
             type="button"
             aria-label={label}
-            className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+            className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
           >
             <HugeiconsIcon
               icon={MoreHorizontalIcon}

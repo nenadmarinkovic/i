@@ -28,7 +28,7 @@ export const ALL = "__all";
 export const NONE = "__none";
 
 const PILL =
-  "h-8 min-w-0 gap-1.5 rounded-full border-0 bg-transparent pr-2.5 pl-3 text-[0.8125rem] text-muted-foreground hover:bg-transparent hover:text-foreground data-[popup-open]:text-foreground dark:bg-transparent dark:hover:bg-transparent";
+  "h-8 min-w-0 gap-1.5 rounded-full border-0 bg-transparent pr-2.5 pl-3 text-[0.8125rem] text-muted-foreground hover:bg-transparent hover:text-foreground data-popup-open:text-foreground dark:bg-transparent dark:hover:bg-transparent";
 
 type Seen = Record<string, { done: boolean; order: number }>;
 

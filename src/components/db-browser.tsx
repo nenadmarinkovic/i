@@ -127,7 +127,7 @@ function Value({ value, kind, full = false }: { value: Cell; kind: Kind; full?: 
         {day(String(value))}
       </span>
     );
-  return <span className={cn(full ? "whitespace-pre-wrap break-words" : "line-clamp-2")}>{String(value)}</span>;
+  return <span className={cn(full ? "whitespace-pre-wrap wrap-break-word" : "line-clamp-2")}>{String(value)}</span>;
 }
 
 function Grid({
@@ -205,7 +205,7 @@ function Grid({
                     key={c.name}
                     className={cn(
                       "px-3 py-2.5 align-top",
-                      kind === "text" ? "max-w-[26rem] min-w-40" : "whitespace-nowrap",
+                      kind === "text" ? "max-w-104 min-w-40" : "whitespace-nowrap",
                       kind === "number" && "text-right",
                     )}
                   >
@@ -281,7 +281,7 @@ function Inspector({
                   </button>
                 )}
               </dt>
-              <dd className="min-w-0 text-sm break-words">
+              <dd className="min-w-0 text-sm wrap-break-word">
                 <Value value={value} kind={kind} full />
                 {kind === "date" && value !== null && mounted && (
                   <span className="block text-xs text-faint">
@@ -341,7 +341,7 @@ function Node({ name, value, depth, open }: { name?: string; value: Json; depth:
           icon={ArrowRight01Icon}
           size={14}
           strokeWidth={2}
-          className="shrink-0 text-faint transition-transform duration-150 group-data-[panel-open]/node:rotate-90"
+          className="shrink-0 text-faint transition-transform duration-150 group-data-panel-open/node:rotate-90"
         />
         <span className="flex gap-2">
           <Key name={name} />
@@ -351,7 +351,7 @@ function Node({ name, value, depth, open }: { name?: string; value: Json; depth:
           </span>
         </span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="ml-[0.4375rem] pl-3">
+      <CollapsibleContent className="ml-1.75 pl-3">
         {entries.length === 0 ? (
           <div className="py-0.5 pl-5 text-faint">empty</div>
         ) : (
