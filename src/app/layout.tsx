@@ -8,14 +8,17 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { Chat } from "@/components/chat";
 import { CommandPalette } from "@/components/command-palette";
 import { Colophon } from "@/components/colophon";
+import { DaySummary, SummarySkeleton } from "@/components/day-summary";
 import { Logo } from "@/components/logo";
 import { NavMenu } from "@/components/nav-menu";
 import { Overview } from "@/components/overview";
 import { PageTransition } from "@/components/page-transition";
 import { PaletteButton } from "@/components/palette-button";
 import { SignOutMenuButton } from "@/components/sign-out-menu-button";
+import { StatementSkeleton } from "@/components/skeletons";
 import { ThemeColorSync } from "@/components/theme-color-sync";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Today } from "@/components/today";
 import { getAuthedFromCookie } from "@/lib/auth-server";
 import { THEME_COLORS } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -130,9 +133,21 @@ async function Shell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="flex flex-1 flex-col px-4 sm:px-6">
-        <PageTransition className="mx-auto flex w-full max-w-6xl min-w-0 2xl:max-w-7xl flex-col gap-14 pt-8 pb-28 sm:gap-16 sm:pt-10 lg:pb-14">
-          {children}
-        </PageTransition>
+        <div className="mx-auto flex w-full max-w-6xl min-w-0 2xl:max-w-7xl flex-col gap-16 pt-8 pb-28 sm:gap-20 sm:pt-10 lg:pb-14 2xl:gap-14">
+          <Suspense fallback={<StatementSkeleton />}>
+            <Today
+              name="Nenad"
+              summary={
+                <Suspense fallback={<SummarySkeleton />}>
+                  <DaySummary />
+                </Suspense>
+              }
+            />
+          </Suspense>
+          <PageTransition className="flex min-w-0 flex-col gap-14 sm:gap-16">
+            {children}
+          </PageTransition>
+        </div>
       </main>
 
       <footer className="relative z-20 flex justify-center px-4 pb-4 text-center sm:px-6">

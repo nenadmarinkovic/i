@@ -93,23 +93,30 @@ function Loading({
   );
 }
 
+export function StatementSkeleton() {
+  return (
+    <Loading label="Loading today">
+      <div className="flex flex-col gap-5">
+        <Skeleton className="h-4 w-28" />
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-11 w-md max-w-full" />
+          <Skeleton className="h-11 w-88 max-w-full" />
+        </div>
+        <Skeleton className="h-6 w-136 max-w-full" />
+        <div className="flex gap-4">
+          {["w-10", "w-10", "w-14", "w-14", "w-40"].map((width, i) => (
+            <Skeleton key={i} className={cn("h-4", width)} />
+          ))}
+        </div>
+      </div>
+    </Loading>
+  );
+}
+
 export function TodaySkeleton() {
   return (
     <Loading label="Loading today">
       <div className="flex flex-col gap-16">
-        <div className="flex flex-col gap-5">
-          <Skeleton className="h-4 w-28" />
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-11 w-md max-w-full" />
-            <Skeleton className="h-11 w-88 max-w-full" />
-          </div>
-          <Skeleton className="h-6 w-136 max-w-full" />
-          <div className="flex gap-4">
-            {["w-10", "w-10", "w-14", "w-14", "w-40"].map((width, i) => (
-              <Skeleton key={i} className={cn("h-4", width)} />
-            ))}
-          </div>
-        </div>
         <div className="grid gap-x-20 gap-y-16 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
           <div className="flex flex-col gap-16 2xl:gap-12">
             <div className="flex flex-col gap-5">

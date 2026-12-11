@@ -83,7 +83,7 @@ export async function Today({
           </h1>
           {summary}
         </div>
-        {clock && <Clock className="size-40 shrink-0 max-md:hidden lg:size-46" />}
+        {clock && <Clock className="size-32 shrink-0 max-md:hidden lg:size-38" />}
       </div>
       {stats.length > 0 && (
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">

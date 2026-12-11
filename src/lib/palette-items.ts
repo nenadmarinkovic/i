@@ -49,6 +49,7 @@ const PAGES = [
   { href: "/focus", label: "Focus" },
   { href: "/tasks", label: "Tasks" },
   { href: "/notes", label: "Notes" },
+  { href: "/log", label: "Log" },
   { href: "/db", label: "Database" },
 ];
 
