@@ -334,7 +334,7 @@ export function TodayNotes({
           onReorder={notes.reorder}
           grid
         >
-          <ul className="grid grid-cols-2 items-start gap-4 xl:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             {shown.map((note) => (
               <SortableSticky
                 key={note.id}

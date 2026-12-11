@@ -75,7 +75,7 @@ export function Sticky({
       className={cn(
         "group/sticky relative flex w-full flex-col overflow-hidden text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         NOTE_COLORS[noteColor(note)][size === "large" ? "note" : "soft"],
-        small ? "min-h-24" : "aspect-square",
+        small ? "h-32" : "aspect-square",
         drag && "cursor-grab active:cursor-grabbing",
         open && "invisible",
       )}
@@ -103,7 +103,7 @@ export function Sticky({
             className={cn(
               "font-medium text-pretty wrap-break-word",
               small
-                ? "text-sm leading-snug"
+                ? "line-clamp-1 text-sm leading-snug"
                 : "line-clamp-2 text-[1.0625rem] leading-snug",
             )}
           >
@@ -114,7 +114,7 @@ export function Sticky({
           <span
             className={cn(
               "font-normal leading-relaxed whitespace-pre-line wrap-break-word",
-              small ? "text-sm" : "line-clamp-8 text-[0.9375rem] opacity-85",
+              small ? "line-clamp-2 text-sm" : "line-clamp-8 text-[0.9375rem] opacity-85",
             )}
           >
             {rest}
