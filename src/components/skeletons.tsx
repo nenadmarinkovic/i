@@ -127,7 +127,7 @@ export function TodaySkeleton() {
               <Heading />
               <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
                 {Array.from({ length: 4 }, (_, i) => (
-                  <Skeleton key={i} className="aspect-8/5 rounded-md" />
+                  <Skeleton key={i} className="h-32 rounded-md" />
                 ))}
               </div>
             </div>
@@ -151,17 +151,179 @@ export function TodaySkeleton() {
   );
 }
 
+function PageTitle({ action = "w-36" }: { action?: string | null }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-9 w-40 sm:h-11" />
+        <Skeleton className="h-4 w-52" />
+      </div>
+      {action && <Skeleton className={cn("h-11 rounded-full", action)} />}
+    </div>
+  );
+}
+
+const BARS = [62, 85, 40, 74, 55, 30, 48];
+
+function WeekBars() {
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex gap-5">
+        <Skeleton className="h-4 w-16" />
+        <Skeleton className="h-4 w-16" />
+      </div>
+      <div className="flex h-60 gap-3 pl-10">
+        {BARS.map((height, i) => (
+          <div key={i} className="flex flex-1 flex-col items-center gap-3">
+            <div className="flex w-full flex-1 items-end justify-center">
+              <Skeleton
+                className="w-3/5 rounded-md"
+                style={{ height: `${height}%` }}
+              />
+            </div>
+            <Skeleton className="h-3 w-6" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function NotesSkeleton() {
+  return (
+    <Loading label="Loading notes">
+      <div className="flex flex-col gap-12 sm:gap-14">
+        <PageTitle />
+        <div className="grid grid-cols-2 gap-5 sm:gap-7 md:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="aspect-square rounded-md" />
+          ))}
+        </div>
+      </div>
+    </Loading>
+  );
+}
+
+export function LogSkeleton() {
+  return (
+    <Loading label="Loading Dokploy">
+      <div className="flex flex-col gap-12 sm:gap-14">
+        <PageTitle action="w-28" />
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+          <div className="-mx-4 flex flex-col gap-1">
+            {["w-32", "w-44", "w-28", "w-40", "w-36"].map((width, i) => (
+              <div
+                key={i}
+                className="grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-4 py-4"
+              >
+                <Skeleton className="size-2 rounded-full" />
+                <Skeleton className={cn("h-4", width)} />
+                <Skeleton className="h-3.5 w-14" />
+                <span />
+                <Skeleton className="h-3.5 w-3/5" />
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-10">
+            <div className="flex flex-col gap-5">
+              <Skeleton className="h-4 w-24" />
+              <div className="grid grid-cols-3 gap-4">
+                {[0, 1, 2].map((j) => (
+                  <div key={j} className="flex flex-col gap-2">
+                    <Skeleton className="h-3.5 w-12" />
+                    <Skeleton className="h-7 w-8" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-5">
+              <Skeleton className="h-4 w-28" />
+              <div className="flex flex-col gap-3.5">
+                {["w-4/5", "w-3/5", "w-2/3", "w-1/2"].map((width, i) => (
+                  <div key={i} className="flex flex-col gap-1.5">
+                    <div className="flex justify-between gap-3">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-3.5 w-12" />
+                    </div>
+                    <Skeleton className={cn("h-3.5", width)} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Loading>
+  );
+}
+
+export function DbSkeleton() {
+  return (
+    <Loading label="Loading database">
+      <div className="grid min-w-0 gap-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-5.5 w-28" />
+            <Skeleton className="h-3 w-40" />
+          </div>
+          <div className="-mx-2 flex gap-1 overflow-hidden lg:flex-col">
+            {["w-16", "w-12", "w-20", "w-14", "w-16"].map((width, i) => (
+              <div
+                key={i}
+                className="flex shrink-0 items-center gap-3 px-3 py-2.5"
+              >
+                <Skeleton className="size-4 rounded-md max-lg:hidden" />
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Skeleton className={cn("h-3.5", width)} />
+                  <Skeleton className="h-3 w-24 max-lg:hidden" />
+                </div>
+                <Skeleton className="h-3 w-5" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-5.5 w-24" />
+              <Skeleton className="h-3.5 w-44" />
+            </div>
+            <Skeleton className="h-9 w-56 rounded-full" />
+          </div>
+          <div className="flex flex-col">
+            <div className="flex h-9 items-center gap-6 border-b border-border px-3">
+              {["w-10", "w-16", "w-24", "w-14"].map((width, i) => (
+                <Skeleton key={i} className={cn("h-3", width)} />
+              ))}
+            </div>
+            {Array.from({ length: 8 }, (_, i) => (
+              <div
+                key={i}
+                className="flex h-11 items-center gap-6 border-b border-border/60 px-3 last:border-0"
+              >
+                <Skeleton className="h-3.5 w-10" />
+                <Skeleton className="h-3.5 w-16" />
+                <Skeleton
+                  className={cn(
+                    "h-3.5",
+                    ["w-48", "w-32", "w-56", "w-40"][i % 4],
+                  )}
+                />
+                <Skeleton className="h-3.5 w-14" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Loading>
+  );
+}
+
 export function ListSkeleton({ label }: { label: string }) {
   return (
     <Loading label={label}>
       <div className="flex flex-col gap-12 sm:gap-14">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
-          <div className="flex flex-col gap-3.5">
-            <Skeleton className="h-10 w-48" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-          <Skeleton className="h-11 w-40 rounded-full" />
-        </div>
+        <PageTitle />
         <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
           <div className="-mx-4 flex flex-col gap-2">
             {[2, 3].map((rows, i) => (
@@ -201,7 +363,7 @@ export function FocusSkeleton() {
       <div className="flex flex-col gap-10 sm:gap-12">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="flex flex-col gap-3.5">
-            <Skeleton className="h-10 w-36" />
+            <Skeleton className="h-9 w-36 sm:h-11" />
             <Skeleton className="h-4 w-52" />
           </div>
           <div className="flex gap-2">
@@ -217,7 +379,7 @@ export function FocusSkeleton() {
           </div>
           <div className="flex flex-col gap-6">
             <Heading wide />
-            <Skeleton className="h-56 w-full rounded-2xl" />
+            <WeekBars />
           </div>
         </div>
       </div>

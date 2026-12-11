@@ -333,9 +333,17 @@
     color-mix(in oklab, var(--background) 55%, transparent) 50%,
     transparent 70%
   );
-  background-size: 250% 100%;
+  background-size: 200vw 100%;
   background-repeat: no-repeat;
+  background-attachment: fixed;
   animation: skeleton 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background-image: none;
+  }
 }
 
 .dark .skeleton {
@@ -349,10 +357,10 @@
 
 @keyframes skeleton {
   from {
-    background-position: 150% 0;
+    background-position: 100vw 0;
   }
   to {
-    background-position: -100% 0;
+    background-position: -200vw 0;
   }
 }
 
