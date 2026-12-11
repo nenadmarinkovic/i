@@ -144,7 +144,7 @@ export function SearchField({
         placeholder="Search tasks"
         aria-label="Search tasks"
         className={cn(
-          "rounded-full border-0 bg-muted pr-10 pl-10 shadow-none focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-muted [&::-webkit-search-cancel-button]:hidden",
+          "rounded-full border-border bg-card pr-10 pl-10 shadow-none focus-visible:ring-3 focus-visible:ring-ring/30 dark:bg-card [&::-webkit-search-cancel-button]:hidden",
           compact ? "h-8 text-[0.8125rem]" : "h-10 text-[0.9375rem]",
         )}
       />

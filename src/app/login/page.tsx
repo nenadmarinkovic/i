@@ -20,7 +20,7 @@ function nudge(hour: number) {
 async function Nudge() {
   await connection();
   return (
-    <p className="login-rise text-lg font-medium tracking-tight text-foreground [animation-delay:100ms]">
+    <p className="login-rise text-[1.0625rem] font-medium tracking-[-0.01em] text-foreground/80 [animation-delay:100ms]">
       {nudge(new Date().getHours())}
     </p>
   );
@@ -28,16 +28,7 @@ async function Nudge() {
 
 export default function LoginPage() {
   return (
-    <div className="relative isolate flex min-h-svh flex-col overflow-hidden">
-      <div
-        aria-hidden
-        className="login-glow pointer-events-none absolute top-[45%] left-[20%] -z-10 size-[48rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal/12 blur-[140px] dark:bg-signal/9"
-      />
-      <div
-        aria-hidden
-        className="login-glow pointer-events-none absolute top-[35%] left-[80%] -z-10 size-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#b9a5f2]/10 blur-[140px] [animation-delay:-6s] dark:bg-[#b9a5f2]/7"
-      />
-
+    <div className="relative isolate flex min-h-svh flex-col overflow-hidden bg-background">
       <header className="login-rise flex h-16 items-center gap-6 px-4 sm:px-6">
         <Logo className="h-5 w-auto text-foreground" />
         <div className="ml-auto flex items-center gap-1">
@@ -52,7 +43,7 @@ export default function LoginPage() {
               <Today name="Nenad" clock={false} />
             </Suspense>
           </div>
-          <div className="flex w-full max-w-sm flex-col gap-5">
+          <div className="flex w-full max-w-sm flex-col gap-4">
             <Suspense fallback={<p className="h-7" />}>
               <Nudge />
             </Suspense>

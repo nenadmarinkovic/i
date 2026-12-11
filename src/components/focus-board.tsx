@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 
 import { FocusRunning } from "@/components/focus-running";
 import { FocusControls } from "@/components/focus-controls";
-import { GoalsForm } from "@/components/goals-form";
 import { ShowMore } from "@/components/show-more";
 import { Badge } from "@/components/ui/badge";
 import { WeekChart, type WeekPoint } from "@/components/week-chart";
@@ -292,19 +291,6 @@ export async function FocusBoard() {
             />
           </Panel>
         </div>
-
-        <Panel
-          label="Goals"
-          status={
-            streak > 0 && (
-              <Badge className="bg-signal/10 text-signal-ink">
-                {streak} {streak === 1 ? "day" : "days"} in a row
-              </Badge>
-            )
-          }
-        >
-          <GoalsForm goals={target} />
-        </Panel>
 
         <section className="flex flex-col gap-6">
           <div className="flex items-baseline justify-between gap-4">

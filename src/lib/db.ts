@@ -100,6 +100,10 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
   (db) => {
     db.exec("DROP TABLE IF EXISTS people");
   },
+  () => {},
+  (db) => {
+    if (hasColumn(db, "notes", "stack")) db.exec("ALTER TABLE notes DROP COLUMN stack");
+  },
 ];
 
 function migrate(db: DatabaseSync) {

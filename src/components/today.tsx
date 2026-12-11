@@ -1,10 +1,4 @@
-import {
-  ArrowDown02Icon,
-  ArrowUp02Icon,
-  DropletIcon,
-  SunsetIcon,
-  UmbrellaIcon,
-} from "@hugeicons/core-free-icons";
+import { UmbrellaIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
@@ -42,10 +36,10 @@ export async function Today({
   const rain = forecast ? rainNote(forecast, now) : null;
   const stats = forecast
     ? [
-        { icon: ArrowUp02Icon, label: "High", value: `${forecast.high}°` },
-        { icon: ArrowDown02Icon, label: "Low", value: `${forecast.low}°` },
-        { icon: DropletIcon, label: "Rain", value: `${forecast.rainChance}%` },
-        { icon: SunsetIcon, label: "Sunset", value: forecast.sunset },
+        { label: "High", value: `${forecast.high}°` },
+        { label: "Low", value: `${forecast.low}°` },
+        { label: "Rain", value: `${forecast.rainChance}%` },
+        { label: "Sunset", value: forecast.sunset },
       ]
     : [];
 
@@ -84,22 +78,11 @@ export async function Today({
         {clock && <Clock className="size-32 shrink-0 max-md:hidden lg:size-38" />}
       </div>
       {stats.length > 0 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums">
+        <ul className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm tabular-nums">
           {stats.map((stat) => (
-            <li
-              key={stat.label}
-              className="inline-flex items-center gap-1.5"
-              title={stat.label}
-            >
-              <HugeiconsIcon
-                icon={stat.icon}
-                size={15}
-                strokeWidth={1.75}
-                aria-hidden
-                className="text-faint"
-              />
-              <span className="sr-only">{stat.label}</span>
-              {stat.value}
+            <li key={stat.label} className="inline-flex items-baseline gap-1.5">
+              <span className="text-faint">{stat.label}</span>
+              <span className="font-medium text-foreground">{stat.value}</span>
             </li>
           ))}
           {rain && (

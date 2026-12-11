@@ -68,24 +68,24 @@ export function LoginForm() {
           onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
           onBlur={() => setCapsLock(false)}
           aria-invalid={error ? true : undefined}
-          className="h-12 px-4 pr-12 text-base"
+          className="h-12 rounded-xl border-border bg-card px-4 pr-12 text-base shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] duration-200 placeholder:text-faint focus-visible:border-[oklch(0.62_0.14_250)] focus-visible:ring-4 focus-visible:ring-[oklch(0.62_0.14_250/0.2)] md:text-base"
         />
         <button
           type="button"
           onClick={() => setShowPassword((v) => !v)}
           aria-label={showPassword ? "Hide password" : "Show password"}
           aria-pressed={showPassword}
-          className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-lg text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-r-xl text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <HugeiconsIcon icon={showPassword ? ViewOffSlashIcon : ViewIcon} strokeWidth={1.75} className="size-4.5" />
         </button>
       </div>
-      <Button type="submit" size="lg" disabled={busy} className="h-12 w-full justify-between px-4 text-[0.9375rem]">
+      <Button type="submit" size="lg" disabled={busy} className="h-12 w-full justify-between rounded-xl px-4 text-[0.9375rem] transition-[background-color,scale] duration-200 active:scale-[0.98]">
         <span className="flex items-center gap-2">
           {busy && <Spinner />}
           {busy ? "Signing in" : "Sign in"}
         </span>
-        <kbd className="font-sans text-xs font-normal opacity-60">Enter</kbd>
+        <kbd className="font-sans text-sm font-normal opacity-50">↵</kbd>
       </Button>
       <p role={error ? "alert" : undefined} className="min-h-5 text-sm">
         {error ? (

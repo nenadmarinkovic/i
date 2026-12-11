@@ -5,8 +5,6 @@ import { refresh } from "next/cache";
 import { requireAuth } from "@/lib/auth-server";
 import { DAY, FOCUS_LENGTHS, TIME, UUID } from "@/lib/checks";
 import { queueCommand } from "@/lib/commands";
-import { FOCUS_GOALS, SCROLL_BUDGETS } from "@/lib/goal-options";
-import { setGoal } from "@/lib/goals";
 import * as notes from "@/lib/notes";
 import * as tasks from "@/lib/tasks";
 import { isPriority, type Priority } from "@/lib/priority";
@@ -143,13 +141,6 @@ export async function setNoteColor(noteId: string, color: string) {
 export async function deleteNote(noteId: string) {
   await requireAuth();
   notes.deleteNote(id(noteId));
-  refresh();
-}
-
-export async function setGoals(focus: number | null, scroll: number | null) {
-  await requireAuth();
-  setGoal("focus_goal", typeof focus === "number" && FOCUS_GOALS.includes(focus) ? focus : null);
-  setGoal("scroll_budget", typeof scroll === "number" && SCROLL_BUDGETS.includes(scroll) ? scroll : null);
   refresh();
 }
 

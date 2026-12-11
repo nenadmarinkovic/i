@@ -1,4 +1,4 @@
 export const THEME_COLORS = {
-  light: "#faf9f6",
-  dark: "#0a0a0a",
+  light: "#f0f5f7",
+  dark: "#090b13",
 } as const;

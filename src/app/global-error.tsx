@@ -25,7 +25,7 @@ export default function GlobalError({
           justifyContent: "center",
           gap: 20,
           fontFamily: "system-ui, sans-serif",
-          background: "#faf9f6",
+          background: "#f0f5f7",
           color: "#1c1917",
         }}
       >

@@ -325,7 +325,7 @@ function ExactTime({
         commit();
       }}
       aria-label="Exact time"
-      className="h-8 flex-1 border-0 bg-muted tabular-nums dark:bg-muted"
+      className="h-8 flex-1 tabular-nums"
     />
   );
 }
