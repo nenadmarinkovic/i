@@ -3,6 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 
 import { setGoals } from "@/app/actions";
+import { runAction } from "@/lib/run-action";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatMinutes } from "@/lib/dates";
 import { FOCUS_GOALS, SCROLL_BUDGETS } from "@/lib/goal-options";
@@ -56,7 +57,7 @@ export function GoalsForm({ goals }: { goals: Goals }) {
   function save(next: Goals) {
     startTransition(async () => {
       set(next);
-      await setGoals(next.focus, next.scroll);
+      await runAction(() => setGoals(next.focus, next.scroll));
     });
   }
 

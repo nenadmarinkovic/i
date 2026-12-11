@@ -57,7 +57,7 @@ const taskFields = {
 export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "add_task",
-    description: "Add a task. Only pass the fields he gave or clearly implied; work out dates from today's date in the data.",
+    description: "Add a task. Only pass the fields they gave or clearly implied; work out dates from today's date in the data.",
     input_schema: {
       type: "object",
       properties: { text: { type: "string", description: "The task, without the date, time or project words." }, ...taskFields },
@@ -87,7 +87,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: "delete_task",
-    description: "Delete a task for good. Only when he explicitly asks to delete or remove it.",
+    description: "Delete a task for good. Only when they explicitly ask to delete or remove it.",
     input_schema: { type: "object", properties: { id: { type: "string" } }, required: ["id"], additionalProperties: false },
   },
   {
@@ -97,7 +97,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: "start_focus",
-    description: "Start a focus session on his Mac (it blocks distracting sites). Only these lengths exist.",
+    description: "Start a focus session on their Mac (it blocks distracting sites). Only these lengths exist.",
     input_schema: {
       type: "object",
       properties: { minutes: { type: "integer", enum: [...FOCUS_LENGTHS] } },
@@ -107,7 +107,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: "stop_focus",
-    description: "Stop the running focus session on his Mac.",
+    description: "Stop the running focus session on their Mac.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
 ];

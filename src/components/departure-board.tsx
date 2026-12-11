@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import type { Departures } from "@/lib/transit";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 function minutesUntil(iso: string, now: number) {
@@ -10,19 +9,17 @@ function minutesUntil(iso: string, now: number) {
 }
 
 export function DepartureBoard({ items }: { items: Departures[] }) {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 10_000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useNow(10_000);
 
   return (
     <ul className="flex flex-col">
       {items.map((item) => {
-        const upcoming = item.times
-          .filter((time) => Date.parse(time) > now - 30_000)
-          .map((time) => minutesUntil(time, now));
+        const upcoming =
+          now === null
+            ? []
+            : item.times
+                .filter((time) => Date.parse(time) > now - 30_000)
+                .map((time) => minutesUntil(time, now));
         const [first, ...rest] = upcoming;
         const soon = first !== undefined && first <= 1;
         return (
@@ -42,21 +39,21 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
               </span>
               <span
                 className="truncate text-xs text-faint tabular-nums"
-                suppressHydrationWarning
               >
-                {rest.length > 0
-                  ? `then ${rest.slice(0, 2).join(" · ")} min`
-                  : "No later departures"}
+                {now === null
+                  ? "\u00a0"
+                  : rest.length > 0
+                    ? `then ${rest.slice(0, 2).join(" · ")} min`
+                    : "No later departures"}
               </span>
             </span>
             <span
               className="flex items-baseline justify-end gap-1 tabular-nums"
-              suppressHydrationWarning
             >
               {first === undefined ? (
                 <span className="text-faint">–</span>
               ) : first === 0 ? (
-                <span className="text-xl font-medium tracking-tight text-signal">
+                <span className="text-xl font-medium tracking-tight text-signal-ink">
                   now
                 </span>
               ) : (
@@ -64,7 +61,7 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
                   <span
                     className={cn(
                       "text-xl font-medium tracking-tight",
-                      soon && "text-signal",
+                      soon && "text-signal-ink",
                     )}
                   >
                     {first}

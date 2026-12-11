@@ -7,9 +7,9 @@ import {
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
-import type { Task } from "@/components/task-list";
+import type { Task } from "@/components/use-task-rows";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import {
@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PRIORITIES } from "@/lib/priority";
+import { useShortcut } from "@/lib/use-shortcut";
 import { cn } from "@/lib/utils";
 import { isOverdue } from "@/lib/when";
 
@@ -114,28 +115,7 @@ export function SearchField({
 }) {
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!shortcut) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (
-        event.key !== shortcut ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      )
-        return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (
-        target?.closest("input, textarea, [contenteditable=true]") ||
-        document.querySelector("[role=dialog]")
-      )
-        return;
-      event.preventDefault();
-      input.current?.focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [shortcut]);
+  useShortcut(shortcut ?? "", () => input.current?.focus(), Boolean(shortcut));
 
   return (
     <div className={cn("relative flex min-w-0 items-center", className)}>

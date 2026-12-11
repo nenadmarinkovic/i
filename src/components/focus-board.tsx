@@ -104,7 +104,7 @@ function Sessions({ items, nowMs }: { items: FocusSession[]; nowMs: number }) {
               </span>
             </span>
             {live ? (
-              <Badge className="bg-signal/10 text-signal">Now</Badge>
+              <Badge className="bg-signal/10 text-signal-ink">Now</Badge>
             ) : session.completed ? (
               <Badge variant="secondary">Done</Badge>
             ) : (
@@ -267,7 +267,7 @@ export async function FocusBoard() {
             label="Scroll today"
             status={
               live ? (
-                <Badge className="gap-1.5 bg-signal/10 text-signal">
+                <Badge className="gap-1.5 bg-signal/10 text-signal-ink">
                   <span className="size-1.5 animate-pulse rounded-full bg-signal motion-reduce:animate-none" />
                   On {SITES[live.site]} now
                 </Badge>
@@ -297,7 +297,7 @@ export async function FocusBoard() {
           label="Goals"
           status={
             streak > 0 && (
-              <Badge className="bg-signal/10 text-signal">
+              <Badge className="bg-signal/10 text-signal-ink">
                 {streak} {streak === 1 ? "day" : "days"} in a row
               </Badge>
             )

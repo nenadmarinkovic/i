@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { startFocus, stopFocus } from "@/app/actions";
+import { runAction } from "@/lib/run-action";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -52,7 +53,7 @@ export function FocusControls({
         <Button
           size={compact ? "sm" : "lg"}
           disabled={busy}
-          onClick={() => startTransition(() => stopFocus())}
+          onClick={() => startTransition(() => runAction(stopFocus).then(() => {}))}
           className={button}
         >
           {busy ? (
@@ -89,7 +90,9 @@ export function FocusControls({
             )}
             onClick={() => {
               setChosen(length.minutes);
-              startTransition(() => startFocus(length.minutes));
+              startTransition(() =>
+                runAction(() => startFocus(length.minutes)).then(() => {}),
+              );
             }}
           >
             {busy && chosen === length.minutes ? (

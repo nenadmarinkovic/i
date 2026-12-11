@@ -40,7 +40,7 @@ export function NavMenu({
                     className={cn(
                       "inline-flex items-center gap-1.5 text-xs font-normal tabular-nums",
                       badge.tone === "signal"
-                        ? "font-medium text-signal"
+                        ? "font-medium text-signal-ink"
                         : current
                           ? "text-muted-foreground"
                           : "text-faint",

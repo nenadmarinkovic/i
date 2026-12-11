@@ -4,6 +4,8 @@ import { z } from "zod";
 import { FALLBACK_BETA, MODEL, anthropic, describeError, hasAI } from "@/lib/ai";
 import { getAuthedFromCookie } from "@/lib/auth-server";
 import { chatContext } from "@/lib/chat-context";
+import { chatRequests } from "@/lib/rate-limit";
+import { PLACE } from "@/lib/weather";
 import { STATUS, TOOLS, isTool, runTool } from "@/lib/chat-tools";
 
 const RequestSchema = z.object({
@@ -22,18 +24,29 @@ export type ChatEvent =
 
 const MAX_STEPS = 8;
 
-const INSTRUCTIONS = `You are the assistant inside "i", Nenad's personal start page and daily organizer. It tracks his tasks (with optional dates, times and repeats), his notes, focus sessions (from his Focus menu bar app), mindless scrolling time on a few sites, the weather in Vienna and tram departures near home.
+const OWNER = process.env.I_OWNER || "the owner";
 
-The data block below is everything you know about him. Answer only from it; when something is not in the data, say so plainly. Do not invent tasks, times or numbers. When you add up or compare times, do the math carefully from the daily lines.
+const INSTRUCTIONS = `You are the assistant inside "i", the personal start page and daily organizer of ${OWNER}. It tracks their tasks (with optional dates, times and repeats), their notes, focus sessions (from their Focus menu bar app), mindless scrolling time on a few sites, the weather in ${PLACE.name} and tram departures near home.
 
-Keep answers short: this is a small chat window. Usually 1–3 sentences, or up to 5 short bullet points. No headings, no intro, no closing offer. Go longer only when he asks for detail.
+The data block below is everything you know about them. Answer only from it; when something is not in the data, say so plainly. Do not invent tasks, times or numbers. When you add up or compare times, do the math carefully from the daily lines.
 
-You can change things with your tools: add, update, tick off or delete tasks, add notes, and start or stop focus on his Mac. Act when he asks for a change; don't ask for confirmation unless it is unclear which task he means. Use the task ids from the data. Delete only when he says delete or remove; "done", "finished" or "tick off" means set_task_done. Never change anything he did not ask for. After a change, say in one short sentence what you did.
+Keep answers short: this is a small chat window. Usually 1–3 sentences, or up to 5 short bullet points. No headings, no intro, no closing offer. Go longer only when they ask for detail.
 
-Reply in the language he writes in.`;
+You can change things with your tools: add, update, tick off or delete tasks, add notes, and start or stop focus on their Mac. Act when they ask for a change; don't ask for confirmation unless it is unclear which task they mean. Use the task ids from the data. Delete only when they say delete or remove; "done", "finished" or "tick off" means set_task_done. Never change anything they did not ask for. After a change, say in one short sentence what you did.
+
+Reply in the language they write in.`;
 
 export async function POST(request: Request) {
   if (!(await getAuthedFromCookie())) return new Response("Unauthorized", { status: 401 });
+
+  const rate = chatRequests.check("chat");
+  if (!rate.allowed) {
+    return Response.json(
+      { error: "Too many messages. Try again in a minute." },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } },
+    );
+  }
+  chatRequests.hit("chat");
 
   const parsed = RequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid request." }, { status: 400 });

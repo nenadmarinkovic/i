@@ -1,22 +1,17 @@
 import { NextResponse } from "next/server";
-import { createSessionCookie } from "@/lib/auth";
+
+import { createSession } from "@/lib/auth";
 import { verifyPassword } from "@/lib/auth-password";
-import { checkLoginRate } from "@/lib/rate-limit";
+import { clientIp, loginFailures } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown";
+  const ip = clientIp(request.headers);
 
-  const rate = checkLoginRate(ip);
+  const rate = loginFailures.check(ip);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too many attempts. Try again later." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) },
-      },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } },
     );
   }
 
@@ -33,10 +28,11 @@ export async function POST(request: Request) {
   }
 
   if (!verifyPassword(password)) {
+    loginFailures.hit(ip);
     return NextResponse.json({ error: "Wrong password" }, { status: 401 });
   }
 
-  const cookie = await createSessionCookie();
+  const cookie = createSession();
   const res = NextResponse.json({ ok: true });
   res.cookies.set(cookie.name, cookie.value, cookie.options);
   return res;

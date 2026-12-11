@@ -1,20 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import {
-  createSessionCookie,
-  isValidSessionCookie,
-  SESSION_COOKIE_NAME,
-  shouldRefreshSessionCookie,
-} from "@/lib/auth";
+import { readSession, refreshSession, SESSION_COOKIE_NAME } from "@/lib/auth";
 import { isSameOriginRequest } from "@/lib/same-origin";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export async function proxy(request: NextRequest) {
   const cookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const authed = await isValidSessionCookie(cookie);
+  const session = readSession(cookie);
 
-  if (!authed) {
+  if (!session) {
     if (request.nextUrl.pathname.startsWith("/api/")) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
@@ -30,8 +25,8 @@ export async function proxy(request: NextRequest) {
 
   const response = NextResponse.next();
 
-  if (shouldRefreshSessionCookie(cookie)) {
-    const fresh = await createSessionCookie();
+  if (session.stale && cookie) {
+    const fresh = refreshSession(session, cookie);
     response.cookies.set(fresh.name, fresh.value, fresh.options);
   }
 

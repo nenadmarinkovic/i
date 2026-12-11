@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
+import { ActionNotice } from "@/components/action-notice";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Chat } from "@/components/chat";
 import { CommandPalette } from "@/components/command-palette";
@@ -89,6 +90,7 @@ async function Shell({ children }: { children: ReactNode }) {
       <AutoRefresh />
       <Chat />
       <CommandPalette />
+      <ActionNotice />
       <header className="sticky top-0 z-20 flex h-16 items-center gap-6 bg-background/85 px-4 backdrop-blur-md supports-backdrop-filter:bg-background/70 max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-1 max-sm:py-3 sm:px-6">
         <Link href="/" aria-label="i, home" className="text-foreground transition-opacity duration-200 hover:opacity-70">
           <Logo className="h-5 w-auto" />

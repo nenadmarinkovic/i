@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Cell, Snapshot, TableDump } from "@/lib/inspect";
+import { useMounted } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 const ALL = "__all";
@@ -238,6 +239,7 @@ function Tree({ value }: { value: Json }) {
 
 export function DbBrowser({ snapshot, limit }: { snapshot: Snapshot; limit: number }) {
   const router = useRouter();
+  const mounted = useMounted();
   const [refreshing, startRefresh] = useTransition();
   const [selected, setSelected] = useState<string>(ALL);
   const [query, setQuery] = useState("");
@@ -256,7 +258,7 @@ export function DbBrowser({ snapshot, limit }: { snapshot: Snapshot; limit: numb
         <h1 className="text-[0.9375rem] font-medium">Database</h1>
         <p className="text-sm text-muted-foreground tabular-nums">
           {snapshot.tables.length} tables · {totalRows} rows · {formatBytes(snapshot.size)} · updated{" "}
-          {new Date(snapshot.at).toLocaleTimeString()}
+          <span>{mounted ? format(new Date(snapshot.at), "HH:mm:ss") : ""}</span>
         </p>
       </header>
 

@@ -109,7 +109,7 @@ export function Clock({ className }: { className?: string }) {
               className="stroke-foreground"
             />
           </g>
-          <g style={hand(60, elapsed)}>
+          <g style={hand(60, elapsed)} className="motion-reduce:hidden">
             <line
               x1="50"
               y1="56"

@@ -42,7 +42,6 @@ function condition(code: number): { condition: string; sky: Sky } {
 
 export async function weather(): Promise<Weather | null> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
 
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.search = new URLSearchParams({
@@ -51,14 +50,15 @@ export async function weather(): Promise<Weather | null> {
     current: "temperature_2m,weather_code,is_day",
     daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset",
     hourly: "precipitation_probability,precipitation",
-    timezone: "auto",
+    timezone: process.env.TZ || "auto",
     forecast_days: "1",
   }).toString();
 
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
-    if (!response.ok) return null;
+    if (!response.ok) return failed();
     const data = await response.json();
+    cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
     return {
       temperature: Math.round(data.current.temperature_2m),
       ...condition(data.current.weather_code),
@@ -73,8 +73,13 @@ export async function weather(): Promise<Weather | null> {
       })),
     };
   } catch {
-    return null;
+    return failed();
   }
+}
+
+function failed() {
+  cacheLife({ stale: 30, revalidate: 60, expire: 120 });
+  return null;
 }
 
 export function rainNote(forecast: Weather, now: Date) {

@@ -8,19 +8,14 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
-import {
-  NoteDialog,
-  SortableSticky,
-  useNotes,
-  type Note,
-} from "@/components/note-board";
-import { TabPill } from "@/components/motion";
+import { SortableSticky } from "@/components/note-board";
+import { NoteDialog } from "@/components/note-dialog";
 import { QuickAdd } from "@/components/quick-add";
 import { SortableList } from "@/components/sortable";
 import { HEADING, SUBTITLE } from "@/components/section";
-import { useTaskRows, type Task } from "@/components/task-list";
+
 import {
   ALL,
   matchesProject,
@@ -31,10 +26,14 @@ import {
   useSettledOrder,
 } from "@/components/task-filters";
 import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useNotes, type Note } from "@/components/use-notes";
+import { useTaskRows, type Task } from "@/components/use-task-rows";
+import { ViewTabs } from "@/components/view-tabs";
+import { noteTime } from "@/lib/note-text";
+import { useNow } from "@/lib/use-now";
+import { useShortcut } from "@/lib/use-shortcut";
 import { cn } from "@/lib/utils";
 import { isOverdue } from "@/lib/when";
-import { noteTime } from "@/lib/note-text";
 
 const NOTES = 8;
 
@@ -111,45 +110,22 @@ export function TodayTasks({
   items,
   limit,
   today,
-  tomorrow,
   now,
   projects,
 }: {
   items: Task[];
   limit: number;
   today: string;
-  tomorrow: string;
   now: string;
   projects: string[];
 }) {
-  const { tasks, row, reorder } = useTaskRows(
-    items,
-    today,
-    tomorrow,
-    now,
-    projects,
-  );
+  const { tasks, row, reorder } = useTaskRows(items, today, now, projects);
   const [view, setView] = useState<View>("all");
   const [project, setProject] = useState(ALL);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey)
-        return;
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (
-        target?.closest("input, textarea, [contenteditable=true]") ||
-        document.querySelector("[role=dialog]")
-      )
-        return;
-      event.preventDefault();
-      setSearching(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useShortcut("/", () => setSearching(true), !searching);
 
   const { sorted, late } = useSettledOrder(tasks, today, now);
   const open = sorted.filter((t) => !t.done);
@@ -223,36 +199,28 @@ export function TodayTasks({
             />
           ) : (
             <div className="flex min-w-0 items-center gap-1 animate-in fade-in duration-200 motion-reduce:animate-none">
-              <ToggleGroup
-                value={[view]}
-                onValueChange={(next) =>
-                  next.length && setView(next[next.length - 1] as View)
-                }
-                spacing={1}
-                aria-label="Show tasks"
-                className="rounded-full p-0.5"
-              >
-                {VIEWS.map((v) => (
-                  <ToggleGroupItem
-                    key={v.value}
-                    value={v.value}
-                    className="relative isolate h-7 gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground"
-                  >
-                    {view === v.value && <TabPill id="today-tab" />}
-                    {v.label}
+              <ViewTabs
+                id="today-tab"
+                label="Show tasks"
+                value={view}
+                onChange={setView}
+                dense
+                tabs={VIEWS.map((v) => ({
+                  ...v,
+                  extra: (
                     <span
                       className={cn(
                         "tabular-nums",
                         v.value === "today" && overdue > 0
-                          ? "text-signal"
+                          ? "text-signal-ink"
                           : "text-faint",
                       )}
                     >
                       {count(v.value)}
                     </span>
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+                  ),
+                }))}
+              />
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -310,12 +278,13 @@ export function TodayTasks({
 export function TodayNotes({
   items,
   total,
-  now,
+  now: initialNow,
 }: {
   items: Note[];
   total: number;
   now: number;
 }) {
+  const now = useNow(60_000) ?? initialNow;
   const notes = useNotes(items, { refreshOnClose: true });
   const shown = notes.list.slice(0, NOTES);
   const more = total - items.length + notes.list.length - shown.length;
@@ -379,7 +348,8 @@ export function TodayNotes({
       <NoteDialog
         note={notes.current}
         isDraft={notes.isDraft}
-        saving={notes.saving}
+        status={notes.status}
+        onRetry={notes.retry}
         now={now}
         onChange={notes.update}
         onClose={notes.close}

@@ -2,34 +2,19 @@
 
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect } from "react";
 
 import { Card } from "@/components/section";
 import { LINKS } from "@/lib/links";
+import { useShortcut } from "@/lib/use-shortcut";
 
-function isTyping(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
-  );
-}
+const DIGIT = /^[0-9]$/;
 
 export function QuickLinks() {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target) || document.querySelector("[role=dialog]"))
-        return;
-      if (!/^[0-9]$/.test(event.key)) return;
-      const link = LINKS[(Number(event.key) + 9) % 10];
-      if (!link) return;
-      event.preventDefault();
-      window.open(link.href, "_blank", "noopener,noreferrer");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useShortcut(DIGIT, (event) => {
+    const link = LINKS[(Number(event.key) + 9) % 10];
+    if (!link) return false;
+    window.open(link.href, "_blank", "noopener,noreferrer");
+  });
 
   return (
     <Card

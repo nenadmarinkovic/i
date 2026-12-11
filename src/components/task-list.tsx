@@ -6,49 +6,27 @@ import {
   Calendar03Icon,
   CheckListIcon,
   CheckmarkCircle02Icon,
-  Clock01Icon,
   Delete02Icon,
   Folder01Icon,
   FolderLibraryIcon,
   Idea01Icon,
   InfinityIcon,
-  RepeatIcon,
   Search01Icon,
   Sun03Icon,
   SunriseIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { startTransition, useEffect, useOptimistic, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 
-import {
-  deleteTask,
-  deleteTasks,
-  renameTask,
-  reorderTasks,
-  setTaskDone,
-  updateTask,
-} from "@/app/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import {
-  DateField,
-  EditorRow,
-  ItemEditor,
-  PriorityField,
-  ProjectField,
-  RepeatField,
-  TimeField,
-} from "@/components/item-fields";
 import {
   Empty,
   Group,
-  ItemRow,
   Keys,
   ListPage,
   Numbers,
   Panel,
-  When,
 } from "@/components/item-row";
-import { TabPill } from "@/components/motion";
 import { QuickAdd } from "@/components/quick-add";
 import {
   ALL,
@@ -65,117 +43,25 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toggle } from "@/components/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Priority } from "@/lib/priority";
+import { useTaskRows, type Task } from "@/components/use-task-rows";
+import { ViewTabs } from "@/components/view-tabs";
+import { useMounted } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
-import { isOverdue, repeatLabel, whenLabel, type Repeat } from "@/lib/when";
 
-export type Task = {
-  id: string;
-  text: string;
-  day: string | null;
-  time: string | null;
-  repeat: Repeat | null;
-  priority: Priority;
-  project: string | null;
-  position: number | null;
-  done: boolean;
-};
+export type { Task } from "@/components/use-task-rows";
 
 export type View = "date" | "project";
 
 const slug = (name: string) =>
   `project-${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}`;
 
-function Views({
-  value,
-  onChange,
-}: {
-  value: View;
-  onChange: (view: View) => void;
-}) {
-  const views: Array<{
-    value: View;
-    label: string;
-    icon: typeof Calendar03Icon;
-  }> = [
-    { value: "date", label: "By date", icon: Calendar03Icon },
-    { value: "project", label: "By project", icon: Folder01Icon },
-  ];
-  return (
-    <ToggleGroup
-      value={[value]}
-      onValueChange={(next) =>
-        next.length && onChange(next[next.length - 1] as View)
-      }
-      spacing={1}
-      aria-label="Group tasks"
-      className="rounded-full p-0.5"
-    >
-      {views.map((view) => (
-        <ToggleGroupItem
-          key={view.value}
-          value={view.value}
-          className="relative isolate h-7 gap-1.5 rounded-full px-3 text-[0.8125rem] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground"
-        >
-          {value === view.value && <TabPill id="task-view" />}
-          <HugeiconsIcon icon={view.icon} size={14} strokeWidth={1.75} />
-          {view.label}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
-}
-
-type Fields = Pick<Task, "day" | "time" | "repeat" | "priority" | "project">;
-
-type Change =
-  | { type: "toggle"; id: string; done: boolean }
-  | { type: "rename"; id: string; text: string }
-  | ({ type: "update"; id: string } & Fields)
-  | { type: "delete"; id: string }
-  | { type: "delete-many"; ids: string[] }
-  | { type: "reorder"; ids: string[] };
-
-function apply(items: Task[], change: Change): Task[] {
-  switch (change.type) {
-    case "toggle":
-      return items.map((t) =>
-        t.id === change.id ? { ...t, done: change.done } : t,
-      );
-    case "rename":
-      return items.map((t) =>
-        t.id === change.id ? { ...t, text: change.text } : t,
-      );
-    case "update":
-      return items.map((t) =>
-        t.id === change.id
-          ? {
-              ...t,
-              day: change.day,
-              time: change.time,
-              repeat: change.repeat,
-              priority: change.priority,
-              project: change.project,
-            }
-          : t,
-      );
-    case "delete":
-      return items.filter((t) => t.id !== change.id);
-    case "reorder": {
-      const place = new Map(change.ids.map((id, index) => [id, index]));
-      return items.map((t) =>
-        place.has(t.id) ? { ...t, position: place.get(t.id)! } : t,
-      );
-    }
-    case "delete-many": {
-      const gone = new Set(change.ids);
-      return items.filter((t) => !gone.has(t.id));
-    }
-  }
-}
+const VIEWS = [
+  { value: "date" as const, label: "By date", icon: Calendar03Icon },
+  { value: "project" as const, label: "By project", icon: Folder01Icon },
+];
 
 function MacStatus({ mac }: { mac: { seen: string; age: number } | null }) {
+  const mounted = useMounted();
   const seen = mac?.seen ?? null;
   const age = mac?.age ?? null;
   const connected = age !== null && age < 120;
@@ -197,184 +83,15 @@ function MacStatus({ mac }: { mac: { seen: string; age: number } | null }) {
         </span>
       ) : (
         <span className="text-muted-foreground">
-          {seen
-            ? `Mac last seen ${new Date(seen).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}`
-            : "Mac not connected yet"}
+          {!seen
+            ? "Mac not connected yet"
+            : mounted
+              ? `Mac last seen ${new Date(seen).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}`
+              : "Mac last seen"}
         </span>
       )}
     </p>
   );
-}
-
-export function useTaskRows(
-  items: Task[],
-  today: string,
-  tomorrow: string,
-  now: string,
-  projects: string[] = [],
-) {
-  const [tasks, change] = useOptimistic(items, apply);
-  const [selected, setSelected] = useState<Set<string> | null>(null);
-
-  const toggleSelected = (id: string) =>
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
-  function run(next: Change, action: () => Promise<void>) {
-    startTransition(async () => {
-      change(next);
-      await action();
-    });
-  }
-
-  const save = (task: Task, patch: Partial<Fields>) => {
-    const next = {
-      day: task.day,
-      time: task.time,
-      repeat: task.repeat,
-      priority: task.priority,
-      project: task.project,
-      ...patch,
-    };
-    if (next.day === null) {
-      next.time = null;
-      next.repeat = null;
-    }
-    run({ type: "update", id: task.id, ...next }, () =>
-      updateTask(
-        task.id,
-        next.day,
-        next.time,
-        next.repeat,
-        next.priority,
-        next.project,
-      ),
-    );
-  };
-
-  const row = (
-    task: Task,
-    group?: string,
-    flat = false,
-    showProject = true,
-    sortable = false,
-  ) => {
-    const overdue = isOverdue(task, today, now);
-    const when = task.day
-      ? !flat && (group === "today" || group === "tomorrow")
-        ? task.time
-        : whenLabel(task.day, task.time, today)
-      : null;
-    const project = showProject ? task.project : null;
-    const aside =
-      task.repeat || when || project ? (
-        <>
-          {project && <When icon={Folder01Icon}>{project}</When>}
-          {task.repeat && task.day && !flat && (
-            <When icon={RepeatIcon}>{repeatLabel(task.repeat, task.day)}</When>
-          )}
-          {when && (
-            <When icon={task.time ? Clock01Icon : Calendar03Icon}>{when}</When>
-          )}
-        </>
-      ) : undefined;
-    return (
-      <ItemRow
-        key={task.id}
-        text={task.text}
-        done={task.done}
-        priority={task.priority}
-        urgent={overdue}
-        aside={aside}
-        editor={
-          <ItemEditor
-            label={`Edit "${task.text}"`}
-            title={task.text}
-            onDelete={() =>
-              run({ type: "delete", id: task.id }, () => deleteTask(task.id))
-            }
-          >
-            <EditorRow label="Date">
-              <DateField
-                value={task.day}
-                onChange={(day) => save(task, { day })}
-                today={today}
-                optional
-              />
-            </EditorRow>
-            <EditorRow label="Time">
-              <TimeField
-                value={task.time}
-                onChange={(time) =>
-                  save(task, { time, day: task.day ?? today })
-                }
-              />
-            </EditorRow>
-            <EditorRow label="Repeat">
-              <RepeatField
-                value={task.repeat}
-                onChange={(repeat) =>
-                  save(task, { repeat, day: task.day ?? today })
-                }
-                day={task.day ?? today}
-              />
-            </EditorRow>
-            <EditorRow label="Priority">
-              <PriorityField
-                value={task.priority}
-                onChange={(priority) => save(task, { priority })}
-              />
-            </EditorRow>
-            <EditorRow label="Project">
-              <ProjectField
-                value={task.project}
-                onChange={(project) => save(task, { project })}
-                projects={projects}
-              />
-            </EditorRow>
-          </ItemEditor>
-        }
-        onToggle={() =>
-          run({ type: "toggle", id: task.id, done: !task.done }, () =>
-            setTaskDone(task.id, !task.done),
-          )
-        }
-        onDelete={() =>
-          run({ type: "delete", id: task.id }, () => deleteTask(task.id))
-        }
-        onRename={(value) =>
-          run({ type: "rename", id: task.id, text: value }, () =>
-            renameTask(task.id, value),
-          )
-        }
-        selected={selected?.has(task.id)}
-        onSelect={selected ? () => toggleSelected(task.id) : undefined}
-        sortId={sortable && !selected ? task.id : undefined}
-      />
-    );
-  };
-
-  const selection = {
-    active: selected !== null,
-    ids: selected ?? new Set<string>(),
-    start: () => setSelected(new Set()),
-    stop: () => setSelected(null),
-    set: (ids: string[]) => setSelected(new Set(ids)),
-    remove: (ids: string[]) => {
-      setSelected(null);
-      if (ids.length === 0) return;
-      run({ type: "delete-many", ids }, () => deleteTasks(ids));
-    },
-  };
-
-  const reorder = (ids: string[]) =>
-    run({ type: "reorder", ids }, () => reorderTasks(ids));
-
-  return { tasks, row, selection, reorder };
 }
 
 export function TaskList({
@@ -397,7 +114,6 @@ export function TaskList({
   const { tasks, row, selection, reorder } = useTaskRows(
     items,
     today,
-    tomorrow,
     now,
     projects,
   );
@@ -418,6 +134,7 @@ export function TaskList({
   };
 
   const [query, setQuery] = useState("");
+  const search = useDeferredValue(query);
   const [project, setProject] = useState(ALL);
   const [priority, setPriority] = useState(ALL);
   const [showDone, setShowDone] = useState(true);
@@ -429,7 +146,7 @@ export function TaskList({
   const visible = sorted.filter(
     (t) =>
       (showDone || !t.done) &&
-      matchesQuery(t, query) &&
+      matchesQuery(t, search) &&
       matchesProject(t, project) &&
       matchesPriority(t, priority),
   );
@@ -672,7 +389,13 @@ export function TaskList({
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Views value={by} onChange={(view) => show(view)} />
+              <ViewTabs
+                id="task-view"
+                label="Group tasks"
+                value={by}
+                onChange={(view) => show(view)}
+                tabs={VIEWS}
+              />
               <div className="flex flex-wrap items-center gap-2">
                 <ProjectFilter
                   value={project}

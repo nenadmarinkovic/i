@@ -1,9 +1,9 @@
 import "server-only";
 
-import { db } from "@/lib/db";
+import { db, reorderRows } from "@/lib/db";
 import { localDay } from "@/lib/dates";
 import type { Priority } from "@/lib/priority";
-import { nextDue, type Repeat } from "@/lib/when";
+import { anchorOf, nextDue, type Repeat } from "@/lib/when";
 
 export type Task = {
   id: string;
@@ -32,6 +32,10 @@ export function tasks(doneSince: Date): Task[] {
   }));
 }
 
+const insert = db.prepare(
+  "INSERT INTO tasks (id, text, due_day, due_time, repeat, priority, project, anchor_day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+);
+
 export function addTask(
   id: string,
   text: string,
@@ -40,28 +44,19 @@ export function addTask(
   repeat: Repeat | null,
   priority: Priority,
   project: string | null = null,
+  anchor: number | null = null,
 ) {
-  db.prepare("INSERT INTO tasks (id, text, due_day, due_time, repeat, priority, project, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
-    id,
-    text,
-    day,
-    day ? time : null,
-    day ? repeat : null,
-    priority,
-    project,
-    new Date().toISOString(),
-  );
+  insert.run(id, text, day, day ? time : null, day ? repeat : null, priority, project, day && repeat ? anchor : null, new Date().toISOString());
 }
 
+const update = db.prepare(`
+  UPDATE tasks SET anchor_day = CASE WHEN due_day IS :day AND repeat IS :repeat THEN anchor_day END,
+    due_day = :day, due_time = :time, repeat = :repeat, priority = :priority, project = :project
+  WHERE id = :id
+`);
+
 export function updateTask(id: string, day: string | null, time: string | null, repeat: Repeat | null, priority: Priority, project: string | null) {
-  db.prepare("UPDATE tasks SET due_day = ?, due_time = ?, repeat = ?, priority = ?, project = ? WHERE id = ?").run(
-    day,
-    day ? time : null,
-    day ? repeat : null,
-    priority,
-    project,
-    id,
-  );
+  update.run({ id, day, time: day ? time : null, repeat: day ? repeat : null, priority, project });
 }
 
 const byId = db.prepare(
@@ -75,23 +70,41 @@ export function task(id: string): Task | null {
   return { ...rest, done: doneAt !== null };
 }
 
-const one = db.prepare("SELECT text, due_day AS day, due_time AS time, repeat, priority, project, next_id AS nextId FROM tasks WHERE id = ?");
+const one = db.prepare(
+  "SELECT text, due_day AS day, due_time AS time, repeat, priority, project, anchor_day AS anchor, next_id AS nextId FROM tasks WHERE id = ?",
+);
+const finish = db.prepare("UPDATE tasks SET done_at = ? WHERE id = ?");
+const link = db.prepare("UPDATE tasks SET next_id = ? WHERE id = ?");
+const dropOpen = db.prepare("DELETE FROM tasks WHERE id = ? AND done_at IS NULL");
+const remove = db.prepare("DELETE FROM tasks WHERE id = ?");
+const rename = db.prepare("UPDATE tasks SET text = ? WHERE id = ?");
+const doneAt = db.prepare("SELECT done_at AS doneAt FROM tasks WHERE id = ?");
+
+type Row = {
+  text: string;
+  day: string | null;
+  time: string | null;
+  repeat: Repeat | null;
+  priority: Priority;
+  project: string | null;
+  anchor: number | null;
+  nextId: string | null;
+};
 
 export function setTaskDone(id: string, done: boolean) {
   db.exec("BEGIN");
   try {
-    db.prepare("UPDATE tasks SET done_at = ? WHERE id = ?").run(done ? new Date().toISOString() : null, id);
-    const row = one.get(id) as
-      | { text: string; day: string | null; time: string | null; repeat: Repeat | null; priority: Priority; project: string | null; nextId: string | null }
-      | undefined;
+    finish.run(done ? new Date().toISOString() : null, id);
+    const row = one.get(id) as Row | undefined;
     if (row?.repeat && row.day && done && !row.nextId) {
       const next = crypto.randomUUID();
-      addTask(next, row.text, nextDue(row.day, row.repeat, localDay(new Date())), row.time, row.repeat, row.priority, row.project);
-      db.prepare("UPDATE tasks SET next_id = ? WHERE id = ?").run(next, id);
+      const anchor = row.anchor ?? anchorOf(row.day);
+      addTask(next, row.text, nextDue(row.day, row.repeat, localDay(new Date()), anchor), row.time, row.repeat, row.priority, row.project, anchor);
+      link.run(next, id);
     }
     if (row?.nextId && !done) {
-      db.prepare("DELETE FROM tasks WHERE id = ? AND done_at IS NULL").run(row.nextId);
-      db.prepare("UPDATE tasks SET next_id = NULL WHERE id = ?").run(id);
+      dropOpen.run(row.nextId);
+      link.run(null, id);
     }
     db.exec("COMMIT");
   } catch (error) {
@@ -101,23 +114,14 @@ export function setTaskDone(id: string, done: boolean) {
 }
 
 export function deleteTask(id: string) {
-  db.prepare("DELETE FROM tasks WHERE id = ?").run(id);
+  remove.run(id);
 }
 
 export function reorderTasks(ids: string[]) {
-  const place = db.prepare("UPDATE tasks SET position = ? WHERE id = ?");
-  db.exec("BEGIN");
-  try {
-    ids.forEach((id, index) => place.run(index, id));
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+  reorderRows("tasks", ids);
 }
 
 export function deleteTasks(ids: string[]) {
-  const remove = db.prepare("DELETE FROM tasks WHERE id = ?");
   db.exec("BEGIN");
   try {
     for (const id of ids) remove.run(id);
@@ -129,7 +133,7 @@ export function deleteTasks(ids: string[]) {
 }
 
 export function renameTask(id: string, text: string) {
-  db.prepare("UPDATE tasks SET text = ? WHERE id = ?").run(text, id);
+  rename.run(text, id);
 }
 
 const due = db.prepare(`
@@ -147,7 +151,7 @@ export function dueTasks(now: Date) {
 }
 
 export function markTaskDone(id: string) {
-  const row = db.prepare("SELECT done_at AS doneAt FROM tasks WHERE id = ?").get(id) as { doneAt: string | null } | undefined;
+  const row = doneAt.get(id) as { doneAt: string | null } | undefined;
   if (!row) return false;
   if (row.doneAt === null) setTaskDone(id, true);
   return true;

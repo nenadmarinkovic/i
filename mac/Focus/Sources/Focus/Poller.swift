@@ -182,7 +182,7 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
         if action == Self.doneAction, let id {
             Task { _ = await sync.post("api/mac/reminders/done", ReminderDone(id: id)) }
         } else if action == UNNotificationDefaultActionIdentifier {
-            NSWorkspace.shared.open(sync.config.url.appending(path: "reminders"))
+            NSWorkspace.shared.open(sync.config.url.appending(path: "tasks"))
         }
     }
 }

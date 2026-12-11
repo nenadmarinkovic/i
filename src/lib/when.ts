@@ -25,7 +25,7 @@ function lastDate(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate();
 }
 
-function step(day: string, repeat: Repeat) {
+function step(day: string, repeat: Repeat, anchor: number) {
   const date = new Date(`${day}T12:00:00`);
   if (repeat === "day") return addDays(date, 1);
   if (repeat === "week") return addDays(date, 7);
@@ -33,12 +33,16 @@ function step(day: string, repeat: Repeat) {
   const months = repeat === "month" ? 1 : 12;
   const year = date.getFullYear() + Math.floor((date.getMonth() + months) / 12);
   const month = (date.getMonth() + months) % 12;
-  return new Date(year, month, Math.min(date.getDate(), lastDate(year, month)), 12);
+  return new Date(year, month, Math.min(anchor, lastDate(year, month)), 12);
 }
 
-export function nextDue(day: string, repeat: Repeat, today: string) {
-  let next = localDay(step(day, repeat));
-  while (next <= today) next = localDay(step(next, repeat));
+export function anchorOf(day: string) {
+  return Number(day.slice(8, 10));
+}
+
+export function nextDue(day: string, repeat: Repeat, today: string, anchor = anchorOf(day)) {
+  let next = localDay(step(day, repeat, anchor));
+  while (next <= today) next = localDay(step(next, repeat, anchor));
   return next;
 }
 

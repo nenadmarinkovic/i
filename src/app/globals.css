@@ -42,6 +42,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
   --color-faint: var(--faint);
   --color-hover: var(--hover);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -68,7 +69,7 @@
   --secondary-foreground: #1f1a24;
   --muted: #f1eee8;
   --muted-foreground: #655d6a;
-  --faint: #766d7b;
+  --faint: #6e6573;
   --accent: #f1eee8;
   --accent-foreground: #1f1a24;
   --destructive: oklch(0.5 0.16 25);
@@ -82,6 +83,7 @@
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
   --signal: #ff5e00;
+  --signal-ink: #b93d0a;
   --hover: color-mix(in oklab, var(--muted) 50%, var(--card));
   --selection: color-mix(in oklab, var(--foreground) 16%, transparent);
   --sidebar: #f1eee8;
@@ -107,7 +109,8 @@
   --secondary-foreground: #ededed;
   --muted: #1c1c1c;
   --muted-foreground: #a3a3a3;
-  --faint: #808080;
+  --faint: #8a8a8a;
+  --signal-ink: #ff5e00;
   --accent: #1a1a1a;
   --accent-foreground: #ededed;
   --destructive: oklch(0.68 0.17 22);

@@ -10,7 +10,19 @@ Personal start page and daily organizer at i.nenadmarinkovic.com: today and weat
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
+npm test
+```
+
+`.env.example` lists every setting. In production the server refuses to start without `AUTH_SECRET` (at least 32 characters), `ADMIN_PASSWORD` and `FOCUS_TOKEN`; `TZ` defaults to `Europe/Vienna`. Sessions are stored in the database, so signing out ends that session on the server. Login allows a few failed attempts per address before pausing; behind a reverse proxy, make sure it sets `X-Forwarded-For`. Schema changes are numbered steps tracked with `PRAGMA user_version` and run once at startup.
+
+## Backups
+
+`npm run backup` writes a compressed, integrity-checked copy of the database to `backups/` (or `BACKUP_DIR`), keeps the newest 30 (`BACKUP_KEEP`), and copies them with rsync to `BACKUP_REMOTE` when set. On the server, run it nightly from cron:
+
+```cron
+15 3 * * * cd /path/to/i && BACKUP_REMOTE=user@host:i-backups/ npm run backup
 ```
 
 ## Chat

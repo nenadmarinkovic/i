@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isoDate, MAX_SESSION_MS, UUID } from "@/lib/checks";
 import { db } from "@/lib/db";
 
 export type FocusSession = {
@@ -11,14 +12,6 @@ export type FocusSession = {
   running: boolean;
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function isoDate(value: unknown) {
-  if (typeof value !== "string") return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 export function parseSession(body: unknown): FocusSession | string {
   if (typeof body !== "object" || body === null) return "body must be a JSON object";
   const { id, start, end, plannedMinutes, completed, running = false } = body as Record<string, unknown>;
@@ -28,6 +21,7 @@ export function parseSession(body: unknown): FocusSession | string {
   const endDate = isoDate(end);
   if (!startDate || !endDate) return "start and end must be ISO 8601 dates";
   if (endDate < startDate) return "end must not be before start";
+  if (endDate.getTime() - startDate.getTime() > MAX_SESSION_MS) return "a session can be at most 24 hours";
   if (!Number.isInteger(plannedMinutes) || (plannedMinutes as number) < 1 || (plannedMinutes as number) > 1440) {
     return "plannedMinutes must be an integer from 1 to 1440";
   }

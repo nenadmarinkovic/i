@@ -6,7 +6,6 @@ import { FocusControls } from "@/components/focus-controls";
 import { Card } from "@/components/section";
 import { TodayNotes, TodayTasks } from "@/components/today-lists";
 import {
-  addDays,
   capitalize,
   formatMinutes,
   localDay,
@@ -109,7 +108,6 @@ export async function Dashboard({
   const monday = startOfWeek(now);
   const dayStart = startOfDay(now);
   const today = localDay(now);
-  const tomorrow = localDay(addDays(now, 1));
   const time = clockNow(now);
 
   const focusSessions = sessionsSince(monday);
@@ -199,7 +197,7 @@ export async function Dashboard({
             live ? (
               <span className="text-foreground">On {SITES[live.site]} now</span>
             ) : target.scroll !== null ? (
-              <span className={cn(overBudget && "font-medium text-signal")}>
+              <span className={cn(overBudget && "font-medium text-signal-ink")}>
                 {overBudget
                   ? `${formatMinutes(scrollToday - target.scroll)} over budget`
                   : `${formatMinutes(target.scroll - scrollToday)} left`}
@@ -230,7 +228,6 @@ export async function Dashboard({
             items={topTasks}
             limit={LIMIT}
             today={today}
-            tomorrow={tomorrow}
             now={time}
           />
           <TodayNotes items={noteItems} total={allNotes.length} now={nowMs} />

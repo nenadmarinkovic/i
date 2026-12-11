@@ -14,6 +14,7 @@ import {
 } from "@/components/sortable";
 import { PRESS, SPRING } from "@/components/motion";
 import { PriorityFlag } from "@/components/item-fields";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -42,15 +43,7 @@ export function ListPage({
 }) {
   return (
     <div className="flex flex-col gap-12 sm:gap-14">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
-        <div className="flex flex-col gap-3">
-          <h1 className="font-display text-[2.25rem] leading-none tracking-tight sm:text-[2.75rem]">
-            {title}
-          </h1>
-          <p className="text-[0.9375rem] text-muted-foreground">{summary}</p>
-        </div>
-        {action}
-      </header>
+      <PageHeader title={title} summary={summary} action={action} />
       <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
         <div className="-mx-4 flex min-w-0 flex-col gap-2">{children}</div>
         <aside className="flex flex-col gap-10">{aside}</aside>
@@ -88,7 +81,7 @@ export function Group({
       <h2
         className={cn(
           "flex h-10 items-center gap-3.5 pr-4 pl-2 text-sm font-medium text-muted-foreground",
-          tone === "signal" && "text-signal",
+          tone === "signal" && "text-signal-ink",
         )}
       >
         <span aria-hidden className="-mr-1 w-4 shrink-0" />
@@ -163,6 +156,13 @@ function ItemRowView({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
   const [pop, setPop] = useState(false);
+  const renamable = !selecting && onRename !== undefined && !done;
+
+  function edit() {
+    if (!renamable) return;
+    setDraft(text);
+    setEditing(true);
+  }
 
   function save() {
     setEditing(false);
@@ -179,11 +179,8 @@ function ItemRowView({
         else if (ref) ref.current = node;
       }}
       style={drag?.style}
-      {...drag?.props}
-      className={cn(
-        "rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/35",
-        drag && "cursor-grab active:cursor-grabbing",
-      )}
+      {...drag?.pointer}
+      className={cn("rounded-xl", drag && "cursor-grab active:cursor-grabbing")}
     >
       <motion.div
         layout={sorting.active ? false : "position"}
@@ -198,16 +195,17 @@ function ItemRowView({
           (selected || drag?.dragging) && "bg-muted hover:bg-muted",
         )}
       >
-        <span
-          aria-hidden
-          className={cn(
-            "-mr-1 flex w-4 shrink-0 items-center justify-center self-stretch",
-            drag &&
-              "cursor-grab text-muted-foreground transition-colors duration-150 hover:text-foreground active:cursor-grabbing",
-          )}
-        >
-          {drag && <Grip className="size-2.5" />}
-        </span>
+        {drag ? (
+          <span
+            {...drag.handle}
+            aria-label={`Move "${text}"`}
+            className="-mr-1 flex w-4 shrink-0 cursor-grab items-center justify-center self-stretch rounded-md text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 active:cursor-grabbing"
+          >
+            <Grip className="size-2.5" />
+          </span>
+        ) : (
+          <span aria-hidden className="-mr-1 w-4 shrink-0 self-stretch" />
+        )}
         <motion.span
           className="flex w-5 shrink-0 justify-center"
           whileHover={{ scale: 1.08 }}
@@ -265,12 +263,22 @@ function ItemRowView({
             />
           ) : (
             <span
-              onClick={() =>
-                !selecting && onRename && !done && setEditing(true)
+              onClick={edit}
+              onKeyDown={
+                renamable
+                  ? (event) => {
+                      if (event.key !== "Enter" && event.key !== "F2") return;
+                      event.preventDefault();
+                      edit();
+                    }
+                  : undefined
               }
+              role={renamable ? "button" : undefined}
+              tabIndex={renamable ? 0 : undefined}
+              aria-label={renamable ? `Rename "${text}"` : undefined}
               className={cn(
-                "min-w-0 flex-1 text-[0.9375rem] leading-snug text-pretty text-foreground transition-colors duration-300",
-                onRename && !done && "cursor-text",
+                "min-w-0 flex-1 rounded-md text-[0.9375rem] leading-snug text-pretty text-foreground outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring/35",
+                renamable && "cursor-text",
                 done && "text-faint",
               )}
             >
@@ -293,7 +301,7 @@ function ItemRowView({
                 done
                   ? "text-faint"
                   : urgent
-                    ? "font-medium text-signal"
+                    ? "font-medium text-signal-ink"
                     : "text-muted-foreground",
               )}
             >
@@ -416,7 +424,7 @@ export function Numbers({
           <dd
             className={cn(
               "figure text-[1.75rem]",
-              item.tone === "signal" && item.value > 0 && "text-signal",
+              item.tone === "signal" && item.value > 0 && "text-signal-ink",
             )}
           >
             {item.value}

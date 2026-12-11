@@ -21,8 +21,10 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   createContext,
+  useCallback,
   useContext,
   useId,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -106,10 +108,14 @@ export function SortableList({
     onReorder(arrayMove(ids, from, to));
   };
 
-  const sorting: Sorting = {
-    active,
-    dropped: () => Date.now() - droppedAt.current < 250,
-  };
+  const dropped = useCallback(
+    () => Date.now() - droppedAt.current < 250,
+    [],
+  );
+  const sorting = useMemo<Sorting>(
+    () => ({ active, dropped }),
+    [active, dropped],
+  );
 
   return (
     <SortingContext.Provider value={sorting}>
@@ -138,6 +144,7 @@ export function useSortableItem(id: string) {
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -149,16 +156,20 @@ export function useSortableItem(id: string) {
     zIndex: isDragging ? 20 : undefined,
     touchAction: "manipulation",
   };
-  const handlers = Object.fromEntries(
-    Object.entries(listeners ?? {}).map(([name, handler]) => [
-      name,
-      guard(handler as (event: SyntheticEvent) => void),
-    ]),
-  );
+  const handlers: Record<string, (event: SyntheticEvent) => void> =
+    Object.fromEntries(
+      Object.entries(listeners ?? {}).map(([name, handler]) => [
+        name,
+        guard(handler as (event: SyntheticEvent) => void),
+      ]),
+    );
+  const { onKeyDown, ...pointer } = handlers;
   return {
     setNode: setNodeRef,
     style,
     props: { ...attributes, ...handlers },
+    pointer,
+    handle: { ...attributes, onKeyDown, ref: setActivatorNodeRef },
     dragging: isDragging,
   };
 }

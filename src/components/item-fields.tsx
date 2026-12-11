@@ -13,7 +13,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { Calendar } from "@/components/ui/calendar";
@@ -163,7 +163,7 @@ export function DateField({
               label={value ? dayLabel(value, today) : "Date"}
               active={value !== null}
               clearable={optional}
-              tone={value !== null && value < today ? "text-signal" : undefined}
+              tone={value !== null && value < today ? "text-signal-ink" : undefined}
             />
           }
         />
@@ -266,13 +266,7 @@ export function TimeField({
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <Input
-            type="time"
-            value={value ?? ""}
-            onChange={(event) => onChange(event.target.value || null)}
-            aria-label="Exact time"
-            className="h-8 flex-1 border-0 bg-muted tabular-nums dark:bg-muted"
-          />
+          <ExactTime key={value ?? ""} value={value} onCommit={onChange} />
           <button
             type="button"
             onClick={() => pick(inAnHour())}
@@ -286,6 +280,53 @@ export function TimeField({
         </Option>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function ExactTime({
+  value,
+  onCommit,
+}: {
+  value: string | null;
+  onCommit: (time: string | null) => void;
+}) {
+  const [draft, setDraft] = useState(value ?? "");
+  const latest = useRef({ draft, value, onCommit, sent: value });
+
+  useEffect(() => {
+    latest.current = { ...latest.current, draft, value, onCommit };
+  });
+
+  useEffect(
+    () => () => {
+      const { draft, sent, onCommit } = latest.current;
+      const next = draft || null;
+      if (next !== sent) onCommit(next);
+    },
+    [],
+  );
+
+  function commit() {
+    const next = draft || null;
+    if (next === latest.current.sent) return;
+    latest.current.sent = next;
+    onCommit(next);
+  }
+
+  return (
+    <Input
+      type="time"
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        commit();
+      }}
+      aria-label="Exact time"
+      className="h-8 flex-1 border-0 bg-muted tabular-nums dark:bg-muted"
+    />
   );
 }
 

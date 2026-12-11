@@ -2,7 +2,7 @@
 
 import { ArrowTurnBackwardIcon, CheckmarkCircle02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 
 import { addTask } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -13,17 +13,11 @@ import { Spinner } from "@/components/ui/spinner";
 import { localDay } from "@/lib/dates";
 import { parsePriority, type Priority } from "@/lib/priority";
 import { parseProject } from "@/lib/project";
+import { runAction } from "@/lib/run-action";
+import { useShortcut } from "@/lib/use-shortcut";
 import { parseWhen, type Repeat } from "@/lib/when";
 
 const SHORTCUT = "n";
-
-function isTyping(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
-  );
-}
 
 export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean; projects?: string[] }) {
   const [open, setOpen] = useState(false);
@@ -37,18 +31,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== SHORTCUT) return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTyping(event.target) || document.querySelector("[role=dialog]"))
-        return;
-      event.preventDefault();
-      setOpen(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useShortcut(SHORTCUT, () => setOpen(true));
 
   function reset() {
     setText("");
@@ -88,7 +71,8 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
     const id = crypto.randomUUID();
     const label = trimmed;
     startTransition(async () => {
-      await addTask(id, label, values.day, dated ? values.time : null, dated ? values.repeat : null, values.priority, values.project);
+      const result = await runAction(() => addTask(id, label, values.day, dated ? values.time : null, dated ? values.repeat : null, values.priority, values.project));
+      if (!result.ok) return;
       reset();
       if (again) {
         setAdded(label);
@@ -193,7 +177,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
           <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
             {added ? (
               <>
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} strokeWidth={1.75} className="shrink-0 text-signal" />
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} strokeWidth={1.75} className="shrink-0 text-signal-ink" />
                 <span className="truncate text-foreground">Added “{added}”</span>
               </>
             ) : (

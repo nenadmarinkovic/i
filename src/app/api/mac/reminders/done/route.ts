@@ -1,7 +1,6 @@
 import { readJson, rejectUnauthorized } from "@/lib/api-auth";
+import { UUID } from "@/lib/checks";
 import { markTaskDone } from "@/lib/tasks";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   const rejected = rejectUnauthorized(request);

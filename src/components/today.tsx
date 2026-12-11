@@ -54,7 +54,7 @@ export async function Today({ summary }: { summary?: ReactNode }) {
             </span>
             {forecast ? (
               <span className="block text-pretty">
-                <span className="whitespace-nowrap text-signal">
+                <span className="whitespace-nowrap text-signal-ink">
                   <HugeiconsIcon
                     icon={skyIcon(forecast.sky, forecast.isDay)}
                     strokeWidth={1.75}
@@ -97,7 +97,7 @@ export async function Today({ summary }: { summary?: ReactNode }) {
             </li>
           ))}
           {rain && (
-            <li className="inline-flex items-center gap-1.5 font-medium text-signal">
+            <li className="inline-flex items-center gap-1.5 font-medium text-signal-ink">
               <HugeiconsIcon
                 icon={UmbrellaIcon}
                 size={15}
