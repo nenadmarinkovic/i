@@ -51,7 +51,7 @@ export async function Today({
             <p className="text-[0.9375rem] font-medium text-signal-ink">
               {weekday}, {date}
             </p>
-            <h1 className="text-[2.25rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-[3.25rem]">
+            <h1 className="text-[2.25rem] leading-[1.05] font-medium tracking-[-0.03em] sm:text-[3.25rem]">
               {name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}
             </h1>
             {forecast ? (

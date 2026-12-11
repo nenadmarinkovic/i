@@ -177,6 +177,9 @@
     font-family: var(--font-ui);
     text-wrap: balance;
   }
+  h1 {
+    font-weight: 500;
+  }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   a[href] {

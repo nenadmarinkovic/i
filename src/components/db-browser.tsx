@@ -455,7 +455,7 @@ export function DbBrowser({ snapshot, limit }: { snapshot: Snapshot; limit: numb
     <div className="grid min-w-0 gap-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
       <nav aria-label="Tables" className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
         <div className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-2 text-[1.375rem] leading-none font-bold tracking-[-0.02em]">
+          <h1 className="flex items-center gap-2 text-[1.375rem] leading-none font-medium tracking-[-0.02em]">
             Database
           </h1>
           <p className="text-xs text-muted-foreground tabular-nums">
