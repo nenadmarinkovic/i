@@ -8,3 +8,5 @@ reddit.com
 www.reddit.com
 old.reddit.com
 new.reddit.com
+n1info.com
+www.n1info.com

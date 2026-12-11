@@ -17,6 +17,7 @@ enum SocialSite {
     static func site(forTitle title: String) -> String? {
         if title.range(of: #"(^|\s)/ X$|\son X: "#, options: .regularExpression) != nil { return "x.com" }
         if title.range(of: #"^Reddit - |(^|[\s:])r/[A-Za-z0-9_]+"#, options: .regularExpression) != nil { return "reddit.com" }
+        if title.range(of: #"(^|\s[-|–—]\s)N1( Info)?($|\s[-|–—]\s)"#, options: .regularExpression) != nil { return "n1info.com" }
         return nil
     }
 }
