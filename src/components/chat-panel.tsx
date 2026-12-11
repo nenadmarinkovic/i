@@ -27,9 +27,9 @@ import type { useChatStream } from "@/lib/use-chat-stream";
 import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = [
-  "What do I have today?",
-  "How was my focus this week?",
-  "Start focus for 50 min",
+  "What should I do next?",
+  "What's still overdue?",
+  "Did I focus more than I scrolled today?",
 ];
 
 export default function ChatPanel({
@@ -223,7 +223,7 @@ export default function ChatPanel({
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
               rows={1}
-              placeholder="Ask or tell i…"
+              placeholder="Ask anything…"
               className="max-h-32 min-h-8 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 text-sm shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
             />
             {busy ? (
