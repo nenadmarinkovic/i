@@ -12,6 +12,7 @@ import { useRef, useState, type ReactNode } from "react";
 import type { Task } from "@/components/use-task-rows";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Select,
   SelectContent,
@@ -103,8 +104,10 @@ export function SearchField({
   compact,
   onBlur,
   className,
+  busy = false,
   placeholder = "Search tasks",
 }: {
+  busy?: boolean;
   placeholder?: string;
   value: string;
   onChange: (value: string) => void;
@@ -121,12 +124,19 @@ export function SearchField({
 
   return (
     <div className={cn("relative flex min-w-0 items-center", className)}>
-      <HugeiconsIcon
-        icon={Search01Icon}
-        size={16}
-        strokeWidth={1.75}
-        className="pointer-events-none absolute left-3.5 text-faint"
-      />
+      {busy ? (
+        <Spinner
+          size={16}
+          className="pointer-events-none absolute left-3.5 text-muted-foreground"
+        />
+      ) : (
+        <HugeiconsIcon
+          icon={Search01Icon}
+          size={16}
+          strokeWidth={1.75}
+          className="pointer-events-none absolute left-3.5 text-faint"
+        />
+      )}
       <Input
         ref={input}
         type="search"

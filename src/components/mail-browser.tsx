@@ -32,7 +32,7 @@ import { differenceInCalendarDays, format, isThisYear, isToday, isYesterday } fr
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 
 import { deleteDraft, markSeen, moveMessage, openDraft, openMessage, saveDraft, sendMail, undoMove } from "@/app/mail/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
@@ -230,6 +230,7 @@ function Row({
   outgoing,
   picking,
   picked,
+  opening = false,
   onOpen,
   onPick,
   onAction,
@@ -239,7 +240,7 @@ function Row({
   outgoing: boolean;
   picking: boolean;
   picked: boolean;
-  current?: boolean;
+  opening?: boolean;
   onOpen: () => void;
   onPick: (event: MouseEvent) => void;
   onAction: (action: RowAction) => void;
@@ -254,10 +255,12 @@ function Row({
         data-uid={message.uid}
         onClick={(event) => (picking ? onPick(event) : onOpen())}
         aria-pressed={picking ? picked : undefined}
+        aria-busy={opening || undefined}
         className={cn(
           "relative flex w-full items-start gap-4 rounded-xl py-3 text-left outline-none transition-colors hover:bg-foreground/4 focus-visible:bg-foreground/4 dark:hover:bg-foreground/5 dark:focus-visible:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/35 active:bg-muted sm:items-center",
           picking ? "pr-4 pl-13 select-none" : "pr-14 pl-4",
           picked && "bg-muted hover:bg-muted focus-visible:bg-muted",
+          opening && "bg-foreground/4 dark:bg-foreground/5",
         )}
       >
         {!message.seen && (
@@ -273,7 +276,7 @@ function Row({
               {shortDate(message.date)}
             </span>
           </span>
-          <span className="min-w-0 flex-1 truncate text-[0.9375rem]">
+          <span className={cn("min-w-0 flex-1 truncate text-[0.9375rem]", opening && "shimmer-text [&_*]:text-transparent!")}>
             <span className={message.seen ? "text-foreground/80" : "font-medium text-foreground"}>{subject}</span>
             {message.preview && <span className="text-faint"> — {message.preview}</span>}
           </span>
@@ -282,13 +285,19 @@ function Row({
           className={cn(
             "hidden shrink-0 items-center justify-end gap-1.5 text-[0.8125rem] tabular-nums transition-opacity sm:flex sm:min-w-20",
             message.seen ? "text-faint" : "font-medium text-live-ink",
-            !picking && "sm:group-focus-within/item:opacity-0 sm:group-hover/item:opacity-0",
+            !picking && !opening && "sm:group-focus-within/item:opacity-0 sm:group-hover/item:opacity-0",
           )}
           suppressHydrationWarning
         >
-          {message.answered && <HugeiconsIcon icon={ArrowTurnBackwardIcon} size={13} strokeWidth={2} aria-label="Replied" />}
-          {message.hasAttachments && <HugeiconsIcon icon={Attachment01Icon} size={13} strokeWidth={2} aria-label="Has attachments" />}
-          {shortDate(message.date)}
+          {opening ? (
+            <Spinner size={15} className="mr-1 text-muted-foreground" />
+          ) : (
+            <>
+              {message.answered && <HugeiconsIcon icon={ArrowTurnBackwardIcon} size={13} strokeWidth={2} aria-label="Replied" />}
+              {message.hasAttachments && <HugeiconsIcon icon={Attachment01Icon} size={13} strokeWidth={2} aria-label="Has attachments" />}
+              {shortDate(message.date)}
+            </>
+          )}
         </span>
       </button>
       {picking && (
@@ -307,7 +316,7 @@ function Row({
           />
         </button>
       )}
-      {!picking && (
+      {!picking && !opening && (
         <div className="absolute top-2 right-3 flex items-center sm:top-1/2 sm:-translate-y-1/2">
           <div className="hidden items-center opacity-0 transition-opacity group-focus-within/item:opacity-100 group-hover/item:opacity-100 has-data-popup-open:opacity-100 sm:flex">
             {folder.role !== "archive" && <QuickAction icon={Archive02Icon} label="Archive" onClick={() => onAction("archive")} />}
@@ -379,8 +388,12 @@ function Reader({
   onSpam,
   onDelete,
   me,
+  pending,
+  onReady,
   children,
 }: {
+  pending: boolean;
+  onReady: () => void;
   folder: Folder;
   summary: Summary;
   outgoing: boolean;
@@ -420,26 +433,46 @@ function Reader({
   const person = outgoing ? (head.to[0] ?? { name: "", address: "" }) : head.from;
   const mine = (a: Address) => a.address.toLowerCase() === me.toLowerCase();
   const recipients = message !== null && (message.cc.length > 0 || message.to.some((a) => !mine(a)));
+  const ready = message ? fit?.src === body : !loading;
+  const wasPending = useRef(pending);
+  useEffect(() => {
+    if (pending && ready) onReady();
+  }, [pending, ready, onReady]);
+  useEffect(() => {
+    if (wasPending.current && !pending && panel.current) {
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        panel.current.animate([{ opacity: 0, scale: "0.96" }, { opacity: 1, scale: "1" }], { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      const node = panel.current;
+      const land = (tries: number) => {
+        node.focus({ preventScroll: true });
+        if (document.activeElement !== node && tries > 0) requestAnimationFrame(() => land(tries - 1));
+      };
+      requestAnimationFrame(() => land(20));
+    }
+    wasPending.current = pending;
+  }, [pending]);
 
   return (
     <>
-      <div aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-black/25 animate-in fade-in-0 duration-150 supports-backdrop-filter:backdrop-blur-xs dark:bg-black/60" />
+      {!pending && <div aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-black/25 animate-in fade-in-0 duration-150 supports-backdrop-filter:backdrop-blur-xs dark:bg-black/60" />}
       <Dialog
         open
         modal={false}
         disablePointerDismissal
         onOpenChange={(open, details) => {
           if (open) return;
-          if (details.reason === "escape-key" && !panel.current?.contains(document.activeElement)) return;
+          if (details.reason === "escape-key" && document.activeElement?.closest("[data-chat]:not(html), [data-composer]")) return;
           onClose();
         }}
       >
         <DialogContent
           ref={panel}
           data-reader
+          data-pending={pending || undefined}
           overlay={false}
           showCloseButton={false}
-          className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_24px_64px_-24px_rgb(11_16_32/0.35)] ring-1 ring-foreground/8 sm:max-w-[54rem] dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.7)]"
+          initialFocus={false}
+          className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_24px_64px_-24px_rgb(11_16_32/0.35)] ring-1 ring-foreground/8 sm:max-w-[54rem] data-pending:invisible dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.7)]"
         >
           <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-2">
             <div className="flex items-center gap-0.5">
@@ -878,6 +911,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const [selected, setSelected] = useState<number | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [loading, setLoading] = useState(false);
+  const [shown, setShown] = useState(false);
   const [hidden, setHidden] = useState<Set<number>>(new Set());
   const [read, setRead] = useState<Map<number, boolean>>(new Map());
   const [draft, setDraft] = useState<{ key: number; value: Draft; inline: boolean } | null>(null);
@@ -939,6 +973,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     ),
   ];
 
+  const reveal = useCallback(() => setShown(true), []);
   const write = (value: Draft, inline = false) => setDraft((d) => ({ key: (d?.key ?? 0) + 1, value, inline }));
 
   const open = async (uid: number) => {
@@ -948,6 +983,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
       return;
     }
     setDraft((d) => (d?.inline ? null : d));
+    if (selected === null) setShown(false);
     setSelected(uid);
     setMessage(null);
     setLoading(true);
@@ -1264,6 +1300,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                   search(next, next.trim() ? 300 : 0);
                 }}
                 shortcut="/"
+                busy={slow && target === null}
                 placeholder={`Search ${folder.name.toLowerCase()}`}
               />
             </form>
@@ -1366,7 +1403,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                       outgoing={outgoing}
                       picking={picking}
                       picked={picked.has(m.uid)}
-                      current={m.uid === selected}
+                      opening={m.uid === selected && !shown}
                       onOpen={() => open(m.uid)}
                       onPick={(event) => pick(m.uid, event.shiftKey)}
                       onAction={(action) => act(m.uid, action)}
@@ -1413,6 +1450,8 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
           onArchive={() => remove("archive")}
           onSpam={() => spamRole && remove(spamRole)}
           onDelete={() => remove("trash")}
+          pending={!shown}
+          onReady={reveal}
         >
           {draft?.inline && (
             <Composer key={draft.key} inline draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} onChange={() => router.refresh()} />
