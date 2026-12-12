@@ -10,4 +10,4 @@ export const NAV = [
 
 export type NavHref = (typeof NAV)[number]["href"];
 
-export type NavBadge = { value: string; live?: boolean; tone?: "signal" };
+export type NavBadge = { value: string; live?: boolean; tone?: "alert" };

@@ -72,7 +72,7 @@ function MacStatus({ mac }: { mac: { seen: string; age: number } | null }) {
       <span
         className={cn(
           "size-2 shrink-0 rounded-full",
-          connected ? "bg-emerald-500" : "bg-faint/50",
+          connected ? "bg-positive" : "bg-faint/50",
         )}
       />
       {connected ? (
@@ -269,7 +269,7 @@ export function TaskList({
           <Panel title="Overview" icon={AnalyticsUpIcon}>
             <Numbers
               items={[
-                { label: "Overdue", value: overdue, tone: "signal" },
+                { label: "Overdue", value: overdue, tone: "alert" },
                 { label: "Today", value: dueToday },
                 { label: "Done", value: done.length },
               ]}
@@ -468,7 +468,7 @@ export function TaskList({
                   label={group.label}
                   count={left > 0 ? left : "all done"}
                   tone={
-                    group.key === "overdue" && left > 0 ? "signal" : undefined
+                    group.key === "overdue" && left > 0 ? "alert" : undefined
                   }
                   sortable={
                     sortable

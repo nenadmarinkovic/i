@@ -29,7 +29,7 @@ group("describe", () => {
     });
     assert.equal(entry.title, "12 min focus");
     assert.equal(entry.details[0], "Stopped early");
-    assert.equal(entry.tone, "signal");
+    assert.equal(entry.tone, "alert");
   });
 
   it("names the scrolled site", () => {

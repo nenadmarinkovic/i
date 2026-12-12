@@ -81,7 +81,7 @@ export function CheerSlot({ children }: { children: ReactNode }) {
               size={18}
               strokeWidth={1.75}
               aria-hidden
-              className="mr-2 inline-block -translate-y-px align-middle text-signal-ink animate-[celebrate-pop_600ms_cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:animate-none"
+              className="mr-2 inline-block -translate-y-px align-middle text-positive-ink animate-[celebrate-pop_600ms_cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:animate-none"
             />
             <span aria-hidden>
               {words.map((word, i) => (

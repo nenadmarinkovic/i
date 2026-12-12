@@ -25,7 +25,7 @@ import { clockNow } from "@/lib/when";
 
 const LIVE_WINDOW_MS = 6 * 60 * 1000;
 
-function Live({ title, on, signal }: { title: string; on: boolean; signal?: boolean }) {
+function Live({ title, on, tone = "live" }: { title: string; on: boolean; tone?: "live" | "caution" }) {
   return (
     <span className="inline-flex items-center gap-2">
       {title}
@@ -34,10 +34,10 @@ function Live({ title, on, signal }: { title: string; on: boolean; signal?: bool
           <span
             className={cn(
               "absolute inset-0 animate-ping rounded-full motion-reduce:animate-none",
-              signal ? "bg-signal/60" : "bg-foreground/40",
+              tone === "live" ? "bg-live/60" : "bg-caution/70",
             )}
           />
-          <span className={cn("relative size-1.5 rounded-full", signal ? "bg-signal" : "bg-foreground")} />
+          <span className={cn("relative size-1.5 rounded-full", tone === "live" ? "bg-live" : "bg-caution")} />
         </span>
       )}
     </span>
@@ -84,7 +84,7 @@ function Meter({
       <div
         className={cn(
           "h-full rounded-full transition-[width] duration-500",
-          over ? "bg-signal" : "bg-foreground",
+          over ? "bg-alert" : "bg-live",
         )}
         style={{ width: `${Math.min(100, (value / max) * 100)}%` }}
       />
@@ -156,7 +156,7 @@ export async function Dashboard({
       <Card
         plain
         href="/focus"
-        title={<Live title="Focus" on={Boolean(running)} signal />}
+        title={<Live title="Focus" on={Boolean(running)} />}
         subtitle={target.focus ? `Goal ${formatMinutes(target.focus)}` : null}
       >
         <Figure
@@ -182,7 +182,7 @@ export async function Dashboard({
       <Card
         plain
         href="/focus"
-        title={<Live title="Scroll" on={Boolean(live)} />}
+        title={<Live title="Scroll" on={Boolean(live)} tone="caution" />}
         subtitle={
           target.scroll !== null
             ? `Budget ${formatMinutes(target.scroll)}`
@@ -195,7 +195,7 @@ export async function Dashboard({
             live ? (
               <span className="text-foreground">On {SITES[live.site]} now</span>
             ) : target.scroll !== null ? (
-              <span className={cn(overBudget && "font-medium text-signal-ink")}>
+              <span className={cn(overBudget && "font-medium text-alert-ink")}>
                 {overBudget
                   ? `${formatMinutes(scrollToday - target.scroll)} over budget`
                   : `${formatMinutes(target.scroll - scrollToday)} left`}

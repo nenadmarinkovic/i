@@ -16,7 +16,7 @@ export type Entry = {
   time: string | null;
   title: string;
   details: (string | null)[];
-  tone?: "done" | "live" | "signal";
+  tone?: "done" | "live" | "alert";
 };
 
 const SITE_NAMES: Record<string, string> = {
@@ -78,7 +78,7 @@ export function describe(
           running ? "Running" : row.completed ? "Completed" : "Stopped early",
           `planned ${formatMinutes(Number(row.planned_minutes))}`,
         ],
-        tone: running ? "live" : row.completed ? undefined : "signal",
+        tone: running ? "live" : row.completed ? undefined : "alert",
       };
     }
     case "scroll_sessions": {
@@ -90,7 +90,7 @@ export function describe(
           capitalize(formatMinutes(minutesBetween(row.start, row.end))),
           running ? "Live" : null,
         ],
-        tone: running ? "live" : "signal",
+        tone: running ? "live" : "alert",
       };
     }
     case "tasks": {
@@ -132,7 +132,7 @@ export function describe(
             ? `Picked up by the Mac after ${since(row.created_at, row.taken_at)}`
             : "Not picked up",
         ],
-        tone: row.taken_at ? undefined : "signal",
+        tone: row.taken_at ? undefined : "alert",
       };
     }
     case "sessions":

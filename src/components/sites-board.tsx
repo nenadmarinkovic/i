@@ -235,9 +235,9 @@ function StatusDot({
         aria-hidden
         className={cn(
           "relative size-2 rounded-full",
-          status === "done" && (flagged ? "bg-signal" : "bg-foreground/25"),
+          status === "done" && (flagged ? "bg-alert" : "bg-foreground/25"),
           status === "running" && "bg-foreground",
-          status === "error" && "bg-signal",
+          status === "error" && "bg-alert",
           status === "idle" && "border-[1.5px] border-foreground/25",
         )}
       />
@@ -256,7 +256,7 @@ function PartItem({ part }: { part: Part }) {
   );
   const className = cn(
     "inline-flex max-w-full min-w-0 items-center gap-1.5",
-    part.failed && "text-signal-ink",
+    part.failed && "text-alert-ink",
     part.deploying && "text-foreground",
   );
   if (part.href)
@@ -344,7 +344,7 @@ function ProjectRow({
           <span
             key={issue.text}
             title={issue.hosts.join(", ")}
-            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-signal-ink"
+            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-alert-ink"
           >
             <HugeiconsIcon icon={Alert02Icon} size={13} strokeWidth={2} className="shrink-0" />
             {issue.text}
@@ -357,7 +357,7 @@ function ProjectRow({
             className={cn(
               "inline-flex items-center gap-1.5 text-[0.8125rem] tabular-nums",
               status === "error"
-                ? "font-medium text-signal-ink"
+                ? "font-medium text-alert-ink"
                 : status === "running"
                   ? "font-medium text-foreground"
                   : "text-faint",
@@ -435,7 +435,11 @@ function attention(groups: ProjectGroup[], issues: Map<string, Issue[]>): Attent
 
 function AttentionPanel({ items }: { items: Attention[] }) {
   return (
-    <Panel title="Needs attention" icon={items.some((i) => i.tone === "bad") ? Alert02Icon : CheckmarkCircle02Icon}>
+    <Panel
+      title="Needs attention"
+      icon={items.length > 0 ? Alert02Icon : CheckmarkCircle02Icon}
+      tone={items.length === 0 ? "positive" : items.some((i) => i.tone === "bad") ? "alert" : "caution"}
+    >
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing. Every site deployed and its domains answer.</p>
       ) : (
@@ -448,9 +452,9 @@ function AttentionPanel({ items }: { items: Attention[] }) {
               >
                 <span
                   aria-hidden
-                  className={cn("size-2 shrink-0 rounded-full", item.tone === "bad" ? "bg-signal" : "bg-foreground")}
+                  className={cn("size-2 shrink-0 rounded-full", item.tone === "bad" ? "bg-alert" : "bg-caution")}
                 />
-                <span className={cn("min-w-0 truncate", item.tone === "bad" && "text-signal-ink")} title={item.text}>
+                <span className={cn("min-w-0 truncate", item.tone === "bad" && "text-alert-ink")} title={item.text}>
                   {item.text}
                 </span>
               </a>

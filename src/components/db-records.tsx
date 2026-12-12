@@ -49,8 +49,8 @@ function Line({
                 className={cn(
                   "size-1.5 shrink-0 rounded-full",
                   record.tone === "live"
-                    ? "animate-pulse bg-emerald-500 motion-reduce:animate-none"
-                    : "bg-signal",
+                    ? "animate-pulse bg-live motion-reduce:animate-none"
+                    : "bg-alert",
                 )}
               />
             )}

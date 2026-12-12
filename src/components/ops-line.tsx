@@ -19,7 +19,7 @@ export async function OpsLine() {
         size={17}
         strokeWidth={1.75}
         aria-hidden
-        className="shrink-0 text-signal-ink"
+        className="shrink-0 text-alert-ink"
       />
       <span className="sr-only">Needs attention:</span>
       {alerts.map((alert, i) => (

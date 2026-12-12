@@ -164,7 +164,7 @@ export function DateField({
               active={value !== null}
               clearable={optional}
               tone={
-                value !== null && value < today ? "text-signal-ink" : undefined
+                value !== null && value < today ? "text-alert-ink" : undefined
               }
             />
           }

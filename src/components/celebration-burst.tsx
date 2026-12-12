@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 import { cn } from "@/lib/utils";
 
-const TONES = ["bg-signal", "bg-foreground", "bg-signal/70", "bg-foreground/50"];
+const TONES = ["bg-positive", "bg-live", "bg-caution", "bg-positive/60", "bg-live/60"];
 
 function particles(count: number, reach: number) {
   return Array.from({ length: count }, (_, i) => ({

@@ -1,6 +1,6 @@
 "use client";
 
-import { Cancel01Icon, SparklesIcon } from "@hugeicons/core-free-icons";
+import { AiMagicIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -113,7 +113,7 @@ export function Chat() {
       >
         <span className="relative size-5">
           <HugeiconsIcon
-            icon={SparklesIcon}
+            icon={AiMagicIcon}
             strokeWidth={1.75}
             className={cn(
               "absolute inset-0 size-5 transition-[opacity,rotate] duration-200",

@@ -1,5 +1,6 @@
 import {
   Alert02Icon,
+  ArrowUpRight01Icon,
   CheckmarkCircle02Icon,
   ComputerIcon,
   CpuIcon,
@@ -48,10 +49,6 @@ import { cn } from "@/lib/utils";
 
 const PRUNE_HINT = 1024 ** 3;
 
-const LINK =
-  "rounded-md outline-none transition-colors hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/35";
-
-
 function percent(fraction: number) {
   return `${Math.round(fraction * 100)}%`;
 }
@@ -65,7 +62,7 @@ function plural(n: number, word: string) {
 }
 
 function toneText(tone: Level) {
-  return tone === "bad" ? "font-medium text-signal-ink" : tone === "warn" ? "font-medium text-foreground" : "text-muted-foreground";
+  return tone === "bad" ? "font-medium text-alert-ink" : tone === "warn" ? "font-medium text-caution-ink" : "text-muted-foreground";
 }
 
 function Dot({ tone }: { tone: Level }) {
@@ -75,8 +72,8 @@ function Dot({ tone }: { tone: Level }) {
       className={cn(
         "size-2 shrink-0 rounded-full",
         tone === "ok" && "bg-foreground/20",
-        tone === "warn" && "bg-signal/60",
-        tone === "bad" && "bg-signal",
+        tone === "warn" && "bg-caution",
+        tone === "bad" && "bg-alert",
       )}
     />
   );
@@ -89,8 +86,8 @@ function Meter({ value, tone }: { value: number; tone: Level }) {
         className={cn(
           "h-full rounded-full transition-[width] duration-500 ease-out",
           tone === "ok" && "bg-foreground/55",
-          tone === "warn" && "bg-signal/60",
-          tone === "bad" && "bg-signal",
+          tone === "warn" && "bg-caution",
+          tone === "bad" && "bg-alert",
         )}
         style={{ width: `${Math.min(100, Math.max(0, value * 100))}%` }}
       />
@@ -145,7 +142,7 @@ function Gauge({
     <div className="flex flex-col gap-2.5 px-4 py-3">
       <div className="flex items-baseline justify-between gap-4">
         <span className="text-[0.9375rem]">{label}</span>
-        <span className={cn("figure text-xl", tone === "bad" && "text-signal-ink")}>{value}</span>
+        <span className={cn("figure text-xl", tone === "bad" && "text-alert-ink")}>{value}</span>
       </div>
       <Meter value={fraction} tone={tone} />
       <div className="truncate text-[0.8125rem] text-faint">{detail}</div>
@@ -158,24 +155,55 @@ function Line({
   label,
   detail,
   value,
+  href,
 }: {
   tone?: Level;
   label: ReactNode;
   detail?: ReactNode;
   value: ReactNode;
+  href?: string;
 }) {
-  return (
-    <li className="grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 rounded-xl px-4 py-2.5 transition-colors hover:bg-muted/50 sm:grid-cols-[0.5rem_minmax(0,auto)_minmax(0,1fr)_auto]">
+  const grid =
+    "grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 rounded-xl px-4 py-2.5 sm:grid-cols-[0.5rem_minmax(0,auto)_minmax(0,1fr)_auto]";
+  const cells = (
+    <>
       <span className="flex -translate-y-px self-center">
         <Dot tone={tone} />
       </span>
-      <span className="min-w-0 truncate text-[0.9375rem]">{label}</span>
+      <span className="flex min-w-0 items-center gap-1.5 text-[0.9375rem]">
+        <span className="truncate">{label}</span>
+        {href && (
+          <HugeiconsIcon
+            icon={ArrowUpRight01Icon}
+            size={14}
+            strokeWidth={2}
+            aria-hidden
+            className="shrink-0 text-faint opacity-0 transition-opacity duration-150 group-hover/line:opacity-100 group-focus-visible/line:opacity-100"
+          />
+        )}
+      </span>
       <span className="col-start-2 row-start-2 min-w-0 truncate text-[0.8125rem] text-faint sm:col-start-3 sm:row-start-1">
         {detail}
       </span>
       <span className={cn("col-start-3 row-start-1 shrink-0 text-sm tabular-nums sm:col-start-4", toneText(tone))}>
         {value}
       </span>
+    </>
+  );
+  if (!href) return <li className={grid}>{cells}</li>;
+  return (
+    <li>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          grid,
+          "group/line outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/35",
+        )}
+      >
+        {cells}
+      </a>
     </li>
   );
 }
@@ -356,11 +384,8 @@ function CertificateSection({ certificates, now }: { certificates: Certificate[]
             <Line
               key={cert.host}
               tone={certTone(cert, now)}
-              label={
-                <a href={`https://${cert.host}`} target="_blank" rel="noopener noreferrer" className={LINK}>
-                  {cert.host}
-                </a>
-              }
+              href={`https://${cert.host}`}
+              label={cert.host}
               detail={
                 cert.validTo
                   ? [cert.issuer, format(new Date(cert.validTo), "d MMM yyyy"), cert.error].filter(Boolean).join(" · ")
@@ -377,7 +402,7 @@ function CertificateSection({ certificates, now }: { certificates: Certificate[]
 
 function Attention({ items }: { items: Finding[] }) {
   return (
-    <Panel title="Needs attention" icon={items.length ? Alert02Icon : CheckmarkCircle02Icon}>
+    <Panel title="Needs attention" icon={items.length ? Alert02Icon : CheckmarkCircle02Icon} tone={items.length === 0 ? "positive" : items.some((i) => i.tone === "bad") ? "alert" : "caution"}>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing. Everything is within limits.</p>
       ) : (
@@ -389,7 +414,7 @@ function Attention({ items }: { items: Finding[] }) {
                 className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/35"
               >
                 <Dot tone={f.tone} />
-                <span className={cn("min-w-0 truncate", f.tone === "bad" && "text-signal-ink")}>{f.text}</span>
+                <span className={cn("min-w-0 truncate", f.tone === "bad" && "text-alert-ink")}>{f.text}</span>
               </a>
             </li>
           ))}
@@ -420,12 +445,12 @@ function MachinePanel({ host, hetzner, now }: { host: Host; hetzner: Hetzner | n
   if (cloud?.location) items.push(["Location", cloud.location]);
   if (cloud?.ipv4) items.push(["IPv4", cloud.ipv4]);
   if (cloud && cloud.status !== "running")
-    items.push(["Status", <span key="status" className="font-medium text-signal-ink">{cloud.status}</span>]);
+    items.push(["Status", <span key="status" className="font-medium text-alert-ink">{cloud.status}</span>]);
   items.push(["Up", formatUptime(host.uptime)]);
   items.push(["Kernel", host.kernel]);
   if (host.cpuModel) items.push(["CPU", <span key="cpu" title={host.cpuModel}>{host.cpuModel}</span>]);
   if (cloud) {
-    items.push(["Backups", cloud.backups ? "On" : <span key="b" className="font-medium text-signal-ink">Off</span>]);
+    items.push(["Backups", cloud.backups ? "On" : <span key="b" className="font-medium text-alert-ink">Off</span>]);
     if (cloud.latestImage) items.push([`Last ${cloud.latestImage.kind}`, ago(cloud.latestImage.created, now)]);
   }
   return (

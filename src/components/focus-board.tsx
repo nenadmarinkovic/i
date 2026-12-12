@@ -103,9 +103,9 @@ function Sessions({ items, nowMs }: { items: FocusSession[]; nowMs: number }) {
               </span>
             </span>
             {live ? (
-              <Badge className="bg-signal/10 text-signal-ink">Now</Badge>
+              <Badge variant="live">Now</Badge>
             ) : session.completed ? (
-              <Badge variant="secondary">Done</Badge>
+              <Badge variant="positive">Done</Badge>
             ) : (
               <Badge variant="outline" className="text-muted-foreground">
                 Stopped
@@ -140,7 +140,7 @@ function Sites({ items }: { items: Array<{ site: Site; minutes: number }> }) {
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-signal transition-[width] duration-500 ease-out"
+              className="h-full rounded-full bg-caution transition-[width] duration-500 ease-out"
               style={{ width: `${(item.minutes / total) * 100}%` }}
             />
           </div>
@@ -266,8 +266,8 @@ export async function FocusBoard() {
             label="Scroll today"
             status={
               live ? (
-                <Badge className="gap-1.5 bg-signal/10 text-signal-ink">
-                  <span className="size-1.5 animate-pulse rounded-full bg-signal motion-reduce:animate-none" />
+                <Badge variant="caution" className="gap-1.5">
+                  <span className="size-1.5 animate-pulse rounded-full bg-caution motion-reduce:animate-none" />
                   On {SITES[live.site]} now
                 </Badge>
               ) : (

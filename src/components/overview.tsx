@@ -12,7 +12,7 @@ import { clockNow, isOverdue } from "@/lib/when";
 function alertBadge(alerts: OpsAlert[]): NavBadge | undefined {
   const count = alerts.reduce((sum, a) => sum + a.count, 0);
   if (count === 0) return undefined;
-  return { value: String(count), tone: alerts.some((a) => a.tone === "bad") ? "signal" : undefined };
+  return { value: String(count), tone: alerts.some((a) => a.tone === "bad") ? "alert" : undefined };
 }
 
 export async function Overview() {
@@ -43,7 +43,7 @@ export async function Overview() {
   if (open.length > 0)
     badges["/tasks"] = {
       value: String(open.length),
-      tone: overdue > 0 ? "signal" : undefined,
+      tone: overdue > 0 ? "alert" : undefined,
     };
 
   const ops = await opsAlertsWithin(1500);

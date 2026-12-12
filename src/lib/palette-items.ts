@@ -1,5 +1,5 @@
 import {
-  AiChat02Icon,
+  AiMagicIcon,
   ArrowRight01Icon,
   Clock01Icon,
   Link04Icon,
@@ -76,7 +76,7 @@ export function paletteItems({
           id: "ask",
           group: "Ask",
           label: `Ask: ${text}`,
-          icon: AiChat02Icon,
+          icon: AiMagicIcon,
           run: () => actions.ask(text),
         },
         {

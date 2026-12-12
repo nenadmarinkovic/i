@@ -106,7 +106,7 @@ function Value({ value, kind, full = false }: { value: Cell; kind: Kind; full?: 
       <span
         className={cn(
           "inline-flex h-5 items-center rounded-full px-2 text-xs font-medium",
-          value ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground",
+          value ? "bg-positive-soft text-positive-ink" : "bg-muted text-muted-foreground",
         )}
       >
         {value ? "Yes" : "No"}
@@ -311,8 +311,8 @@ function parsed(value: string): Json | undefined {
 
 function Primitive({ value }: { value: Json }) {
   if (value === null) return <span className="text-faint">null</span>;
-  if (typeof value === "string") return <span className="break-all text-emerald-700 dark:text-emerald-400">&quot;{value}&quot;</span>;
-  if (typeof value === "number") return <span className="text-sky-700 tabular-nums dark:text-sky-400">{value}</span>;
+  if (typeof value === "string") return <span className="break-all text-positive-ink">&quot;{value}&quot;</span>;
+  if (typeof value === "number") return <span className="text-live-ink tabular-nums">{value}</span>;
   return <span className="text-violet-700 dark:text-violet-400">{String(value)}</span>;
 }
 

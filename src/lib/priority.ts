@@ -15,7 +15,7 @@ export function priorityLabel(value: Priority) {
 }
 
 export function priorityTone(value: Priority) {
-  return value === 3 ? "text-signal" : value === 2 ? "text-foreground" : value === 1 ? "text-sky-600 dark:text-sky-400" : "text-faint";
+  return value === 3 ? "text-alert" : value === 2 ? "text-caution" : value === 1 ? "text-live" : "text-faint";
 }
 
 export function parsePriority(input: string): { text: string; priority: Priority | null } {

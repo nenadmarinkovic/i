@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/empty";
 import { Kbd } from "@/components/ui/kbd";
 import type { Priority } from "@/lib/priority";
+import { TONE_INK, type Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 
 export function ListPage({
@@ -73,7 +74,7 @@ export function Group({
   label: string;
   icon: IconSvgElement;
   count?: ReactNode;
-  tone?: "signal";
+  tone?: "alert";
   sortable?: { ids: string[]; onReorder: (ids: string[]) => void };
   children: ReactNode;
 }) {
@@ -93,7 +94,7 @@ export function Group({
       <AccordionTrigger
         className={cn(
           "h-10 items-center gap-3.5 rounded-xl border-0 py-0 pr-4 pl-2 text-muted-foreground transition-colors duration-200 hover:bg-muted/60 hover:no-underline",
-          tone === "signal" && "text-signal-ink",
+          tone === "alert" && "text-alert-ink",
         )}
       >
         <span aria-hidden className="-mr-1 w-4 shrink-0" />
@@ -248,11 +249,11 @@ function ItemRowView({
                 done ? `Mark "${text}" as not done` : `Mark "${text}" as done`
               }
               className={cn(
-                "size-4.5 cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out [&_[data-slot=checkbox-indicator]>svg]:size-3",
+                "size-4.5 cursor-pointer rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ease-out data-checked:border-positive data-checked:bg-positive data-checked:text-on-tone dark:data-checked:bg-positive [&_[data-slot=checkbox-indicator]>svg]:size-3",
                 pop && "task-pop",
                 !done &&
                   (urgent
-                    ? "border-signal/70 hover:border-signal hover:bg-signal/10"
+                    ? "border-alert/70 hover:border-alert hover:bg-alert/10"
                     : "border-foreground/30 hover:border-foreground/60 hover:bg-foreground/5"),
               )}
             />
@@ -318,7 +319,7 @@ function ItemRowView({
                 done
                   ? "text-faint"
                   : urgent
-                    ? "font-medium text-signal-ink"
+                    ? "font-medium text-alert-ink"
                     : "text-muted-foreground",
               )}
             >
@@ -403,10 +404,12 @@ export function Empty({
 export function Panel({
   title,
   icon,
+  tone,
   children,
 }: {
   title: string;
   icon: IconSvgElement;
+  tone?: Tone;
   children: ReactNode;
 }) {
   return (
@@ -416,7 +419,7 @@ export function Panel({
           icon={icon}
           size={18}
           strokeWidth={1.75}
-          className="shrink-0 text-muted-foreground"
+          className={cn("shrink-0", tone ? TONE_INK[tone] : "text-muted-foreground")}
         />
         {title}
       </h2>
@@ -428,7 +431,7 @@ export function Panel({
 export function Numbers({
   items,
 }: {
-  items: Array<{ label: string; value: number; tone?: "signal" }>;
+  items: Array<{ label: string; value: number; tone?: "alert" }>;
 }) {
   return (
     <dl
@@ -441,7 +444,7 @@ export function Numbers({
           <dd
             className={cn(
               "figure text-[1.75rem]",
-              item.tone === "signal" && item.value > 0 && "text-signal-ink",
+              item.tone === "alert" && item.value > 0 && "text-alert-ink",
             )}
           >
             {item.value}

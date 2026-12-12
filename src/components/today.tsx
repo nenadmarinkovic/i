@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { Clock } from "@/components/clock";
 import { skyIcon } from "@/lib/sky";
+import { cn } from "@/lib/utils";
 import { PLACE, rainNote, weather } from "@/lib/weather";
 
 function greeting(now: Date) {
@@ -48,7 +49,7 @@ export async function Today({
       <div className="flex min-w-0 items-center justify-between gap-12">
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex min-w-0 flex-col gap-2.5">
-            <p className="text-[0.9375rem] font-medium text-signal-ink">
+            <p className="text-[0.9375rem] font-medium text-live-ink">
               {weekday}, {date}
             </p>
             <h1 className="text-[2.25rem] leading-[1.05] font-medium tracking-[-0.03em] sm:text-[3.25rem]">
@@ -61,7 +62,7 @@ export async function Today({
                     icon={skyIcon(forecast.sky, forecast.isDay)}
                     strokeWidth={1.75}
                     aria-hidden
-                    className="mr-1.5 inline size-[1.1em] translate-y-[-0.1em] align-middle text-signal-ink"
+                    className={cn("mr-1.5 inline size-[1.1em] translate-y-[-0.1em] align-middle", forecast.isDay ? "text-caution" : "text-live-ink")}
                   />
                   {forecast.temperature}°
                 </span>{" "}
@@ -86,7 +87,7 @@ export async function Today({
             </li>
           ))}
           {rain && (
-            <li className="inline-flex items-center gap-1.5 font-medium text-signal-ink">
+            <li className="inline-flex items-center gap-1.5 font-medium text-live-ink">
               <HugeiconsIcon
                 icon={UmbrellaIcon}
                 size={15}

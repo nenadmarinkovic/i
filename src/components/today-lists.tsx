@@ -216,7 +216,7 @@ export function TodayTasks({
                       className={cn(
                         "tabular-nums",
                         v.value === "today" && overdue > 0
-                          ? "text-signal-ink"
+                          ? "text-alert-ink"
                           : "text-faint",
                       )}
                     >
@@ -312,7 +312,7 @@ export function TodayNotes({
           <HugeiconsIcon
             icon={PlusSignIcon}
             strokeWidth={2.25}
-            className="size-3.5 text-signal-ink"
+            className="size-3.5 text-live-ink"
           />
           Add
         </button>

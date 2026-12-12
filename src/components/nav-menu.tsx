@@ -41,8 +41,8 @@ export function NavMenu({
                   <span
                     className={cn(
                       "inline-flex items-center gap-1.5 text-xs font-normal tabular-nums",
-                      badge.tone === "signal"
-                        ? "font-medium text-signal-ink"
+                      badge.tone === "alert"
+                        ? "font-medium text-alert-ink"
                         : current
                           ? "text-muted-foreground"
                           : "text-faint",
@@ -50,8 +50,8 @@ export function NavMenu({
                   >
                     {badge.live && (
                       <span className="relative flex size-1.5">
-                        <span className="absolute inset-0 animate-ping rounded-full bg-signal/60 motion-reduce:animate-none" />
-                        <span className="relative size-1.5 rounded-full bg-signal" />
+                        <span className="absolute inset-0 animate-ping rounded-full bg-live/60 motion-reduce:animate-none" />
+                        <span className="relative size-1.5 rounded-full bg-live" />
                       </span>
                     )}
                     {badge.value}

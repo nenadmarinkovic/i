@@ -53,7 +53,7 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
               {first === undefined ? (
                 <span className="text-faint">–</span>
               ) : first === 0 ? (
-                <span className="text-xl font-medium tracking-tight text-signal-ink">
+                <span className="text-xl font-medium tracking-tight text-live-ink">
                   now
                 </span>
               ) : (
@@ -61,7 +61,7 @@ export function DepartureBoard({ items }: { items: Departures[] }) {
                   <span
                     className={cn(
                       "text-xl font-medium tracking-tight",
-                      soon && "text-signal-ink",
+                      soon && "text-caution-ink",
                     )}
                   >
                     {first}

@@ -99,7 +99,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
           aria-label="New task"
           className="h-8 gap-1.5 rounded-full bg-muted/70 pr-3.5 pl-3 text-[0.8125rem] text-foreground transition-[background-color,scale] duration-200 hover:bg-muted active:scale-[0.96] dark:bg-muted dark:hover:bg-input"
         >
-          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.25} className="size-3.5 text-signal-ink" />
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.25} className="size-3.5 text-live-ink" />
           Add
         </Button>
       ) : (
@@ -177,7 +177,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
           <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
             {added ? (
               <>
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} strokeWidth={1.75} className="shrink-0 text-signal-ink" />
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} strokeWidth={1.75} className="shrink-0 text-positive-ink" />
                 <span className="truncate text-foreground">Added “{added}”</span>
               </>
             ) : (

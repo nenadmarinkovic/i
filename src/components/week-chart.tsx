@@ -19,8 +19,8 @@ export type WeekPoint = {
 };
 
 const config = {
-  focus: { label: "Focus", color: "var(--foreground)" },
-  scroll: { label: "Scroll", color: "var(--signal)" },
+  focus: { label: "Focus", color: "var(--live)" },
+  scroll: { label: "Scroll", color: "var(--caution)" },
 } satisfies ChartConfig;
 
 type Key = keyof typeof config;
