@@ -186,9 +186,9 @@ export function NoteBoard({
             <button
               type="button"
               onClick={() => create()}
-              className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-md bg-muted/60 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
+              className="group/new flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-md bg-foreground/4 text-muted-foreground outline-none transition-colors duration-150 hover:bg-foreground/7 hover:text-foreground focus-visible:bg-foreground/7 focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 dark:bg-foreground/5 dark:hover:bg-foreground/9 dark:focus-visible:bg-foreground/9"
             >
-              <span className="flex size-11 items-center justify-center rounded-full bg-background dark:bg-card">
+              <span className="flex size-11 items-center justify-center rounded-full bg-card shadow-[0_1px_2px_rgb(11_16_32/0.08)] transition-transform duration-200 ease-mac group-hover/new:scale-105 group-active/new:scale-95 dark:shadow-none">
                 <HugeiconsIcon
                   icon={list.length ? PlusSignIcon : Note01Icon}
                   size={20}

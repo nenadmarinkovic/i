@@ -14,6 +14,7 @@ import { format } from "date-fns";
 
 import { CommitMessage } from "@/components/commit-message";
 import { Empty, ListPage, Numbers, Panel } from "@/components/item-row";
+import { Badge } from "@/components/ui/badge";
 import { Poll, RefreshButton } from "@/components/refresh-button";
 import {
   fetchDokploySnapshot,
@@ -26,7 +27,9 @@ import { certificatesFor, type Certificate } from "@/lib/machine";
 import { certIssue } from "@/lib/ops-findings";
 import { cn } from "@/lib/utils";
 
-type Issue = { text: string; hosts: string[] };
+type Issue = { text: string; hosts: string[]; tone: "alert" | "caution" };
+
+type SiteState = "failed" | "deploying" | "alert" | "caution" | "stopped" | "healthy";
 
 type ProjectGroup = {
   id: string;
@@ -56,13 +59,6 @@ const TYPE_LABEL: Record<DokployServiceType, string> = {
   mariadb: "MariaDB",
   mongo: "Mongo",
   redis: "Redis",
-};
-
-const STATUS_LABEL: Record<DokployStatus, string> = {
-  done: "Healthy",
-  running: "Deploying",
-  error: "Failed",
-  idle: "Idle",
 };
 
 const LINK =
@@ -150,8 +146,28 @@ function projectStatus(group: ProjectGroup): DokployStatus {
   const statuses = new Set(group.services.map((s) => s.status));
   if (statuses.has("error")) return "error";
   if (statuses.has("running")) return "running";
+  const apps = group.services.filter((s) => !isDatabase(s));
+  if (apps.length > 0 && apps.every((s) => s.status === "idle")) return "idle";
   return "done";
 }
+
+function siteState(status: DokployStatus, issues: Issue[]): SiteState {
+  if (status === "error") return "failed";
+  if (status === "running") return "deploying";
+  if (issues.some((i) => i.tone === "alert")) return "alert";
+  if (issues.length > 0) return "caution";
+  if (status === "idle") return "stopped";
+  return "healthy";
+}
+
+const STATE_LABEL: Record<SiteState, string> = {
+  failed: "Deploy failed",
+  deploying: "Deploying",
+  alert: "Deployed, but a domain has a problem",
+  caution: "Deployed, a certificate ends soon",
+  stopped: "Stopped",
+  healthy: "Healthy",
+};
 
 function lastActivity(group: ProjectGroup) {
   const primary = primaryService(group);
@@ -215,33 +231,55 @@ function servicePart(s: DokployService): Part {
   };
 }
 
-function StatusDot({
-  status,
-  flagged = false,
-  className,
-}: {
-  status: DokployStatus;
-  flagged?: boolean;
-  className?: string;
-}) {
-  const label = flagged && status === "done" ? "Deployed, but a domain has a problem" : STATUS_LABEL[status];
+function StatusDot({ state, className }: { state: SiteState; className?: string }) {
+  const label = STATE_LABEL[state];
   return (
     <span title={label} className={cn("relative flex size-2 items-center justify-center", className)}>
       <span className="sr-only">{label}</span>
-      {status === "running" && (
-        <span className="absolute -inset-1 animate-ping rounded-full bg-foreground/30 motion-reduce:animate-none" />
+      {state === "deploying" && (
+        <span className="absolute -inset-1 animate-ping rounded-full bg-live/40 motion-reduce:animate-none" />
       )}
       <span
         aria-hidden
         className={cn(
           "relative size-2 rounded-full",
-          status === "done" && (flagged ? "bg-alert" : "bg-foreground/25"),
-          status === "running" && "bg-foreground",
-          status === "error" && "bg-alert",
-          status === "idle" && "border-[1.5px] border-foreground/25",
+          state === "healthy" && "bg-foreground/25",
+          state === "deploying" && "bg-live",
+          (state === "failed" || state === "alert") && "bg-alert",
+          state === "caution" && "bg-caution",
+          state === "stopped" && "border-[1.5px] border-foreground/25",
         )}
       />
     </span>
+  );
+}
+
+function StateTags({ state, issues }: { state: SiteState; issues: Issue[] }) {
+  return (
+    <>
+      {state === "failed" && (
+        <Badge variant="alert" className="gap-1">
+          <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} />
+          Failed
+        </Badge>
+      )}
+      {state === "deploying" && (
+        <Badge variant="live" className="gap-1">
+          <HugeiconsIcon icon={Loading03Icon} strokeWidth={2} className="animate-spin motion-reduce:animate-none" />
+          Deploying
+        </Badge>
+      )}
+      {state === "stopped" && (
+        <Badge variant="outline" className="text-muted-foreground">
+          Stopped
+        </Badge>
+      )}
+      {issues.map((issue) => (
+        <Badge key={issue.text} variant={issue.tone} title={issue.hosts.join(", ")} className="max-w-full">
+          <span className="truncate">{issue.text}</span>
+        </Badge>
+      ))}
+    </>
   );
 }
 
@@ -287,7 +325,11 @@ function siteIssues(group: ProjectGroup, certs: Map<string, Certificate>, now: n
       if (text && !byText.get(text)?.includes(d.host)) byText.set(text, [...(byText.get(text) ?? []), d.host]);
     }
   }
-  return [...byText].map(([text, hosts]) => ({ text, hosts }));
+  return [...byText].map(([text, hosts]) => ({
+    text,
+    hosts,
+    tone: text.startsWith("Certificate ends") ? "caution" : "alert",
+  }));
 }
 
 function siteId(group: ProjectGroup) {
@@ -308,27 +350,23 @@ function ProjectRow({
   const live = liveSite(group);
   const dokploy = projectUrl(dokployUrl, group);
   const status = projectStatus(group);
+  const state = siteState(status, issues);
   const primary = primaryService(group);
   const activity = lastActivity(group);
   const commit = primary?.lastDeploy?.title;
   const parts = group.services.map(servicePart);
-  const when =
-    status === "error"
-      ? "Failed"
-      : status === "running"
-        ? "Deploying"
-        : relativeTime(activity, now);
+  const when = relativeTime(activity, now);
 
   return (
     <li
       id={siteId(group)}
       className={cn(
         "group/project grid scroll-mt-24 grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 rounded-xl px-4 py-4",
-        status === "running" && "bg-muted/60",
+        state === "deploying" && "bg-live-soft/50",
       )}
     >
-      <StatusDot status={status} flagged={issues.length > 0} className="-translate-y-px self-center" />
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+      <StatusDot state={state} className="-translate-y-px self-center" />
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="truncate text-[0.9375rem] font-medium">{group.name}</h2>
         {live && (
           <a
@@ -340,38 +378,14 @@ function ProjectRow({
             {live.host}
           </a>
         )}
-        {issues.map((issue) => (
-          <span
-            key={issue.text}
-            title={issue.hosts.join(", ")}
-            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-alert-ink"
-          >
-            <HugeiconsIcon icon={Alert02Icon} size={13} strokeWidth={2} className="shrink-0" />
-            {issue.text}
-          </span>
-        ))}
+        <StateTags state={state} issues={issues} />
       </div>
       <div className="flex items-center gap-2">
         {when && (
           <span
-            className={cn(
-              "inline-flex items-center gap-1.5 text-[0.8125rem] tabular-nums",
-              status === "error"
-                ? "font-medium text-alert-ink"
-                : status === "running"
-                  ? "font-medium text-foreground"
-                  : "text-faint",
-            )}
+            className="text-[0.8125rem] text-faint tabular-nums"
             title={activity ? format(new Date(activity), "d MMM yyyy, HH:mm") : undefined}
           >
-            {status === "running" && (
-              <HugeiconsIcon
-                icon={Loading03Icon}
-                size={14}
-                strokeWidth={2}
-                className="animate-spin motion-reduce:animate-none"
-              />
-            )}
             {when}
           </span>
         )}
@@ -405,7 +419,7 @@ function ProjectRow({
   );
 }
 
-type Attention = { text: string; href: string; tone: "bad" | "busy" };
+type Attention = { text: string; href: string; tone: "bad" | "warn" | "busy" };
 
 function attention(groups: ProjectGroup[], issues: Map<string, Issue[]>): Attention[] {
   const list: Attention[] = [];
@@ -415,15 +429,19 @@ function attention(groups: ProjectGroup[], issues: Map<string, Issue[]>): Attent
         list.push({ text: `${group.name}: ${s.name} failed to deploy`, href: `#${siteId(group)}`, tone: "bad" });
     }
   }
-  const byText = new Map<string, ProjectGroup[]>();
+  const byText = new Map<string, { tone: Issue["tone"]; sites: ProjectGroup[] }>();
   for (const group of groups) {
-    for (const issue of issues.get(group.id) ?? []) byText.set(issue.text, [...(byText.get(issue.text) ?? []), group]);
+    for (const issue of issues.get(group.id) ?? []) {
+      const entry = byText.get(issue.text) ?? { tone: issue.tone, sites: [] };
+      entry.sites.push(group);
+      byText.set(issue.text, entry);
+    }
   }
-  for (const [text, sites] of byText) {
+  for (const [text, { tone, sites }] of byText) {
     list.push({
       text: `${text}: ${sites.map((g) => g.name).join(", ")}`,
       href: `#${siteId(sites[0])}`,
-      tone: "bad",
+      tone: tone === "alert" ? "bad" : "warn",
     });
   }
   for (const group of groups) {
@@ -438,7 +456,15 @@ function AttentionPanel({ items }: { items: Attention[] }) {
     <Panel
       title="Needs attention"
       icon={items.length > 0 ? Alert02Icon : CheckmarkCircle02Icon}
-      tone={items.length === 0 ? "positive" : items.some((i) => i.tone === "bad") ? "alert" : "caution"}
+      tone={
+        items.length === 0
+          ? "positive"
+          : items.some((i) => i.tone === "bad")
+            ? "alert"
+            : items.some((i) => i.tone === "warn")
+              ? "caution"
+              : "live"
+      }
     >
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing. Every site deployed and its domains answer.</p>
@@ -452,7 +478,10 @@ function AttentionPanel({ items }: { items: Attention[] }) {
               >
                 <span
                   aria-hidden
-                  className={cn("size-2 shrink-0 rounded-full", item.tone === "bad" ? "bg-alert" : "bg-caution")}
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    item.tone === "bad" ? "bg-alert" : item.tone === "warn" ? "bg-caution" : "bg-live",
+                  )}
                 />
                 <span className={cn("min-w-0 truncate", item.tone === "bad" && "text-alert-ink")} title={item.text}>
                   {item.text}
