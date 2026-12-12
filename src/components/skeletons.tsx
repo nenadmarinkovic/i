@@ -384,3 +384,56 @@ export function FocusSkeleton() {
     </Loading>
   );
 }
+
+export function ServerSkeleton() {
+  return (
+    <Loading label="Loading server">
+      <div className="flex flex-col gap-12 sm:gap-14">
+        <PageTitle action="w-28" />
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+          <div className="flex flex-col gap-12">
+            <div className="flex flex-col gap-4">
+              <Skeleton className="h-4 w-28" />
+              <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                {["w-10", "w-16", "w-10", "w-12"].map((width, i) => (
+                  <div key={i} className="flex flex-col gap-2.5 py-3">
+                    <div className="flex items-end justify-between gap-4">
+                      <Skeleton className={cn("h-4", width)} />
+                      <Skeleton className="h-5 w-10" />
+                    </div>
+                    <Skeleton className="h-1.5 w-full rounded-full" />
+                    <Skeleton className="h-3.5 w-32" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-4">
+              <Skeleton className="h-4 w-28" />
+              {["w-40", "w-32", "w-44", "w-36", "w-40"].map((width, i) => (
+                <div key={i} className="flex items-center gap-4 py-1">
+                  <Skeleton className="size-2 rounded-full" />
+                  <Skeleton className={cn("h-4", width)} />
+                  <Skeleton className="h-3.5 w-28 max-sm:hidden" />
+                  <Skeleton className="ml-auto h-3.5 w-12" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-10">
+            {[4, 4].map((rows, j) => (
+              <div key={j} className="flex flex-col gap-3">
+                <Skeleton className="mb-2 h-4 w-32" />
+                {Array.from({ length: rows }, (_, i) => (
+                  <div key={i} className="flex justify-between gap-4">
+                    <Skeleton className="h-3.5 w-16" />
+                    <Skeleton className="h-3.5 w-24" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Loading>
+  );
+}

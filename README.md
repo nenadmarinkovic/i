@@ -25,6 +25,16 @@ npm test
 15 3 * * * cd /path/to/i && BACKUP_REMOTE=user@host:i-backups/ npm run backup
 ```
 
+## Server
+
+`/server` shows the machine i runs on: disk, memory, swap, CPU and load, uptime, and when the last database backup in `BACKUP_DIR` was written. Inside a container these are still the host's numbers. More appears when it can reach it:
+
+- **Certificates**: every HTTPS domain Dokploy knows, with days until the certificate expires (checked every few hours).
+- **Docker**: running containers, any that are restarting, unhealthy or crashed in the last day, and how much images and build cache take up. Mount `/var/run/docker.sock` into the container (or set `DOCKER_SOCKET`). That socket gives full control over Docker, so only mount it if you're fine with i having that.
+- **Hetzner**: plan, location, IP, traffic this month against what's included, and whether backups are on. Set `HETZNER_API_TOKEN` (a read-only token from the Cloud Console); with more than one server in the project, also `HETZNER_SERVER_ID`.
+
+Values past a limit get an orange bar and appear in the summary at the top: disk over 80%, memory over 85%, load above one per core, a backup older than 36 hours, a certificate under 14 days. Past the second limit (disk 90%, backup 72 hours, certificate 7 days) the text turns orange too.
+
 ## Chat
 
 The round button at the bottom right opens a chat that knows your tasks, notes, focus and scroll time (last 28 days), the weather and tram departures. It calls Claude through `/api/chat`; set `ANTHROPIC_API_KEY` in `.env.local` (optional: `I_MODEL`, default `claude-haiku-5-5`). It can also make changes: add, change, tick off or delete tasks (deleting only when you say so), add notes, and start or stop focus on the Mac. The page refreshes after a change.
