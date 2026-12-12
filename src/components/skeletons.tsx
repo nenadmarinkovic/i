@@ -257,65 +257,6 @@ export function SitesSkeleton() {
   );
 }
 
-export function DbSkeleton() {
-  return (
-    <Loading label="Loading database">
-      <div className="grid min-w-0 gap-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-5.5 w-28" />
-            <Skeleton className="h-3 w-40" />
-          </div>
-          <div className="-mx-2 flex gap-1 overflow-hidden lg:flex-col">
-            {["w-16", "w-12", "w-20", "w-14", "w-16"].map((width, i) => (
-              <div
-                key={i}
-                className="flex shrink-0 items-center gap-3 px-3 py-2.5"
-              >
-                <Skeleton className="size-4 rounded-md max-lg:hidden" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Skeleton className={cn("h-3.5", width)} />
-                  <Skeleton className="h-3 w-24 max-lg:hidden" />
-                </div>
-                <Skeleton className="h-3 w-5" />
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-5.5 w-24" />
-              <Skeleton className="h-3.5 w-44" />
-            </div>
-            <Skeleton className="h-9 w-56 rounded-full" />
-          </div>
-          <div className="flex flex-col gap-8">
-            {[4, 3].map((count, g) => (
-              <div key={g} className="flex flex-col gap-1">
-                <Skeleton className="mb-2 h-4 w-20" />
-                {Array.from({ length: count }, (_, i) => (
-                  <div key={i} className="flex items-start gap-4 py-3">
-                    <Skeleton className="mt-0.5 h-3.5 w-10" />
-                    <div className="flex flex-1 flex-col gap-2">
-                      <Skeleton
-                        className={cn(
-                          "h-4",
-                          ["w-48", "w-32", "w-56", "w-40"][(i + g) % 4],
-                        )}
-                      />
-                      <Skeleton className="h-3.5 w-36" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Loading>
-  );
-}
 
 export function ListSkeleton({ label }: { label: string }) {
   return (
@@ -431,6 +372,58 @@ export function ServerSkeleton() {
                 ))}
               </div>
             ))}
+          </div>
+        </div>
+      </div>
+    </Loading>
+  );
+}
+
+export function MailSkeleton() {
+  return (
+    <Loading label="Loading mail">
+      <div className="flex flex-col gap-12 sm:gap-14">
+        <PageTitle />
+        <div className="grid items-start gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-16">
+          <div className="flex flex-col gap-3 lg:order-last">
+            <Skeleton className="h-11 w-full rounded-full" />
+            <div className="flex items-center justify-between gap-3 py-1">
+              <Skeleton className="h-8 w-40 rounded-full" />
+              <Skeleton className="h-8 w-20 rounded-full" />
+            </div>
+            <div className="-mx-4 flex flex-col">
+              {["w-40", "w-28", "w-48", "w-36", "w-32"].map((width, i) => (
+                <div key={i} className="flex items-start gap-6 px-4 py-3.5">
+                  <div className="flex flex-1 flex-col gap-2">
+                    <Skeleton className={cn("h-4", width)} />
+                    <Skeleton className="h-3.5 w-3/5" />
+                  </div>
+                  <Skeleton className="h-3.5 w-10 shrink-0" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-10 lg:pt-1">
+            <div className="flex flex-col gap-5">
+              <Skeleton className="h-4 w-24" />
+              <div className="grid grid-cols-3 gap-4">
+                {[0, 1, 2].map((j) => (
+                  <div key={j} className="flex flex-col gap-2">
+                    <Skeleton className="h-3.5 w-12" />
+                    <Skeleton className="h-7 w-8" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-4">
+              <Skeleton className="h-4 w-20" />
+              {["w-14", "w-12", "w-10", "w-16", "w-10", "w-12"].map((width, i) => (
+                <div key={i} className="flex h-5 items-center gap-2.5">
+                  <Skeleton className="size-4 rounded-md" />
+                  <Skeleton className={cn("h-3.5", width)} />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

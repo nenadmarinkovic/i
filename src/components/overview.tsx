@@ -4,6 +4,7 @@ import { NavMenu } from "@/components/nav-menu";
 import { formatMinutes, localDay, startOfDay } from "@/lib/dates";
 import { sessionsSince } from "@/lib/focus";
 import type { NavBadge, NavHref } from "@/lib/nav";
+import { inboxWithin } from "@/lib/mail";
 import { opsAlertsWithin, type OpsAlert } from "@/lib/ops-alerts";
 import { tasks } from "@/lib/tasks";
 import { minutesWithin } from "@/lib/week";
@@ -46,7 +47,8 @@ export async function Overview() {
       tone: overdue > 0 ? "alert" : undefined,
     };
 
-  const ops = await opsAlertsWithin(1500);
+  const [ops, box] = await Promise.all([opsAlertsWithin(1500), inboxWithin(1500)]);
+  if (box && box.unread > 0) badges["/mail"] = { value: String(box.unread), live: true };
   if (ops) {
     const sites = alertBadge(ops.sites);
     const server = alertBadge(ops.server);

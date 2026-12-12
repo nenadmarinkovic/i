@@ -32,8 +32,8 @@ export function useShortcut(
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const hit =
         typeof keys === "string"
-          ? event.key.toLowerCase() === keys
-          : keys.test(event.key);
+          ? event.key?.toLowerCase() === keys
+          : keys.test(event.key ?? "");
       if (!hit || isTyping(event.target) || dialogOpen()) return;
       if (latest.current(event) === false) return;
       event.preventDefault();

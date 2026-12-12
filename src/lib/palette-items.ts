@@ -49,9 +49,9 @@ const PAGES = [
   { href: "/focus", label: "Focus" },
   { href: "/tasks", label: "Tasks" },
   { href: "/notes", label: "Notes" },
+  { href: "/mail", label: "Mail" },
   { href: "/sites", label: "Sites" },
   { href: "/server", label: "Server" },
-  { href: "/db", label: "Database" },
 ];
 
 export function paletteItems({

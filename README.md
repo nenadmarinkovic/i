@@ -31,9 +31,14 @@ To restore, stop i, then `gunzip -c backups/i-<date>.db.gz > i.db` in the databa
 
 ## Mail
 
-When `hello@` (or any mailbox) has unread mail, Today shows a line above the dashboard with the count and the newest sender and subject, linking to the webmail. The Mac app shows a notification for each new message that arrived in the last 6 hours; clicking it opens the webmail. i only reads the inbox (`EXAMINE`, headers with `BODY.PEEK`), so nothing is marked as read. It checks at most once a minute.
+`/mail` is a small mail client for one mailbox: folders on the left, messages in the middle, the open message beside them. It reads with IMAP and sends with SMTP (Migadu by default), so everything stays in sync with the webmail and other apps.
 
-Set `MAIL_USER` (the full address) and `MAIL_PASSWORD` (the mailbox password). Optional: `MAIL_HOST` (default `imap.migadu.com`), `MAIL_PORT` (default 993), `MAIL_URL` (default `https://webmail.migadu.com`).
+- Read, reply (R), forward (F), write (C), mark unread (U), archive (E), delete (#), search, ↑↓ to move, Esc to close. ⌘↵ sends.
+- Sent mail is filed in Sent, replies mark the original as answered. Messages are plain text; forwarding does not include attachments.
+- HTML mail is shown in a sandboxed frame served by `/api/mail/body` with its own strict Content-Security-Policy: no scripts, no forms, and remote images blocked until you click Load. Attachments download through `/api/mail/attachment`.
+- Unread mail shows as a tag on Today and as a count next to Mail in the navigation. The Mac app shows a notification for each unread message from the last 6 hours; clicking it opens `/mail`.
+
+Set `MAIL_USER` (the full address), `MAIL_PASSWORD` (the mailbox password) and optionally `MAIL_NAME` (the name people see). Use a password without `$` or `#`, or quote it, since `.env` files treat those specially. Optional: `MAIL_HOST`/`MAIL_PORT` (IMAP, default `imap.migadu.com:993`) and `MAIL_SMTP_HOST`/`MAIL_SMTP_PORT` (default `smtp.migadu.com:465`).
 
 ## Server
 

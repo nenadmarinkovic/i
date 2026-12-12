@@ -40,20 +40,27 @@ export function ListPage({
   summary,
   action,
   aside,
+  side = "right",
   children,
 }: {
   title: string;
   summary: ReactNode;
   action: ReactNode;
   aside: ReactNode;
+  side?: "left" | "right";
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-12 sm:gap-14">
       <PageHeader title={title} summary={summary} action={action} />
-      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+      <div
+        className={cn(
+          "grid items-start gap-12 lg:gap-16",
+          side === "left" ? "lg:grid-cols-[18rem_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_18rem]",
+        )}
+      >
         <div className="-mx-4 flex min-w-0 flex-col gap-2">{children}</div>
-        <aside className="flex flex-col gap-10">{aside}</aside>
+        <aside className={cn("flex flex-col gap-10", side === "left" && "lg:order-first")}>{aside}</aside>
       </div>
     </div>
   );
@@ -431,7 +438,7 @@ export function Panel({
 export function Numbers({
   items,
 }: {
-  items: Array<{ label: string; value: number; tone?: "alert" }>;
+  items: Array<{ label: string; value: number; tone?: "alert" | "live" }>;
 }) {
   return (
     <dl
@@ -445,6 +452,7 @@ export function Numbers({
             className={cn(
               "figure text-[1.75rem]",
               item.tone === "alert" && item.value > 0 && "text-alert-ink",
+              item.tone === "live" && item.value > 0 && "text-live-ink",
             )}
           >
             {item.value}

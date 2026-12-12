@@ -103,7 +103,9 @@ export function SearchField({
   compact,
   onBlur,
   className,
+  placeholder = "Search tasks",
 }: {
+  placeholder?: string;
   value: string;
   onChange: (value: string) => void;
   onEscape?: () => void;
@@ -141,8 +143,8 @@ export function SearchField({
             input.current?.blur();
           }
         }}
-        placeholder="Search tasks"
-        aria-label="Search tasks"
+        placeholder={placeholder}
+        aria-label={placeholder}
         className={cn(
           "rounded-full border-border bg-card pr-10 pl-10 shadow-none focus-visible:ring-3 focus-visible:ring-ring/30 dark:bg-card [&::-webkit-search-cancel-button]:hidden",
           compact ? "h-8 text-[0.8125rem]" : "h-10 text-[0.9375rem]",

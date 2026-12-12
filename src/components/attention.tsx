@@ -21,16 +21,10 @@ export async function Attention() {
     <ul aria-label="Needs attention" className="-mt-6 flex flex-wrap gap-2 sm:-mt-8">
       {box && unread > 0 && (
         <li>
-          <a
-            href={box.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={box.address}
-            className={cn(PILL, "bg-live-soft text-live-ink hover:bg-live-soft/70")}
-          >
+          <Link href="/mail" title={box.address} className={cn(PILL, "border border-live/20 bg-live-soft text-live-ink hover:bg-live-soft/70")}>
             <HugeiconsIcon icon={Mail01Icon} size={15} strokeWidth={2} aria-hidden />
             {unread === 1 ? "1 new email" : `${unread} new emails`}
-          </a>
+          </Link>
         </li>
       )}
       {alerts.map((alert) => (
@@ -40,8 +34,8 @@ export async function Attention() {
             className={cn(
               PILL,
               alert.tone === "bad"
-                ? "bg-alert-soft text-alert-ink hover:bg-alert-soft/70"
-                : "bg-caution-soft text-caution-ink hover:bg-caution-soft/70",
+                ? "border border-alert/20 bg-alert-soft text-alert-ink hover:bg-alert-soft/70"
+                : "border border-caution/30 bg-caution-soft text-caution-ink hover:bg-caution-soft/70",
             )}
           >
             <span aria-hidden className={cn("size-1.5 rounded-full", alert.tone === "bad" ? "bg-alert" : "bg-caution")} />

@@ -24,7 +24,6 @@ struct PollResult: Decodable, Sendable {
             let subject: String
         }
 
-        let url: String
         let messages: [Message]
     }
 
@@ -163,7 +162,7 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
             content.sound = .default
             content.categoryIdentifier = Self.mailCategory
             content.threadIdentifier = Self.mailCategory
-            content.userInfo = ["url": mail.url]
+            content.userInfo = ["kind": "mail"]
             let request = UNNotificationRequest(identifier: key(message), content: content, trigger: nil)
             UNUserNotificationCenter.current().add(request) { error in
                 if let error { NSLog("Focus: could not show mail: \(error.localizedDescription)") }
@@ -232,17 +231,17 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
     ) async {
         let info = response.notification.request.content.userInfo
         let id = info["id"] as? String
-        let url = (info["url"] as? String).flatMap(URL.init(string:))
+        let mail = info["kind"] as? String == "mail"
         let action = response.actionIdentifier
-        await MainActor.run { self.respond(action: action, id: id, url: url) }
+        await MainActor.run { self.respond(action: action, id: id, mail: mail) }
     }
 
-    private func respond(action: String, id: String?, url: URL?) {
-        if let url {
-            if action == UNNotificationDefaultActionIdentifier { NSWorkspace.shared.open(url) }
+    private func respond(action: String, id: String?, mail: Bool) {
+        guard let sync = SyncClient(directory: directory) else { return }
+        if mail {
+            if action == UNNotificationDefaultActionIdentifier { NSWorkspace.shared.open(sync.config.url.appending(path: "mail")) }
             return
         }
-        guard let sync = SyncClient(directory: directory) else { return }
         if action == Self.doneAction, let id {
             Task { _ = await sync.post("api/mac/reminders/done", ReminderDone(id: id)) }
         } else if action == UNNotificationDefaultActionIdentifier {
