@@ -529,7 +529,7 @@ function SystemSection({ check, now }: { check: HostCheck | null; now: number })
             <Line tone={check.error === "Not set up" ? "ok" : "warn"} label="Host check" detail={check.path} value={check.error ?? "Unknown"} />
           </ul>
           <p className="px-4 text-[0.8125rem] text-faint">
-            Restarts, updates and log size come from <Code>ops/host-status.sh</Code> running on the server. The README explains the setup.
+            Restarts, updates and log size come from <Code>scripts/host-status.sh</Code> running on the server. The README explains the setup.
           </p>
         </>
       )}
