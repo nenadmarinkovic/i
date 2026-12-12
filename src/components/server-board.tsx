@@ -100,12 +100,14 @@ function Section({
   title,
   icon,
   note,
+  aside,
   children,
 }: {
   id: ServerSection;
   title: string;
   icon: IconSvgElement;
   note?: ReactNode;
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -119,6 +121,7 @@ function Section({
         />
         {title}
         {note && <span className="font-normal text-faint">{note}</span>}
+        {aside && <span className="ml-auto text-[0.8125rem] font-normal text-faint">{aside}</span>}
       </h2>
       {children}
     </section>
@@ -376,7 +379,7 @@ function CertificateSection({ certificates, now }: { certificates: Certificate[]
     (a, b) => certRank(a, now) - certRank(b, now) || a.host.localeCompare(b.host),
   );
   return (
-    <Section id="certificates" title="Certificates" icon={SecurityLockIcon} note={plural(certificates.length, "domain")}>
+    <Section id="certificates" title="Certificates" icon={SecurityLockIcon} note={plural(certificates.length, "domain")} aside="Certificate expires in">
       <ul className="flex flex-col">
         {sorted.map((cert) => {
           const days = cert.validTo ? daysUntil(cert.validTo, now) : null;
