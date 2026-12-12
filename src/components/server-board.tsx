@@ -302,8 +302,8 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
         label="Swap"
         value={percent(used)}
         fraction={used}
-        tone={level(used, 0.5, 0.8)}
-        detail={`${formatBytes(host.swap.total - host.swap.free)} of ${formatBytes(host.swap.total)}`}
+        tone="ok"
+        detail={`${formatBytes(host.swap.total - host.swap.free)} of ${formatBytes(host.swap.total)} · staying full is normal`}
       />,
     );
   }

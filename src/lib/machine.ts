@@ -127,7 +127,7 @@ async function disk(label: string, path: string): Promise<Disk | null> {
 }
 
 function databaseDir() {
-  return dirname(resolve(process.env.DATABASE_PATH ?? join(process.cwd(), "data", "i.db")));
+  return dirname(resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH ?? join(process.cwd(), "data", "i.db")));
 }
 
 async function disks(): Promise<Disk[]> {
@@ -401,12 +401,12 @@ export async function readHetzner(): Promise<Hetzner | null> {
 }
 
 export async function readBackups(): Promise<Backups> {
-  const dir = resolve(process.env.BACKUP_DIR ?? "backups");
+  const dir = resolve(/*turbopackIgnore: true*/ process.env.BACKUP_DIR ?? "backups");
   try {
-    const names = (await readdir(dir)).filter((name) => /^i-.*\.db\.gz$/.test(name));
+    const names = (await readdir(/*turbopackIgnore: true*/ dir)).filter((name) => /^i-.*\.db\.gz$/.test(name));
     const files = await Promise.all(
       names.map(async (name) => {
-        const s = await stat(join(dir, name));
+        const s = await stat(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ dir, name));
         return { name, at: s.mtime.toISOString(), size: s.size };
       }),
     );

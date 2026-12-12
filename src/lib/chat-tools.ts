@@ -6,6 +6,7 @@ import { z } from "zod";
 import { DAY, FOCUS_LENGTHS, TIME, UUID } from "@/lib/checks";
 import { queueCommand } from "@/lib/commands";
 import * as notes from "@/lib/notes";
+import { serverStatus, sitesStatus } from "@/lib/ops-context";
 import { cleanProject } from "@/lib/project";
 import * as tasks from "@/lib/tasks";
 import { REPEATS } from "@/lib/when";
@@ -40,6 +41,8 @@ const schemas = {
   add_note: z.object({ text: z.string().trim().min(1).max(20_000) }),
   start_focus: z.object({ minutes: z.number().refine((m) => (FOCUS_LENGTHS as readonly number[]).includes(m), `Must be ${FOCUS_LENGTHS.join(", ")}`) }),
   stop_focus: z.object({}),
+  server_status: z.object({}),
+  sites_status: z.object({}),
 };
 
 export type ToolName = keyof typeof schemas;
@@ -110,6 +113,18 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
     description: "Stop the running focus session on their Mac.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
+  {
+    name: "server_status",
+    description:
+      "Read the live state of the server i runs on: disk, memory, swap, CPU and load, uptime, database backups, Docker containers and disk use, and the Hetzner plan, location, traffic and backups. Use it for any question about the server, its health or its resources.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "sites_status",
+    description:
+      "Read their websites as deployed with Dokploy: each site's services and databases, last deploy and whether it worked, domains, DNS and certificate expiry. Use it for any question about their sites, deploys or domains.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  },
 ];
 
 export const STATUS: Record<ToolName, string> = {
@@ -120,6 +135,8 @@ export const STATUS: Record<ToolName, string> = {
   add_note: "Adding note",
   start_focus: "Starting focus",
   stop_focus: "Stopping focus",
+  server_status: "Checking the server",
+  sites_status: "Checking sites",
 };
 
 export function isTool(name: string): name is ToolName {
@@ -129,11 +146,14 @@ export function isTool(name: string): name is ToolName {
 const describe = (t: tasks.Task) =>
   JSON.stringify({ id: t.id, text: t.text, day: t.day, time: t.time, repeat: t.repeat, priority: t.priority, project: t.project, done: t.done });
 
-export function runTool(name: string, input: unknown): { content: string; isError?: boolean; changed?: boolean } {
+export async function runTool(name: string, input: unknown): Promise<{ content: string; isError?: boolean; changed?: boolean }> {
   if (!isTool(name)) return { content: `Unknown tool ${name}.`, isError: true };
   const parsed = schemas[name].safeParse(input);
   if (!parsed.success) return { content: `Invalid input: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ")}`, isError: true };
   const args = parsed.data as Record<string, unknown>;
+
+  if (name === "server_status") return { content: await serverStatus() };
+  if (name === "sites_status") return { content: await sitesStatus() };
 
   if (name === "add_task") {
     const a = parsed.data as z.infer<typeof schemas.add_task>;
