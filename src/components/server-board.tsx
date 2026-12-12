@@ -278,7 +278,7 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
         fraction={used}
         tone={swapTone(host)}
         detail={`${formatBytes(host.swap.total - host.swap.free)} of ${formatBytes(host.swap.total)} · ${
-          swapTone(host) === "ok" ? (used >= 0.9 ? "full but memory is fine" : "in use") : "memory is tight too"
+          swapTone(host) !== "ok" ? "memory is tight too" : used >= 0.9 ? "full but memory is fine" : used < 0.01 ? "not in use" : "in use"
         }`}
       />,
     );
@@ -475,26 +475,47 @@ function SystemSection({ check, now }: { check: HostCheck | null; now: number })
   const status = check.status;
   const hours = hostCheckAge(check, now);
   return (
-    <Section id="system" title="System" icon={PackageIcon} note={status ? `checked ${ago(status.checkedAt, now)}` : undefined}>
+    <Section id="system" title="System" icon={PackageIcon} note={status ? `Ubuntu on the server · checked ${ago(status.checkedAt, now)}` : undefined}>
       {status ? (
         <ul className="flex flex-col">
           <Line
             tone={status.rebootRequired ? "warn" : "ok"}
             label="Restart"
-            detail={status.rebootRequired ? (status.rebootPackages.length ? `For ${status.rebootPackages.join(", ")}` : "Updates are waiting for it") : "Not needed"}
-            value={status.rebootRequired ? "Needed" : "No"}
+            detail={
+              status.rebootRequired
+                ? "Updates are installed but only take effect after a reboot"
+                : "Everything installed is already running, no reboot needed"
+            }
+            value={status.rebootRequired ? "Needed" : "Not needed"}
           />
           <Line
             tone={status.security > 0 ? "warn" : "ok"}
             label="Updates"
-            detail={status.updates === 0 ? "Up to date" : <>Run <Code>apt upgrade</Code> on the server</>}
-            value={status.updates === 0 ? "None" : `${status.updates}${status.security ? ` · ${status.security} security` : ""}`}
+            detail={
+              status.updates === 0 ? (
+                "Ubuntu and its programs are on the latest versions"
+              ) : (
+                <>
+                  {status.security > 0 ? `${status.security} of them ${status.security === 1 ? "fixes a security issue" : "fix security issues"} · ` : ""}
+                  Install with <Code>apt upgrade</Code>
+                </>
+              )
+            }
+            value={status.updates === 0 ? "Up to date" : `${status.updates} waiting`}
           />
           {status.journalBytes !== null && (
             <Line
               tone={status.journalBytes >= JOURNAL_WARN ? "warn" : "ok"}
               label="System logs"
-              detail={status.journalBytes >= JOURNAL_WARN ? <Code>journalctl --vacuum-size=500M</Code> : "journald"}
+              detail={
+                status.journalBytes >= JOURNAL_WARN ? (
+                  <>
+                    Ubuntu&apos;s own logs are taking a lot of disk · <Code>journalctl --vacuum-size=500M</Code>
+                  </>
+                ) : (
+                  "Disk space used by Ubuntu's own logs, warns past 2 GB"
+                )
+              }
               value={formatBytes(status.journalBytes)}
             />
           )}
