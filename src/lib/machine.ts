@@ -279,8 +279,14 @@ function connectError(error: NodeJS.ErrnoException): string {
 
 async function certificate(host: string): Promise<Certificate> {
   "use cache";
-  cacheLife({ stale: 3600, revalidate: 6 * 3600, expire: 24 * 3600 });
 
+  const cert = await probeCertificate(host);
+  if (cert.validTo && cert.trusted) cacheLife({ stale: 3600, revalidate: 6 * 3600, expire: 24 * 3600 });
+  else cacheLife({ stale: 60, revalidate: 300, expire: 900 });
+  return cert;
+}
+
+function probeCertificate(host: string): Promise<Certificate> {
   return new Promise((done) => {
     const finish = (cert: Certificate) => {
       socket.destroy();
