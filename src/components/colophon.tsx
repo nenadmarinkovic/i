@@ -13,15 +13,15 @@ export function Colophon() {
 
   return (
     <p className="text-xs text-foreground/55">
-      © {year ? `${year} ` : ""}
       <a
         href="https://nenadmarinkovic.com"
         target="_blank"
         rel="noopener noreferrer"
-        className="font-medium text-foreground/75 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+        className="text-foreground/75 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
       >
         Nenad Marinković
       </a>
+      {year ? ` © ${year}` : ""}
     </p>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ViewIcon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
+import { ArrowRight02Icon, ViewIcon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -68,7 +68,7 @@ export function LoginForm() {
           onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
           onBlur={() => setCapsLock(false)}
           aria-invalid={error ? true : undefined}
-          className="login-input h-12 rounded-xl border-transparent bg-white px-4 pr-12 text-base shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:bg-card/50 dark:backdrop-blur-md transition-[border-color,box-shadow] duration-200 placeholder:text-faint focus-visible:border-[oklch(0.62_0.14_250)] focus-visible:ring-4 focus-visible:ring-[oklch(0.62_0.14_250/0.2)] md:text-base"
+          className="login-input h-12 rounded-xl border-input bg-white px-4 pr-12 text-base shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:bg-card/50 dark:backdrop-blur-md transition-[border-color,box-shadow] duration-200 placeholder:text-faint focus-visible:border-[oklch(0.62_0.14_250)] focus-visible:ring-4 focus-visible:ring-[oklch(0.62_0.14_250/0.2)] md:text-base"
         />
         <button
           type="button"
@@ -80,12 +80,18 @@ export function LoginForm() {
           <HugeiconsIcon icon={showPassword ? ViewOffSlashIcon : ViewIcon} strokeWidth={1.75} className="size-4.5" />
         </button>
       </div>
-      <Button type="submit" size="lg" disabled={busy} className="h-12 w-full justify-between rounded-xl px-4 text-[0.9375rem] transition-[background-color,scale] duration-200 active:scale-[0.98]">
-        <span className="flex items-center gap-2">
-          {busy && <Spinner />}
-          {busy ? "Signing in" : "Sign in"}
-        </span>
-        <kbd className="font-sans text-sm font-normal opacity-50">↵</kbd>
+      <Button type="submit" size="lg" disabled={busy} className="group/submit h-12 w-full justify-between rounded-xl px-4 text-[0.9375rem] font-medium transition-[background-color,scale] duration-200 active:scale-[0.98]">
+        {busy ? "Signing in" : "Sign in"}
+        {busy ? (
+          <Spinner />
+        ) : (
+          <HugeiconsIcon
+            icon={ArrowRight02Icon}
+            strokeWidth={1.75}
+            aria-hidden
+            className="size-4.5 opacity-70 transition-[translate,opacity] duration-200 group-hover/submit:translate-x-0.5 group-hover/submit:opacity-100"
+          />
+        )}
       </Button>
       <p role={error ? "alert" : undefined} className="min-h-5 text-sm">
         {error ? (
