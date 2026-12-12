@@ -13,7 +13,7 @@ export async function OpsLine() {
   if (alerts.length === 0) return null;
 
   return (
-    <p className="-mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem] sm:-mb-6">
+    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem]">
       <HugeiconsIcon
         icon={Alert02Icon}
         size={17}

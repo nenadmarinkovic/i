@@ -29,6 +29,12 @@ To restore, stop i, then `gunzip -c backups/i-<date>.db.gz > i.db` in the databa
 
 `/sites` lists every project in Dokploy: its domain, last commit, services and databases, and whether the last deploy worked. It reads `DOKPLOY_URL` and `DOKPLOY_API_KEY`. A domain without a DNS record or with a certificate ending in under 14 days shows on its site's row and under Needs attention.
 
+## Mail
+
+When `hello@` (or any mailbox) has unread mail, Today shows a line above the dashboard with the count and the newest sender and subject, linking to the webmail. The Mac app shows a notification for each new message that arrived in the last 6 hours; clicking it opens the webmail. i only reads the inbox (`EXAMINE`, headers with `BODY.PEEK`), so nothing is marked as read. It checks at most once a minute.
+
+Set `MAIL_USER` (the full address) and `MAIL_PASSWORD` (the mailbox password). Optional: `MAIL_HOST` (default `imap.migadu.com`), `MAIL_PORT` (default 993), `MAIL_URL` (default `https://webmail.migadu.com`).
+
 ## Server
 
 `/server` shows the machine i runs on: disk, memory, swap, CPU and load, uptime, and when the last database backup in `BACKUP_DIR` was written. Inside a container these are still the host's numbers. More appears when it can reach it:

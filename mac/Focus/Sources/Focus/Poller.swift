@@ -17,8 +17,20 @@ struct PollResult: Decodable, Sendable {
         let time: String?
     }
 
+    struct Mail: Decodable, Sendable {
+        struct Message: Decodable, Sendable {
+            let uid: Int
+            let from: String
+            let subject: String
+        }
+
+        let url: String
+        let messages: [Message]
+    }
+
     let commands: [Command]
     let reminders: [Reminder]
+    let mail: Mail?
 }
 
 struct ReminderDone: Encodable, Sendable {
@@ -36,6 +48,7 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
     private static let pause: Duration = .seconds(1)
     private static let category = "reminder"
     private static let doneAction = "done"
+    private static let mailCategory = "mail"
     private static let keep = 500
 
     private(set) var access = NotificationAccess.unknown
@@ -102,6 +115,7 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
         lastContact = Date()
         run(result.commands)
         notify(result.reminders)
+        if let mail = result.mail { notify(mail) }
         return true
     }
 
@@ -136,6 +150,30 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
             }
             notified.append(key(reminder))
         }
+        saveNotified()
+    }
+
+    private func notify(_ mail: PollResult.Mail) {
+        let fresh = mail.messages.filter { !notified.contains(key($0)) }
+        guard !fresh.isEmpty else { return }
+        for message in fresh.reversed() {
+            let content = UNMutableNotificationContent()
+            content.title = message.from
+            content.body = message.subject
+            content.sound = .default
+            content.categoryIdentifier = Self.mailCategory
+            content.threadIdentifier = Self.mailCategory
+            content.userInfo = ["url": mail.url]
+            let request = UNNotificationRequest(identifier: key(message), content: content, trigger: nil)
+            UNUserNotificationCenter.current().add(request) { error in
+                if let error { NSLog("Focus: could not show mail: \(error.localizedDescription)") }
+            }
+            notified.append(key(message))
+        }
+        saveNotified()
+    }
+
+    private func saveNotified() {
         notified = Array(notified.suffix(Self.keep))
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -177,6 +215,10 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
         "\(reminder.id)|\(reminder.day)|\(reminder.time ?? "")"
     }
 
+    private func key(_ message: PollResult.Mail.Message) -> String {
+        "mail|\(message.uid)"
+    }
+
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
@@ -188,12 +230,18 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        let id = response.notification.request.content.userInfo["id"] as? String
+        let info = response.notification.request.content.userInfo
+        let id = info["id"] as? String
+        let url = (info["url"] as? String).flatMap(URL.init(string:))
         let action = response.actionIdentifier
-        await MainActor.run { self.respond(action: action, id: id) }
+        await MainActor.run { self.respond(action: action, id: id, url: url) }
     }
 
-    private func respond(action: String, id: String?) {
+    private func respond(action: String, id: String?, url: URL?) {
+        if let url {
+            if action == UNNotificationDefaultActionIdentifier { NSWorkspace.shared.open(url) }
+            return
+        }
         guard let sync = SyncClient(directory: directory) else { return }
         if action == Self.doneAction, let id {
             Task { _ = await sync.post("api/mac/reminders/done", ReminderDone(id: id)) }
