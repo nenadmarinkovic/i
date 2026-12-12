@@ -52,7 +52,21 @@ Set `MAIL_USER` (the full address), `MAIL_PASSWORD` (the mailbox password) and o
 - **Docker**: running containers, any that are restarting, unhealthy or crashed in the last day, and how much images and build cache take up. Mount `/var/run/docker.sock` into the container (or set `DOCKER_SOCKET`). That socket gives full control over Docker, so only mount it if you're fine with i having that.
 - **Hetzner**: plan, location, IP, traffic this month against what's included, and whether backups are on. Set `HETZNER_API_TOKEN` (a read-only token from the Cloud Console); with more than one server in the project, also `HETZNER_SERVER_ID`.
 
-Values past a limit get an orange bar and appear in the summary at the top: disk over 80%, memory over 85%, load above one per core, a backup older than 36 hours, a certificate under 14 days. Past the second limit (disk 90%, backup 72 hours, certificate 7 days) the text turns orange too.
+- **Memory pressure**: how much of the time programs wait for memory (from `/proc/pressure`). This, not a full swap, is the sign the server is short of memory: swap often stays full after a spike while memory is fine. Swap only warns when it's full and memory is tight too.
+- **Domains**: every domain Dokploy knows is fetched every couple of minutes. One that doesn't answer or answers with a 5xx error shows as down, here and as a tag on Today.
+- **Off-site backups**: the database backups sit on the same disk as the database, so the page also checks that Hetzner backups (or snapshots) are on and recent, and warns when they're off or more than 8 days old.
+- **Unused Docker images**: old images from earlier deploys warn past 10 GB. Turn on Docker Cleanup in Dokploy, or run `docker image prune -a`.
+- **System**: whether the server needs a restart, how many updates (and security updates) are waiting, and how much the system logs take. i runs in a container and can't see these itself, so `scripts/host-status.sh` checks them on the server and writes a small JSON file that i reads. To set it up, on the server:
+
+  ```bash
+  install -m 755 host-status.sh /usr/local/bin/i-host-status
+  echo '*/30 * * * * root /usr/local/bin/i-host-status /var/lib/i-host/status.json' > /etc/cron.d/i-host-status
+  /usr/local/bin/i-host-status /var/lib/i-host/status.json
+  ```
+
+  Then in Dokploy add a bind mount from `/var/lib/i-host` to `/host` (read-only) and redeploy. i reads `/host/status.json` by default; `HOST_STATUS_FILE` changes the path. It warns when a restart or security update is waiting, logs pass 2 GB, or the file is more than two days old.
+
+Values past a limit get an orange bar and appear in the summary at the top: disk over 80%, memory over 85% or waiting on memory over 10% of the time, load above one per core, a backup older than 36 hours, a certificate under 14 days. Past the second limit (disk 90%, memory waits 30%, backup 72 hours, certificate 7 days, a site down) the text turns orange too.
 
 ## Chat
 

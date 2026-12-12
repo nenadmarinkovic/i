@@ -3,8 +3,8 @@ import "server-only";
 import { cacheLife } from "next/cache";
 
 import { fetchDokploySnapshot, getDokployConfig } from "@/lib/dokploy";
-import { certificatesFor, readBackups, readDocker, readHetzner, readHost } from "@/lib/machine";
-import type { Level } from "@/lib/machine-parse";
+import { certificatesFor, readBackups, readDocker, readHetzner, readHost, readHostStatus, uptimeFor } from "@/lib/machine";
+import { siteDown, type Level } from "@/lib/machine-parse";
 import { byTone, certIssue, machineFindings } from "@/lib/ops-findings";
 
 export type OpsAlert = { tone: Level; text: string; href: string; count: number };
@@ -23,6 +23,11 @@ async function sitesAlerts(): Promise<OpsAlert[]> {
   for (const project of failed) alerts.push({ tone: "bad", text: `${project} deploy failed`, href: "/sites", count: 1 });
 
   const projectOf = new Map(services.flatMap((s) => s.domains.map((d) => [d.host, s.projectName] as const)));
+  const down = new Set<string>();
+  for (const site of await uptimeFor(services).catch(() => [])) {
+    if (siteDown(site.status)) down.add(projectOf.get(site.host) ?? site.host);
+  }
+  if (down.size) alerts.push({ tone: "bad", text: `Not answering: ${[...down].join(", ")}`, href: "/server#certificates", count: down.size });
   const byReason = new Map<string, Set<string>>();
   for (const cert of await certificatesFor(services).catch(() => [])) {
     const reason = certIssue(cert, now);
@@ -42,13 +47,14 @@ async function sitesAlerts(): Promise<OpsAlert[]> {
 }
 
 async function serverAlerts(): Promise<OpsAlert[]> {
-  const [host, docker, hetzner, backups] = await Promise.all([
+  const [host, docker, hetzner, backups, check] = await Promise.all([
     readHost({ cpu: false }),
     readDocker(),
     readHetzner(),
     readBackups(),
+    readHostStatus(),
   ]);
-  return machineFindings(host, docker, hetzner, backups, host.checkedAt).map((f) => ({
+  return machineFindings(host, docker, hetzner, backups, host.checkedAt, check).map((f) => ({
     tone: f.tone,
     text: f.text,
     href: `/server#${f.section}`,

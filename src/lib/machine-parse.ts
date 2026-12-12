@@ -144,3 +144,43 @@ export function backupsToPrune(names: string[], keep: number): string[] {
 export function backupDue(latest: number | null, now: number, everyHours = 24): boolean {
   return latest === null || now - latest >= everyHours * 3_600_000 - 5 * 60_000;
 }
+
+export function parsePressure(text: string): number | null {
+  const match = /^some\b.*?\bavg60=([\d.]+)/m.exec(text);
+  return match ? Number(match[1]) : null;
+}
+
+export type HostStatus = {
+  checkedAt: string;
+  rebootRequired: boolean;
+  rebootPackages: string[];
+  updates: number;
+  security: number;
+  journalBytes: number | null;
+};
+
+export function parseHostStatus(text: string): HostStatus | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== "object") return null;
+  const value = raw as Record<string, unknown>;
+  const count = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
+  const at = typeof value.checkedAt === "string" && !Number.isNaN(Date.parse(value.checkedAt)) ? value.checkedAt : null;
+  if (!at) return null;
+  return {
+    checkedAt: new Date(at).toISOString(),
+    rebootRequired: value.rebootRequired === true,
+    rebootPackages: Array.isArray(value.rebootPackages) ? value.rebootPackages.filter((p): p is string => typeof p === "string").slice(0, 20) : [],
+    updates: count(value.updates),
+    security: count(value.security),
+    journalBytes: typeof value.journalBytes === "number" && value.journalBytes >= 0 ? value.journalBytes : null,
+  };
+}
+
+export function siteDown(status: number | null): boolean {
+  return status === null || status >= 500;
+}

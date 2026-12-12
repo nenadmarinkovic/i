@@ -6,7 +6,8 @@ import {
   CpuIcon,
   CubeIcon,
   DatabaseRestoreIcon,
-  SecurityLockIcon,
+  GlobeIcon,
+  PackageIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { format, formatDistanceStrict } from "date-fns";
@@ -20,16 +21,21 @@ import {
   readDocker,
   readHetzner,
   readHost,
+  readHostStatus,
+  readUptime,
   type Backups,
   type Certificate,
   type Docker,
   type Hetzner,
   type Host,
+  type HostCheck,
+  type Uptime,
 } from "@/lib/machine";
 import {
   daysUntil,
   formatBytes,
   formatUptime,
+  worst,
   type Level,
 } from "@/lib/machine-parse";
 import {
@@ -38,10 +44,19 @@ import {
   certificateFindings,
   certTone,
   diskTone,
+  dockerUnusedTone,
+  hostCheckAge,
+  JOURNAL_WARN,
   loadTone,
   machineFindings,
+  memPressureTone,
   memTone,
+  offsiteTone,
+  swapTone,
   trafficTone,
+  unusedDocker,
+  uptimeFindings,
+  uptimeTone,
   type Finding,
   type ServerSection,
 } from "@/lib/ops-findings";
@@ -236,8 +251,13 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
       label="Memory"
       value={percent(mem)}
       fraction={mem}
-      tone={memTone(mem)}
-      detail={`${formatBytes(host.memory.total - host.memory.available)} of ${formatBytes(host.memory.total)}`}
+      tone={worst([memTone(mem), memPressureTone(host)])}
+      detail={[
+        `${formatBytes(host.memory.total - host.memory.available)} of ${formatBytes(host.memory.total)}`,
+        host.pressure.memory !== null ? `waiting ${Math.round(host.pressure.memory)}% of the time` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
     />,
     <Gauge
       key="cpu"
@@ -256,8 +276,10 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
         label="Swap"
         value={percent(used)}
         fraction={used}
-        tone="ok"
-        detail={`${formatBytes(host.swap.total - host.swap.free)} of ${formatBytes(host.swap.total)} · staying full is normal`}
+        tone={swapTone(host)}
+        detail={`${formatBytes(host.swap.total - host.swap.free)} of ${formatBytes(host.swap.total)} · ${
+          swapTone(host) === "ok" ? (used >= 0.9 ? "full but memory is fine" : "in use") : "memory is tight too"
+        }`}
       />,
     );
   }
@@ -286,8 +308,10 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
   );
 }
 
-function BackupSection({ backups, now }: { backups: Backups; now: number }) {
+function BackupSection({ backups, hetzner, host, now }: { backups: Backups; hetzner: Hetzner | null; host: Host; now: number }) {
   const tone = backupTone(backups, now);
+  const offsite = offsiteTone(hetzner, host, now);
+  const cloud = hetzner?.ok ? hetzner : null;
   return (
     <Section id="backups" title="Backups" icon={DatabaseRestoreIcon}>
       <ul className="flex flex-col">
@@ -301,6 +325,22 @@ function BackupSection({ backups, now }: { backups: Backups; now: number }) {
           }
           value={backups.latest ? ago(backups.latest.at, now) : "None"}
         />
+        {!host.local && (
+          <Line
+            tone={offsite}
+            label="Off-site"
+            detail={
+              !cloud
+                ? "Only on this server · set HETZNER_API_TOKEN to check Hetzner backups"
+                : !cloud.backups
+                  ? "Hetzner backups are off, so a lost disk loses the backups too"
+                  : cloud.latestImage
+                    ? `Hetzner ${cloud.latestImage.kind} · ${format(new Date(cloud.latestImage.created), "d MMM, HH:mm")}`
+                    : "Hetzner backups are on, none made yet"
+            }
+            value={cloud?.latestImage ? ago(cloud.latestImage.created, now) : cloud?.backups ? "Waiting" : "None"}
+          />
+        )}
       </ul>
       {!backups.latest && (
         <p className="px-4 text-[0.8125rem] text-faint">
@@ -338,11 +378,12 @@ function DockerSection({ docker }: { docker: Docker | null }) {
         )}
         {docker.images && (
           <Line
+            tone={dockerUnusedTone(docker)}
             label="Images"
             detail={
               docker.images.reclaimable >= PRUNE_HINT ? (
                 <>
-                  {formatBytes(docker.images.reclaimable)} unused · <Code>docker image prune -a</Code>
+                  {formatBytes(unusedDocker(docker))} unused · <Code>docker image prune -a</Code>
                 </>
               ) : (
                 plural(docker.images.count, "image")
@@ -373,32 +414,104 @@ function certRank(cert: Certificate, now: number) {
   return cert.validTo ? daysUntil(cert.validTo, now) : -Infinity;
 }
 
-function CertificateSection({ certificates, now }: { certificates: Certificate[] | null; now: number }) {
-  if (!certificates || certificates.length === 0) return null;
-  const sorted = [...certificates].sort(
-    (a, b) => certRank(a, now) - certRank(b, now) || a.host.localeCompare(b.host),
+type DomainRow = { host: string; cert: Certificate | null; site: Uptime | null };
+
+function siteDetail(site: Uptime | null) {
+  if (!site) return null;
+  if (site.status === null) return site.error ?? "No answer";
+  if (site.status >= 500) return `Answers ${site.status}`;
+  return `Up · ${site.ms} ms`;
+}
+
+function DomainSection({ certificates, uptime, now }: { certificates: Certificate[] | null; uptime: Uptime[] | null; now: number }) {
+  const rows = new Map<string, DomainRow>();
+  for (const cert of certificates ?? []) rows.set(cert.host, { host: cert.host, cert, site: null });
+  for (const site of uptime ?? []) rows.set(site.host, { host: site.host, cert: rows.get(site.host)?.cert ?? null, site });
+  if (rows.size === 0) return null;
+  const tone = (row: DomainRow) => worst([row.cert ? certTone(row.cert, now) : "ok", row.site ? uptimeTone(row.site) : "ok"]);
+  const rank: Record<Level, number> = { bad: 0, warn: 1, ok: 2 };
+  const sorted = [...rows.values()].sort(
+    (a, b) =>
+      rank[tone(a)] - rank[tone(b)] ||
+      (a.cert ? certRank(a.cert, now) : Infinity) - (b.cert ? certRank(b.cert, now) : Infinity) ||
+      a.host.localeCompare(b.host),
   );
+  const down = (uptime ?? []).filter((site) => uptimeTone(site) !== "ok").length;
   return (
-    <Section id="certificates" title="Certificates" icon={SecurityLockIcon} note={plural(certificates.length, "domain")} aside="Certificate expires in">
+    <Section
+      id="certificates"
+      title="Domains"
+      icon={GlobeIcon}
+      note={[plural(rows.size, "domain"), uptime ? (down ? `${down} down` : "all up") : null].filter(Boolean).join(" · ")}
+      aside="Certificate expires in"
+    >
       <ul className="flex flex-col">
-        {sorted.map((cert) => {
-          const days = cert.validTo ? daysUntil(cert.validTo, now) : null;
+        {sorted.map((row) => {
+          const days = row.cert?.validTo ? daysUntil(row.cert.validTo, now) : null;
           return (
             <Line
-              key={cert.host}
-              tone={certTone(cert, now)}
-              href={`https://${cert.host}`}
-              label={cert.host}
-              detail={
-                cert.validTo
-                  ? [cert.issuer, format(new Date(cert.validTo), "d MMM yyyy"), cert.error].filter(Boolean).join(" · ")
-                  : cert.error
-              }
-              value={days === null ? "None" : days < 0 ? "Expired" : `${days} days`}
+              key={row.host}
+              tone={tone(row)}
+              href={row.site?.url ?? `https://${row.host}`}
+              label={row.host}
+              detail={[
+                siteDetail(row.site),
+                row.cert?.validTo ? row.cert.issuer : null,
+                row.cert?.error,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              value={!row.cert ? "No HTTPS" : days === null ? "None" : days < 0 ? "Expired" : `${days} days`}
             />
           );
         })}
       </ul>
+    </Section>
+  );
+}
+
+function SystemSection({ check, now }: { check: HostCheck | null; now: number }) {
+  if (!check) return null;
+  const status = check.status;
+  const hours = hostCheckAge(check, now);
+  return (
+    <Section id="system" title="System" icon={PackageIcon} note={status ? `checked ${ago(status.checkedAt, now)}` : undefined}>
+      {status ? (
+        <ul className="flex flex-col">
+          <Line
+            tone={status.rebootRequired ? "warn" : "ok"}
+            label="Restart"
+            detail={status.rebootRequired ? (status.rebootPackages.length ? `For ${status.rebootPackages.join(", ")}` : "Updates are waiting for it") : "Not needed"}
+            value={status.rebootRequired ? "Needed" : "No"}
+          />
+          <Line
+            tone={status.security > 0 ? "warn" : "ok"}
+            label="Updates"
+            detail={status.updates === 0 ? "Up to date" : <>Run <Code>apt upgrade</Code> on the server</>}
+            value={status.updates === 0 ? "None" : `${status.updates}${status.security ? ` · ${status.security} security` : ""}`}
+          />
+          {status.journalBytes !== null && (
+            <Line
+              tone={status.journalBytes >= JOURNAL_WARN ? "warn" : "ok"}
+              label="System logs"
+              detail={status.journalBytes >= JOURNAL_WARN ? <Code>journalctl --vacuum-size=500M</Code> : "journald"}
+              value={formatBytes(status.journalBytes)}
+            />
+          )}
+          {hours !== null && hours > 48 && (
+            <Line tone="warn" label="Host check" detail={check.path} value={`${Math.round(hours / 24)} days old`} />
+          )}
+        </ul>
+      ) : (
+        <>
+          <ul className="flex flex-col">
+            <Line tone={check.error === "Not set up" ? "ok" : "warn"} label="Host check" detail={check.path} value={check.error ?? "Unknown"} />
+          </ul>
+          <p className="px-4 text-[0.8125rem] text-faint">
+            Restarts, updates and log size come from <Code>ops/host-status.sh</Code> running on the server. The README explains the setup.
+          </p>
+        </>
+      )}
     </Section>
   );
 }
@@ -470,17 +583,20 @@ function MachinePanel({ host, hetzner, now }: { host: Host; hetzner: Hetzner | n
 }
 
 export async function ServerBoard() {
-  const [host, docker, certificates, hetzner, backups] = await Promise.all([
+  const [host, docker, certificates, hetzner, backups, check, uptime] = await Promise.all([
     readHost(),
     readDocker(),
     readCertificates().catch(() => null),
     readHetzner(),
     readBackups(),
+    readHostStatus(),
+    readUptime().catch(() => null),
   ]);
   const now = host.checkedAt;
   const issues = byTone([
-    ...machineFindings(host, docker, hetzner, backups, now),
+    ...machineFindings(host, docker, hetzner, backups, now, check),
     ...certificateFindings(certificates ?? [], now),
+    ...uptimeFindings(uptime ?? []),
   ]);
 
   const summary = [
@@ -511,9 +627,10 @@ export async function ServerBoard() {
     >
       <div className="flex flex-col gap-12">
         <Resources host={host} hetzner={hetzner} />
-        <BackupSection backups={backups} now={now} />
+        <SystemSection check={check} now={now} />
+        <BackupSection backups={backups} hetzner={hetzner} host={host} now={now} />
         <DockerSection docker={docker} />
-        <CertificateSection certificates={certificates} now={now} />
+        <DomainSection certificates={certificates} uptime={uptime} now={now} />
         {docker === null && !hetzner && certificates === null && (
           <p className="px-4 text-[0.8125rem] text-faint">
             More appears when Docker is reachable (mount /var/run/docker.sock), Dokploy is connected (certificates) or

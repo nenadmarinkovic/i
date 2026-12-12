@@ -18,10 +18,13 @@ import {
   cpuTimes,
   exitCode,
   isBackupFile,
+  parseHostStatus,
   parseMeminfo,
+  parsePressure,
   parseSwapUsage,
   parseVmStat,
   sameDisk,
+  type HostStatus,
 } from "@/lib/machine-parse";
 
 const run = promisify(execFile);
@@ -39,6 +42,7 @@ export type Host = {
   swap: { total: number; free: number } | null;
   uptime: number;
   disks: Disk[];
+  pressure: { memory: number | null; io: number | null };
   checkedAt: number;
   local: { kind: "Mac" | "computer" } | null;
 };
@@ -141,8 +145,22 @@ async function disks(): Promise<Disk[]> {
   return list;
 }
 
+async function pressure(kind: "memory" | "io"): Promise<number | null> {
+  try {
+    return parsePressure(await readFile(`/proc/pressure/${kind}`, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
 export async function readHost({ cpu: measure = true }: { cpu?: boolean } = {}): Promise<Host> {
-  const [cpu, mem, diskList] = await Promise.all([measure ? sampleCpu() : null, memory(), disks()]);
+  const [cpu, mem, diskList, memoryPressure, ioPressure] = await Promise.all([
+    measure ? sampleCpu() : null,
+    memory(),
+    disks(),
+    pressure("memory"),
+    pressure("io"),
+  ]);
   const cpus = os.cpus();
   const [one, five, fifteen] = os.loadavg();
   return {
@@ -155,6 +173,7 @@ export async function readHost({ cpu: measure = true }: { cpu?: boolean } = {}):
     ...mem,
     uptime: os.uptime(),
     disks: diskList,
+    pressure: { memory: memoryPressure, io: ioPressure },
     checkedAt: Date.now(),
     local:
       process.env.NODE_ENV === "production"
@@ -423,4 +442,65 @@ export async function readBackups(): Promise<Backups> {
   } catch {
     return { dir, count: 0, latest: null };
   }
+}
+
+export type HostCheck = { status: HostStatus | null; path: string; error: string | null };
+
+export async function readHostStatus(): Promise<HostCheck | null> {
+  const path = process.env.HOST_STATUS_FILE?.trim() || "/host/status.json";
+  if (process.env.NODE_ENV !== "production" && !process.env.HOST_STATUS_FILE) return null;
+  try {
+    const status = parseHostStatus(await readFile(/*turbopackIgnore: true*/ path, "utf8"));
+    return { status, path, error: status ? null : "The file isn't valid" };
+  } catch (error) {
+    const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
+    return { status: null, path, error: missing ? "Not set up" : "Can't read the file" };
+  }
+}
+
+export type Uptime = { host: string; url: string; status: number | null; ms: number | null; error: string | null };
+
+async function probeSite(url: string): Promise<Uptime> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 120, expire: 600 });
+
+  const host = new URL(url).host;
+  const started = performance.now();
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      redirect: "manual",
+      cache: "no-store",
+      headers: { "user-agent": "i-uptime" },
+      signal: AbortSignal.timeout(8000),
+    });
+    await response.body?.cancel().catch(() => {});
+    return { host, url, status: response.status, ms: Math.round(performance.now() - started), error: null };
+  } catch (error) {
+    const cause = (error as { cause?: { code?: string } }).cause?.code;
+    const reason =
+      error instanceof Error && error.name === "TimeoutError"
+        ? "No answer in 8 seconds"
+        : cause === "ENOTFOUND"
+          ? "No DNS record"
+          : cause === "ECONNREFUSED"
+            ? "Connection refused"
+            : "Can't connect";
+    return { host, url, status: null, ms: null, error: reason };
+  }
+}
+
+export function uptimeFor(services: DokployService[]): Promise<Uptime[]> {
+  const urls = new Map<string, string>();
+  for (const domain of services.flatMap((s) => s.domains)) {
+    if (!urls.has(domain.host)) urls.set(domain.host, `${domain.https ? "https" : "http"}://${domain.host}/`);
+  }
+  return Promise.all([...urls.values()].slice(0, 40).map(probeSite));
+}
+
+export async function readUptime(): Promise<Uptime[] | null> {
+  if (!getDokployConfig()) return null;
+  const result = await fetchDokploySnapshot();
+  if (!result.ok) return null;
+  return uptimeFor(result.snapshot.services);
 }
