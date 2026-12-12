@@ -2,8 +2,10 @@
 
 export const NOTICE_EVENT = "i:notice";
 
-export function notify(message: string) {
-  window.dispatchEvent(new CustomEvent(NOTICE_EVENT, { detail: message }));
+export type NoticeAction = { label: string; run: () => void };
+
+export function notify(message: string, action?: NoticeAction) {
+  window.dispatchEvent(new CustomEvent(NOTICE_EVENT, { detail: action ? { message, action } : message }));
 }
 
 export async function signedOut(error: unknown) {

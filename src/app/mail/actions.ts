@@ -36,7 +36,14 @@ export async function markSeen(path: string, uid: number | number[], seen: boole
 export async function moveMessage(path: string, uid: number | number[], role: "inbox" | "archive" | "junk" | "trash") {
   await requireAuth();
   if (!["inbox", "archive", "junk", "trash"].includes(role)) throw new Error("Invalid folder");
-  await mail.moveTo(folder(path), uids(uid), role);
+  const moved = await mail.moveTo(folder(path), uids(uid), role);
+  updateTag(mail.MAIL_TAG);
+  return moved;
+}
+
+export async function undoMove(from: string, uid: number[], to: string) {
+  await requireAuth();
+  await mail.moveBack(folder(from), uids(uid), folder(to));
   updateTag(mail.MAIL_TAG);
 }
 

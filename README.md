@@ -33,9 +33,10 @@ To restore, stop i, then `gunzip -c backups/i-<date>.db.gz > i.db` in the databa
 
 `/mail` is a small mail client for one mailbox, laid out like the other pages: Overview, Folders and Shortcuts on the left, the message list on the right, and New email at the top. It reads with IMAP and sends with SMTP (Migadu by default), so everything stays in sync with the webmail and other apps.
 
-- The list shows the newest 60 messages of a folder. Search (`/`) asks the server and covers sender, recipients, subject and body. All/Unread and the Filter menu (with attachments, not replied, today, last 7 days) narrow what is already loaded.
+- The list shows the newest 60 messages of a folder, grouped by day, each with the start of its text; Show older emails loads 60 more. Search (`/`) asks the server and covers sender, recipients, subject and body. All/Unread and the Filter menu (with attachments, not replied, today, last 7 days) narrow what is already loaded.
+- J/K or ↑↓ move through the list, Enter opens, and E, #, U, R, F and ! act on the highlighted row. Hovering a row shows Archive, Mark read/unread and Delete. Archive, spam and Trash moves show an Undo button for a few seconds.
 - A message opens in a large dialog: reply (R), forward (F), mark unread (U), archive (E), report spam or move it back to Inbox (!), delete (#), J/K or ↑↓ for the next and previous one, Esc to close. Every row also has a ⋯ menu with the same actions.
-- Select turns on checkboxes to mark read or unread, archive, report spam or delete several messages at once. Deleting always asks first; in Trash it deletes for good.
+- Select (X, or click an avatar) turns on checkboxes; shift-click selects a range. Use it to mark read or unread, archive, report spam or delete several messages at once. Deleting always asks first; in Trash it deletes for good.
 - The Junk folder is shown as Spam. Migadu decides what goes there; i only moves messages in and out.
 - New email (C) opens the composer; ⌘↵ sends. Sent mail is filed in Sent, replies mark the original as answered. Messages are plain text; forwarding does not include attachments.
 - HTML mail is shown in a sandboxed frame served by `/api/mail/body` with its own strict Content-Security-Policy: no scripts, no forms, and remote images blocked until you click Load. Attachments download through `/api/mail/attachment`.

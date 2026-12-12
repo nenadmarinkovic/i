@@ -3,6 +3,8 @@ import "server-only";
 import { ImapFlow, type FetchMessageObject, type MessageStructureObject } from "imapflow";
 import { simpleParser, type AddressObject, type ParsedMail } from "mailparser";
 import { cacheLife, cacheTag } from "next/cache";
+import iconv from "iconv-lite";
+import { decode as decodeQp } from "libqp";
 import { createTransport } from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 
@@ -23,6 +25,7 @@ export type Summary = {
   seen: boolean;
   answered: boolean;
   hasAttachments: boolean;
+  preview: string;
 };
 
 export type Attachment = { index: number; filename: string; contentType: string; size: number };
@@ -38,7 +41,9 @@ export type Message = Summary & {
   attachments: Attachment[];
 };
 
-export type Listing = { folder: Folder; messages: Summary[]; query: string; truncated: boolean };
+export type Listing = { folder: Folder; messages: Summary[]; query: string; truncated: boolean; limit: number };
+
+export type Moved = { from: string; to: string; uids: number[] } | null;
 
 export type Inbox = { address: string; unread: number };
 
@@ -52,7 +57,9 @@ export type Draft = {
   answered: { folder: string; uid: number } | null;
 };
 
-const PAGE = 60;
+export const PAGE = 60;
+const MAX_PAGE = 600;
+const PREVIEW_BYTES = 2048;
 const ROLES: Record<string, Role> = {
   "\\Inbox": "inbox",
   "\\Drafts": "drafts",
@@ -147,7 +154,74 @@ function summary(message: FetchMessageObject): Summary {
     seen: flags.has("\\Seen"),
     answered: flags.has("\\Answered"),
     hasAttachments: hasAttachment(message.bodyStructure),
+    preview: "",
   };
+}
+
+type TextPart = { key: string; html: boolean; encoding: string; charset: string };
+
+function textPart(node: MessageStructureObject | undefined, isRoot = true): TextPart | null {
+  if (!node || node.disposition === "attachment") return null;
+  const type = node.type?.toLowerCase() ?? "";
+  if (type === "text/plain" || type === "text/html") {
+    return {
+      key: node.part ?? (isRoot ? "1" : ""),
+      html: type === "text/html",
+      encoding: node.encoding?.toLowerCase() ?? "7bit",
+      charset: node.parameters?.charset?.toLowerCase() ?? "utf-8",
+    };
+  }
+  const parts = (node.childNodes ?? []).map((child) => textPart(child, false)).filter((p): p is TextPart => p !== null && p.key !== "");
+  return parts.find((p) => !p.html) ?? parts[0] ?? null;
+}
+
+function decodePart(buffer: Buffer, part: TextPart, binary: boolean) {
+  let bytes = buffer;
+  if (!binary && part.encoding === "base64") {
+    const clean = buffer.toString("latin1").replace(/[^A-Za-z0-9+/=]/g, "");
+    bytes = Buffer.from(clean.slice(0, clean.length - (clean.length % 4)), "base64");
+  }
+  else if (!binary && part.encoding === "quoted-printable") bytes = decodeQp(buffer.toString("latin1"));
+  return iconv.encodingExists(part.charset) ? iconv.decode(bytes, part.charset) : bytes.toString("utf8");
+}
+
+function previewText(raw: string, html: boolean) {
+  const text = html ? textFromHtml(raw.replace(/^[\s\S]*?<body[^>]*>/i, "")).replace(/<[^>]*$/, "") : raw;
+  const lines = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (/^On .{6,}wrote:?$/i.test(trimmed) || /^-{2,}\s*(Original|Forwarded) message/i.test(trimmed) || trimmed === "--") break;
+    if (trimmed.startsWith(">")) continue;
+    lines.push(trimmed);
+  }
+  return lines.join(" ").replace(/\s+/g, " ").replace(/[\u200b-\u200d\u2060\ufeff\u034f\u00ad]/g, "").trim().slice(0, 200);
+}
+
+async function addPreviews(client: ImapFlow, list: FetchMessageObject[], summaries: Summary[]) {
+  const groups = new Map<string, { part: TextPart; uids: number[] }[]>();
+  const parts = new Map<number, TextPart>();
+  for (const message of list) {
+    const part = textPart(message.bodyStructure);
+    if (!part) continue;
+    parts.set(message.uid, part);
+    const bucket = groups.get(part.key) ?? [];
+    bucket.push({ part, uids: [message.uid] });
+    groups.set(part.key, bucket);
+  }
+  const byUid = new Map(summaries.map((m) => [m.uid, m]));
+  for (const [key, bucket] of groups) {
+    const uids = bucket.flatMap((b) => b.uids);
+    const found = await client.fetchAll(uids.join(","), { uid: true, bodyParts: [{ key, maxLength: PREVIEW_BYTES }] }, { uid: true });
+    for (const message of found) {
+      const part = parts.get(message.uid);
+      const buffer = message.bodyParts?.values().next().value;
+      const summary = byUid.get(message.uid);
+      if (!part || !buffer || !summary) continue;
+      try {
+        summary.preview = previewText(decodePart(buffer, part, message.binaryParts?.size ? true : false), part.html);
+      } catch {}
+    }
+  }
 }
 
 async function listFolders(client: ImapFlow): Promise<Folder[]> {
@@ -168,7 +242,8 @@ async function listFolders(client: ImapFlow): Promise<Folder[]> {
   return folders.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
-export async function mailbox(path: string, query: string): Promise<{ folders: Folder[]; listing: Listing }> {
+export async function mailbox(path: string, query: string, limit = PAGE): Promise<{ folders: Folder[]; listing: Listing }> {
+  const size = Math.min(Math.max(PAGE, Math.ceil(limit / PAGE) * PAGE), MAX_PAGE);
   return withClient(async (client) => {
     const folders = await listFolders(client);
     const folder = folders.find((f) => f.path === path) ?? folders.find((f) => f.role === "inbox") ?? folders[0];
@@ -181,12 +256,14 @@ export async function mailbox(path: string, query: string): Promise<{ folders: F
         uids = ((await client.search({ all: true }, { uid: true })) || []) as number[];
       }
       uids.sort((a, b) => a - b);
-      const page = uids.slice(-PAGE);
+      const page = uids.slice(-size);
       if (page.length === 0) return { list: [], truncated: false };
       const list = await client.fetchAll(page.join(","), { uid: true, envelope: true, flags: true, internalDate: true, bodyStructure: true }, { uid: true });
-      return { list: list.map(summary).sort((a, b) => b.uid - a.uid), truncated: uids.length > page.length };
+      const summaries = list.map(summary);
+      await addPreviews(client, list, summaries).catch((error) => console.error("Mail previews failed:", error instanceof Error ? error.message : error));
+      return { list: summaries.sort((a, b) => b.uid - a.uid), truncated: uids.length > page.length };
     });
-    return { folders, listing: { folder, messages: messages.list, query, truncated: messages.truncated } };
+    return { folders, listing: { folder, messages: messages.list, query, truncated: messages.truncated, limit: size } };
   });
 }
 
@@ -243,6 +320,7 @@ export async function openMessage(path: string, uid: number): Promise<Message> {
         seen: true,
         answered: flags.has("\\Answered"),
         hasAttachments: parsed.attachments.some((a) => !a.related),
+        preview: "",
         messageId: parsed.messageId ?? null,
         references,
         text: parsed.text?.trim() || textFromHtml(html),
@@ -287,19 +365,38 @@ export async function setSeen(path: string, uids: number[], seen: boolean) {
   );
 }
 
-export async function moveTo(path: string, uids: number[], role: "inbox" | "archive" | "junk" | "trash") {
-  await withClient(async (client) => {
+export async function moveTo(path: string, uids: number[], role: "inbox" | "archive" | "junk" | "trash"): Promise<Moved> {
+  return withClient(async (client) => {
     const folders = await listFolders(client);
     const source = folders.find((f) => f.path === path);
     const target = folders.find((f) => f.role === role);
-    await inFolder(client, path, false, async () => {
+    const moved = await inFolder(client, path, false, async (): Promise<Moved> => {
       const range = uids.join(",");
-      if (role === "trash" && (source?.role === "trash" || !target)) await client.messageDelete(range, { uid: true });
-      else if (target && target.path !== path) await client.messageMove(range, target.path, { uid: true });
-      else if (!target && role === "archive") throw new Error("No archive folder");
-      else if (!target && role === "junk") throw new Error("No spam folder");
+      if (role === "trash" && (source?.role === "trash" || !target)) {
+        await client.messageDelete(range, { uid: true });
+        return null;
+      }
+      if (target && target.path !== path) {
+        const result = await client.messageMove(range, target.path, { uid: true });
+        const map = result && typeof result === "object" ? result.uidMap : undefined;
+        const next = map ? uids.map((uid) => map.get(uid)).filter((uid): uid is number => typeof uid === "number") : [];
+        return next.length ? { from: path, to: target.path, uids: next } : null;
+      }
+      if (!target && role === "archive") throw new Error("No archive folder");
+      if (!target && role === "junk") throw new Error("No spam folder");
+      return null;
     });
     for (const uid of uids) parsedCache.delete(`${path}:${uid}`);
+    return moved;
+  });
+}
+
+export async function moveBack(from: string, uids: number[], to: string) {
+  await withClient(async (client) => {
+    const folders = await listFolders(client);
+    if (!folders.some((f) => f.path === to)) throw new Error("Folder not found");
+    await inFolder(client, from, false, () => client.messageMove(uids.join(","), to, { uid: true }));
+    for (const uid of uids) parsedCache.delete(`${from}:${uid}`);
   });
 }
 

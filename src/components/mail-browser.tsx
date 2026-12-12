@@ -28,13 +28,13 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Menu } from "@base-ui/react/menu";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { differenceInCalendarDays, format, isThisYear, isToday } from "date-fns";
+import { differenceInCalendarDays, format, isThisYear, isToday, isYesterday } from "date-fns";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
 
-import { markSeen, moveMessage, openMessage, sendMail } from "@/app/mail/actions";
+import { markSeen, moveMessage, openMessage, sendMail, undoMove } from "@/app/mail/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { Hint } from "@/components/hint";
 import { Empty, Keys, ListPage, Numbers, Panel } from "@/components/item-row";
@@ -96,10 +96,11 @@ function longDate(iso: string) {
   return format(new Date(iso), "EEE d MMM yyyy, HH:mm");
 }
 
-function folderHref(path: string, query = "") {
+function folderHref(path: string, query = "", limit = 0) {
   const params = new URLSearchParams();
   if (path.toUpperCase() !== "INBOX") params.set("folder", path);
   if (query) params.set("q", query);
+  if (limit > PAGE) params.set("n", String(limit));
   const search = params.toString();
   return search ? `/mail?${search}` : "/mail";
 }
@@ -131,6 +132,37 @@ function forwardDraft(message: Message): Draft {
     subject: /^fwd?:/i.test(message.subject) ? message.subject : `Fwd: ${message.subject}`,
     text: `\n\n${header}\n\n${message.text}`,
   };
+}
+
+const PAGE = 60;
+
+function dayGroup(iso: string) {
+  const date = new Date(iso);
+  if (isToday(date)) return "Today";
+  if (isYesterday(date)) return "Yesterday";
+  if (differenceInCalendarDays(new Date(), date) < 7) return "This week";
+  return format(date, isThisYear(date) ? "MMMM" : "MMMM yyyy");
+}
+
+function initials(address: Address) {
+  const name = address.name.replace(/["'(].*$/, "").trim();
+  const words = (name || address.address.split("@")[0] || "?").split(/[\s._-]+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? "?").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+function Avatar({ address, className }: { address: Address; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[0.6875rem] font-semibold tracking-wide text-muted-foreground ring-1 ring-foreground/6 select-none",
+        className,
+      )}
+    >
+      {initials(address)}
+    </span>
+  );
 }
 
 function size(bytes: number) {
@@ -190,6 +222,24 @@ function RowMenu({ message, folder, onAction }: { message: Summary; folder: Fold
   );
 }
 
+function QuickAction({ icon, label, onClick, tone }: { icon: IconSvgElement; label: string; onClick: () => void; tone?: "destructive" }) {
+  return (
+    <Hint label={label}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        className={cn(
+          "flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35",
+          tone === "destructive" && "hover:bg-destructive/10 hover:text-destructive",
+        )}
+      >
+        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.75} />
+      </button>
+    </Hint>
+  );
+}
+
 function Row({
   message,
   folder,
@@ -206,50 +256,91 @@ function Row({
   picking: boolean;
   picked: boolean;
   onOpen: () => void;
-  onPick: () => void;
+  onPick: (event: MouseEvent) => void;
   onAction: (action: RowAction) => void;
 }) {
   const subject = message.subject || "(no subject)";
+  const person = outgoing ? (message.to[0] ?? { name: "", address: "" }) : message.from;
+  const name = outgoing ? `To ${message.to.map(who).join(", ") || "—"}` : who(message.from);
   return (
     <li className="group/item relative">
       <button
         type="button"
-        onClick={picking ? onPick : onOpen}
+        data-row
+        data-uid={message.uid}
+        onClick={(event) => (picking ? onPick(event) : onOpen())}
         aria-pressed={picking ? picked : undefined}
         className={cn(
-          "relative grid w-full items-start gap-x-4 rounded-xl py-3.5 pl-4 sm:items-center text-left outline-none transition-colors after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-border/60 group-last/item:after:hidden hover:bg-muted/60 hover:after:opacity-0 active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/35",
-          picking ? "grid-cols-[1.125rem_minmax(0,1fr)_auto] pr-4 select-none" : "grid-cols-[minmax(0,1fr)_auto] pr-14",
-          picked && "bg-muted after:opacity-0 hover:bg-muted",
+          "relative flex w-full items-start gap-4 rounded-xl py-3 pl-15 text-left outline-none transition-colors after:pointer-events-none after:absolute after:right-4 after:bottom-0 after:left-15 after:h-px after:bg-border/60 group-last/item:after:hidden hover:bg-foreground/4 hover:after:opacity-0 focus-visible:bg-foreground/4 dark:hover:bg-foreground/5 dark:focus-visible:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/35 focus-visible:after:opacity-0 active:bg-muted sm:items-center",
+          picking ? "pr-4 select-none" : "pr-14",
+          picked && "bg-muted after:opacity-0 hover:bg-muted focus-visible:bg-muted",
         )}
       >
-        {!message.seen && !picking && (
+        {!message.seen && (
           <>
-            <span aria-hidden className="absolute top-[1.35rem] -left-1.5 size-2 rounded-full bg-live ring-3 ring-live-soft sm:top-1/2 sm:-translate-y-1/2" />
-            <span className="sr-only">Unread</span>
+            <span aria-hidden className="absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full bg-live" />
+            <span className="sr-only">Unread, </span>
           </>
         )}
-        {picking && (
-          <Checkbox
-            checked={picked}
-            tabIndex={-1}
-            aria-hidden
-            className="pointer-events-none mt-0.5 sm:mt-0 size-4.5 rounded-[5px] border-[1.5px] border-foreground/30 [&_[data-slot=checkbox-indicator]>svg]:size-3"
-          />
-        )}
-        <span className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-5">
-          <span className={cn("truncate text-[0.9375rem] text-foreground sm:w-48 sm:shrink-0", message.seen ? "font-medium" : "font-semibold")}>
-            {outgoing ? `To ${message.to.map(who).join(", ") || "—"}` : who(message.from)}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-5">
+          <span className="flex min-w-0 items-baseline justify-between gap-3 sm:w-44 sm:shrink-0">
+            <span className={cn("truncate text-[0.9375rem]", message.seen ? "text-muted-foreground" : "font-semibold text-foreground")}>{name}</span>
+            <span className={cn("shrink-0 text-[0.8125rem] tabular-nums sm:hidden", message.seen ? "text-faint" : "font-medium text-live-ink")} suppressHydrationWarning>
+              {shortDate(message.date)}
+            </span>
           </span>
-          <span className={cn("min-w-0 flex-1 truncate text-[0.9375rem]", message.seen ? "text-muted-foreground" : "text-foreground/90")}>{subject}</span>
+          <span className="min-w-0 flex-1 truncate text-[0.9375rem]">
+            <span className={message.seen ? "text-foreground/80" : "font-medium text-foreground"}>{subject}</span>
+            {message.preview && <span className="text-faint"> — {message.preview}</span>}
+          </span>
         </span>
-        <span className={cn("flex items-center gap-1.5 pt-0.5 text-[0.8125rem] tabular-nums sm:pt-0", message.seen ? "text-faint" : "font-medium text-live-ink")} suppressHydrationWarning>
+        <span
+          className={cn(
+            "hidden shrink-0 items-center justify-end gap-1.5 text-[0.8125rem] tabular-nums transition-opacity sm:flex sm:min-w-20",
+            message.seen ? "text-faint" : "font-medium text-live-ink",
+            !picking && "sm:group-focus-within/item:opacity-0 sm:group-hover/item:opacity-0",
+          )}
+          suppressHydrationWarning
+        >
           {message.answered && <HugeiconsIcon icon={ArrowTurnBackwardIcon} size={13} strokeWidth={2} aria-label="Replied" />}
           {message.hasAttachments && <HugeiconsIcon icon={Attachment01Icon} size={13} strokeWidth={2} aria-label="Has attachments" />}
           {shortDate(message.date)}
         </span>
       </button>
+      <button
+        type="button"
+        tabIndex={-1}
+        onClick={onPick}
+        aria-label={picked ? "Deselect" : "Select"}
+        className="group/avatar absolute top-3 left-4 flex size-8 items-center justify-center rounded-full outline-none sm:top-1/2 sm:-translate-y-1/2"
+      >
+        {picking ? (
+          <Checkbox
+            checked={picked}
+            tabIndex={-1}
+            aria-hidden
+            className="pointer-events-none size-4.5 rounded-[5px] border-[1.5px] border-foreground/30 [&_[data-slot=checkbox-indicator]>svg]:size-3"
+          />
+        ) : (
+          <>
+            <Avatar address={person} className="transition-opacity group-hover/avatar:opacity-0" />
+            <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover/avatar:opacity-100">
+              <span className="size-4.5 rounded-[5px] border-[1.5px] border-foreground/40 bg-background" />
+            </span>
+          </>
+        )}
+      </button>
       {!picking && (
-        <div className="absolute top-2.5 right-3 sm:top-1/2 sm:-translate-y-1/2">
+        <div className="absolute top-2 right-3 flex items-center sm:top-1/2 sm:-translate-y-1/2">
+          <div className="hidden items-center opacity-0 transition-opacity group-focus-within/item:opacity-100 group-hover/item:opacity-100 has-data-popup-open:opacity-100 sm:flex">
+            {folder.role !== "archive" && <QuickAction icon={Archive02Icon} label="Archive" onClick={() => onAction("archive")} />}
+            <QuickAction
+              icon={message.seen ? Mail01Icon : MailOpen01Icon}
+              label={message.seen ? "Mark as unread" : "Mark as read"}
+              onClick={() => onAction(message.seen ? "unread" : "read")}
+            />
+            <QuickAction icon={Delete02Icon} label={folder.role === "trash" ? "Delete forever" : "Delete"} onClick={() => onAction("trash")} tone="destructive" />
+          </div>
           <RowMenu message={message} folder={folder} onAction={onAction} />
         </div>
       )}
@@ -357,23 +448,28 @@ function Reader({
           </div>
         ) : (
           <>
-            <div className="flex min-w-0 flex-col gap-2.5 px-6 pt-5 pb-6 sm:px-8">
+            <div className="flex min-w-0 flex-col gap-2.5 px-6 pt-4 pb-5 sm:px-8">
               <DialogTitle className="text-[1.625rem] leading-tight font-medium tracking-[-0.02em] text-pretty wrap-break-word">
                 {message.subject || "(no subject)"}
               </DialogTitle>
-              <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <DialogDescription className="min-w-0 text-[0.9375rem] text-foreground wrap-break-word">
-                  <span className="font-medium">{who(message.from)}</span>
-                  {message.from.name && <span className="text-muted-foreground"> {message.from.address}</span>}
-                </DialogDescription>
-                <span className="text-sm text-faint tabular-nums" suppressHydrationWarning>
-                  {longDate(message.date)}
-                </span>
+              <div className="flex min-w-0 items-center gap-3 pt-2">
+                <Avatar address={message.from} className="size-10 text-[0.8125rem]" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4">
+                    <DialogDescription className="min-w-0 truncate text-[0.9375rem] text-foreground">
+                      <span className="font-medium">{who(message.from)}</span>
+                      {message.from.name && <span className="text-muted-foreground"> {message.from.address}</span>}
+                    </DialogDescription>
+                    <span className="shrink-0 text-[0.8125rem] text-faint tabular-nums" suppressHydrationWarning>
+                      {longDate(message.date)}
+                    </span>
+                  </div>
+                  <p className="truncate text-[0.8125rem] text-muted-foreground">
+                    To {message.to.map(who).join(", ") || "—"}
+                    {message.cc.length > 0 && <> · Cc {message.cc.map(who).join(", ")}</>}
+                  </p>
+                </div>
               </div>
-              <p className="-mt-1 text-sm text-muted-foreground wrap-break-word">
-                To {message.to.map(who).join(", ") || "—"}
-                {message.cc.length > 0 && <> · Cc {message.cc.map(who).join(", ")}</>}
-              </p>
               {(message.attachments.length > 0 || (message.remoteImages && !images)) && (
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   {message.remoteImages && !images && (
@@ -416,8 +512,10 @@ function Reader({
   );
 }
 
-function Composer({ draft, from, onClose }: { draft: Draft; from: string; onClose: () => void }) {
+function Composer({ draft, from, contacts, onClose }: { draft: Draft; from: string; contacts: string[]; onClose: () => void }) {
   const [value, setValue] = useState<Draft>(draft);
+  const [leaving, setLeaving] = useState(false);
+  const dirty = value.to !== draft.to || value.cc !== draft.cc || value.subject !== draft.subject || value.text !== draft.text;
   const [showCc, setShowCc] = useState(Boolean(draft.cc));
   const [error, setError] = useState<string | null>(null);
   const [pending, startSend] = useTransition();
@@ -445,7 +543,7 @@ function Composer({ draft, from, onClose }: { draft: Draft; from: string; onClos
   const field = "mail-input w-full min-w-0 bg-transparent py-3 text-[0.9375rem] outline-none placeholder:text-faint";
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && (dirty ? setLeaving(true) : onClose())}>
       <DialogContent
         data-composer
         showCloseButton={false}
@@ -472,7 +570,7 @@ function Composer({ draft, from, onClose }: { draft: Draft; from: string; onClos
             <label htmlFor="compose-to" className="w-14 shrink-0 text-sm text-faint">
               To
             </label>
-            <input id="compose-to" autoComplete="email" autoFocus={!value.to} value={value.to} onChange={(e) => set({ to: e.target.value })} placeholder="name@example.com" className={field} />
+            <input id="compose-to" list="mail-contacts" autoComplete="email" autoFocus={!value.to} value={value.to} onChange={(e) => set({ to: e.target.value })} placeholder="name@example.com" className={field} />
             {!showCc && (
               <button type="button" onClick={() => setShowCc(true)} className="shrink-0 text-sm text-faint outline-none hover:text-foreground focus-visible:text-foreground">
                 Cc
@@ -484,7 +582,7 @@ function Composer({ draft, from, onClose }: { draft: Draft; from: string; onClos
               <label htmlFor="compose-cc" className="w-14 shrink-0 text-sm text-faint">
                 Cc
               </label>
-              <input id="compose-cc" autoComplete="email" autoFocus={!value.cc} value={value.cc} onChange={(e) => set({ cc: e.target.value })} className={field} />
+              <input id="compose-cc" list="mail-contacts" autoComplete="email" autoFocus={!value.cc} value={value.cc} onChange={(e) => set({ cc: e.target.value })} className={field} />
               <Hint label="Remove Cc">
                 <button
                   type="button"
@@ -506,6 +604,11 @@ function Composer({ draft, from, onClose }: { draft: Draft; from: string; onClos
             </label>
             <input id="compose-subject" autoComplete="off" value={value.subject} onChange={(e) => set({ subject: e.target.value })} className={cn(field, "font-medium")} />
           </div>
+          <datalist id="mail-contacts">
+            {contacts.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
           <textarea
             ref={body}
             value={value.text}
@@ -523,7 +626,7 @@ function Composer({ draft, from, onClose }: { draft: Draft; from: string; onClos
             {error ? <span className="text-alert-ink">{error}</span> : <span className="text-muted-foreground">From {from}</span>}
           </p>
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" className="h-9 rounded-full" onClick={onClose} disabled={pending}>
+            <Button variant="ghost" className="h-9 rounded-full" onClick={() => (dirty ? setLeaving(true) : onClose())} disabled={pending}>
               Discard
             </Button>
             <Hint label="Send" keys={["⌘", "Enter"]}>
@@ -534,6 +637,14 @@ function Composer({ draft, from, onClose }: { draft: Draft; from: string; onClos
             </Hint>
           </div>
         </div>
+        <ConfirmDelete
+          open={leaving}
+          onOpenChange={setLeaving}
+          title="Discard this email?"
+          description="What you wrote won’t be saved."
+          action="Discard"
+          onConfirm={onClose}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -566,6 +677,22 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     (m) => m.uid === selected || ((show === "all" || !m.seen) && matchesFilter(m, filter, outgoing)),
   );
   const position = selected === null ? -1 : messages.findIndex((m) => m.uid === selected);
+  const groups: Array<{ label: string; items: Summary[] }> = [];
+  for (const m of messages) {
+    const label = dayGroup(m.date);
+    const last = groups.at(-1);
+    if (last?.label === label) last.items.push(m);
+    else groups.push({ label, items: [m] });
+  }
+  const [loadingMore, startMore] = useTransition();
+  const contacts = [
+    ...new Set(
+      listing.messages
+        .flatMap((m) => [m.from, ...m.to])
+        .filter((a) => a.address && a.address.toLowerCase() !== address.toLowerCase())
+        .map(full),
+    ),
+  ];
 
   const write = (value: Draft) => setDraft((d) => ({ key: (d?.key ?? 0) + 1, value }));
 
@@ -604,6 +731,19 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     setPicked(new Set());
     const many = uids.length > 1 ? ` ${uids.length} emails` : "";
     const result = await runAction(() => moveMessage(folder.path, uids, role));
+    const moved = result.ok ? result.value : null;
+    const undo = moved
+      ? {
+          label: "Undo",
+          run: async () => {
+            const back = await runAction(() => undoMove(moved.to, moved.uids, moved.from));
+            if (back.ok) {
+              notify(uids.length > 1 ? `Moved ${uids.length} emails back` : "Moved back");
+              router.refresh();
+            }
+          },
+        }
+      : undefined;
     if (result.ok)
       notify(
         role === "archive"
@@ -615,6 +755,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
               : folder.role === "trash"
                 ? `Deleted${many} forever`
                 : `Moved${many} to Trash`,
+        undo,
       );
     else
       setHidden((h) => {
@@ -677,13 +818,25 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     setPicked(new Set());
   };
 
-  const pick = (uid: number) =>
-    setPicked((p) => {
-      const copy = new Set(p);
-      if (copy.has(uid)) copy.delete(uid);
-      else copy.add(uid);
-      return copy;
-    });
+  const anchor = useRef<number | null>(null);
+
+  const pick = (uid: number, range = false) => {
+    setPicking(true);
+    const from = anchor.current === null ? -1 : messages.findIndex((m) => m.uid === anchor.current);
+    const to = messages.findIndex((m) => m.uid === uid);
+    if (range && from >= 0 && to >= 0) {
+      const span = messages.slice(Math.min(from, to), Math.max(from, to) + 1).map((m) => m.uid);
+      setPicked((p) => new Set([...p, ...span]));
+    } else {
+      setPicked((p) => {
+        const copy = new Set(p);
+        if (copy.has(uid)) copy.delete(uid);
+        else copy.add(uid);
+        return copy;
+      });
+    }
+    anchor.current = uid;
+  };
 
   const chosen = messages.filter((m) => picked.has(m.uid)).map((m) => m.uid);
   const allChosen = messages.length > 0 && chosen.length === messages.length;
@@ -698,13 +851,35 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
       if (target?.closest("input, textarea, [contenteditable=true], [data-composer], [role=alertdialog]")) return;
       if (event.metaKey || event.ctrlKey || event.altKey || draft || doomed) return;
       if (selected === null) {
-        if (event.key === "Escape" && picking && !document.querySelector("[role=dialog], [role=menu]")) {
+        if (document.querySelector("[role=dialog], [role=menu], [role=listbox]")) return;
+        if (event.key === "Escape" && picking) {
           stopPicking();
           return;
         }
-        if (event.key !== "c" || document.querySelector("[role=dialog]")) return;
+        const rows = [...document.querySelectorAll<HTMLButtonElement>("[data-row]")];
+        const current = (document.activeElement as HTMLElement | null)?.closest<HTMLButtonElement>("[data-row]") ?? null;
+        const at = current ? rows.indexOf(current) : -1;
+        const uid = current ? Number(current.dataset.uid) : null;
+        const focusRow = (index: number) => {
+          const row = rows[Math.max(0, Math.min(rows.length - 1, index))];
+          row?.focus();
+          row?.scrollIntoView({ block: "nearest" });
+        };
+        if (event.key === "c") write({ ...EMPTY_DRAFT });
+        else if (event.key === "j" || event.key === "ArrowDown") focusRow(at + 1);
+        else if (event.key === "k" || event.key === "ArrowUp") focusRow(at < 0 ? 0 : at - 1);
+        else if (uid === null) return;
+        else if (event.key === "o") open(uid);
+        else if (event.key === "x") pick(uid, event.shiftKey);
+        else if (event.key === "r" || event.key === "f") draftFrom(uid, event.key === "r" ? "reply" : "forward");
+        else if (event.key === "u") act(uid, all.find((m) => m.uid === uid)?.seen ? "unread" : "read");
+        else if (event.key === "e" && folder.role !== "archive") {
+          focusRow(at + 1);
+          act(uid, "archive");
+        } else if (event.key === "!" && spamRole) act(uid, spamRole === "junk" ? "spam" : "inbox");
+        else if (event.key === "#" || event.key === "Delete" || event.key === "Backspace") act(uid, "trash");
+        else return;
         event.preventDefault();
-        write({ ...EMPTY_DRAFT });
         return;
       }
       if (event.key === "ArrowDown" || event.key === "j") step(1);
@@ -755,10 +930,10 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
               />
             </Panel>
             <Panel title="Folders" icon={FolderLibraryIcon}>
-              <ul className="-mx-2 flex flex-col">
+              <ul className="-mx-2 flex flex-col gap-1">
                 {folders.map((f) => {
                   const current = f.path === folder.path;
-                  const count = f.role === "sent" || f.role === "trash" || f.role === "junk" ? 0 : f.role === "drafts" ? f.total : f.unread;
+                  const fresh = f.role !== "sent" && f.role !== "drafts" && f.role !== "trash" && f.unread > 0;
                   return (
                     <li key={f.path}>
                       <Link
@@ -766,14 +941,17 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                         aria-current={current ? "page" : undefined}
                         className={cn(
                           "group/folder flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-[background-color,color,opacity] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-70",
-                          current ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                          current ? "bg-muted font-medium text-foreground dark:bg-foreground/10" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:bg-foreground/5 dark:hover:bg-foreground/6",
                         )}
                       >
                         <HugeiconsIcon icon={f.role ? ICONS[f.role] : Folder01Icon} size={16} strokeWidth={1.75} className={cn("shrink-0 transition-colors", current ? "text-foreground" : "text-faint group-hover/folder:text-foreground")} />
                         <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                        {count > 0 && (
-                          <span className={cn("tabular-nums", f.role === "drafts" ? "text-faint" : "font-medium text-live-ink")}>{count}</span>
-                        )}
+                        <span
+                          aria-label={fresh ? `${f.unread} unread of ${f.total}` : `${f.total} ${f.total === 1 ? "email" : "emails"}`}
+                          className={cn("text-[0.8125rem] tabular-nums", fresh ? "font-medium text-live-ink" : "text-faint")}
+                        >
+                          {fresh ? f.unread : f.total}
+                        </span>
                       </Link>
                     </li>
                   );
@@ -785,6 +963,8 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                 items={[
                   ["C", "New email"],
                   ["/", "Search"],
+                  ["J K", "Move through the list"],
+                  ["X", "Select"],
                   ["R", "Reply"],
                   ["E", "Archive"],
                   ["#", "Delete"],
@@ -838,7 +1018,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                   options={FILTERS.filter((f) => !(outgoing && f.value === "unanswered"))}
                 />
                 {messages.length > 0 && (
-                  <Hint label={listing.truncated && !listing.query ? `Select emails · showing newest ${all.length}` : "Select emails"}>
+                  <Hint label="Select emails" keys={["X"]}>
                     <button
                       type="button"
                       onClick={() => setPicking(true)}
@@ -909,21 +1089,44 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                   : `${folder.name} is empty.`}
           </Empty>
         ) : (
-          <ul className="flex flex-col">
-            {messages.map((m) => (
-              <Row
-                key={m.uid}
-                message={m}
-                folder={folder}
-                outgoing={outgoing}
-                picking={picking}
-                picked={picked.has(m.uid)}
-                onOpen={() => open(m.uid)}
-                onPick={() => pick(m.uid)}
-                onAction={(action) => act(m.uid, action)}
-              />
+          <div className="flex flex-col">
+            {groups.map((group, i) => (
+              <Fragment key={`${group.label}-${i}`}>
+                <h3 className="flex items-baseline gap-2 px-4 pt-5 pb-1.5 text-[0.8125rem] font-medium text-muted-foreground first:pt-1">
+                  {group.label}
+                  <span className="font-normal text-faint tabular-nums">{group.items.length}</span>
+                </h3>
+                <ul className="flex flex-col">
+                  {group.items.map((m) => (
+                    <Row
+                      key={m.uid}
+                      message={m}
+                      folder={folder}
+                      outgoing={outgoing}
+                      picking={picking}
+                      picked={picked.has(m.uid)}
+                      onOpen={() => open(m.uid)}
+                      onPick={(event) => pick(m.uid, event.shiftKey)}
+                      onAction={(action) => act(m.uid, action)}
+                    />
+                  ))}
+                </ul>
+              </Fragment>
             ))}
-          </ul>
+            {listing.truncated && (
+              <div className="flex justify-center pt-6">
+                <Button
+                  variant="ghost"
+                  disabled={loadingMore}
+                  onClick={() => startMore(() => router.push(folderHref(folder.path, listing.query, listing.limit + PAGE), { scroll: false }))}
+                  className="h-9 gap-2 rounded-full bg-muted px-4 text-[0.8125rem] text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                >
+                  {loadingMore && <Spinner size={14} />}
+                  Show older emails
+                </Button>
+              </div>
+            )}
+          </div>
         )}
       </ListPage>
 
@@ -966,7 +1169,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         }}
       />
 
-      {draft && <Composer key={draft.key} draft={draft.value} from={address} onClose={() => setDraft(null)} />}
+      {draft && <Composer key={draft.key} draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} />}
     </>
   );
 }
