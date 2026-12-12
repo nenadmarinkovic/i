@@ -42,7 +42,7 @@ To restore, stop i, then `gunzip -c backups/i-<date>.db.gz > i.db` in the databa
 - HTML mail is shown in a sandboxed frame served by `/api/mail/body` with its own strict Content-Security-Policy: no scripts, no forms, and remote images blocked until you click Load. Attachments download through `/api/mail/attachment`.
 - Unread mail shows as a tag on Today and as a count next to Mail in the navigation. The Mac app shows a notification for each unread message from the last 6 hours; clicking it opens `/mail`.
 
-Set `MAIL_USER` (the full address), `MAIL_PASSWORD` (the mailbox password) and optionally `MAIL_NAME` (the name people see). Use a password without `$` or `#`, or quote it, since `.env` files treat those specially. Optional: `MAIL_HOST`/`MAIL_PORT` (IMAP, default `imap.migadu.com:993`) and `MAIL_SMTP_HOST`/`MAIL_SMTP_PORT` (default `smtp.migadu.com:465`).
+Set `MAIL_USER` (the full address), `MAIL_PASSWORD` (the mailbox password) and optionally `MAIL_NAME` (the name people see). Use a password without `$` or `#`, or quote it, since `.env` files treat those specially. Optional: `MAIL_HOST`/`MAIL_PORT` (IMAP, default `imap.migadu.com:993`) and `MAIL_SMTP_HOST`/`MAIL_SMTP_PORT` (default `smtp.migadu.com:587`, using STARTTLS; port 465 uses TLS directly, but Hetzner blocks outgoing 465 and 25 on new servers).
 
 ## Server
 

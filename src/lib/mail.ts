@@ -84,7 +84,7 @@ export function mailConfig() {
     imap: process.env.MAIL_HOST?.trim() || "imap.migadu.com",
     imapPort: Number(process.env.MAIL_PORT) || 993,
     smtp: process.env.MAIL_SMTP_HOST?.trim() || "smtp.migadu.com",
-    smtpPort: Number(process.env.MAIL_SMTP_PORT) || 465,
+    smtpPort: Number(process.env.MAIL_SMTP_PORT) || 587,
   };
 }
 
@@ -513,8 +513,27 @@ export async function send(draft: Draft) {
     references: draft.references.length ? draft.references : undefined,
   };
   const raw = await new MailComposer(mail).compile().build();
-  const transport = createTransport({ host: smtp, port: smtpPort, secure: true, auth: { user, pass: password } });
-  await transport.sendMail({ envelope: { from: user, to: [...to, ...cc].map((r) => /<([^>]+)>\s*$/.exec(r)?.[1] ?? r) }, raw });
+  const transport = createTransport({
+    host: smtp,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    requireTLS: smtpPort !== 465,
+    auth: { user, pass: password },
+    connectionTimeout: 15_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 30_000,
+  });
+  try {
+    await transport.sendMail({ envelope: { from: user, to: [...to, ...cc].map((r) => /<([^>]+)>\s*$/.exec(r)?.[1] ?? r) }, raw });
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    console.error(`Mail send via ${smtp}:${smtpPort} failed:`, code ?? "", error instanceof Error ? error.message : error);
+    if (code === "ETIMEDOUT" || code === "ESOCKET" || code === "ECONNECTION" || code === "ECONNREFUSED") {
+      throw new Error(`Can’t reach the mail server to send (${smtp}:${smtpPort}). Nothing was sent.`);
+    }
+    if (code === "EAUTH") throw new Error("The mail server refused the login. Nothing was sent.");
+    throw error;
+  }
 
   await withClient(async (client) => {
     const folders = await listFolders(client);
