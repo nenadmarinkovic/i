@@ -1,6 +1,6 @@
 # Nenad's Dashboard
 
-Personal start page and daily organizer at i.nenadmarinkovic.com: today and weather, focus time, tasks, notes.
+Personal start page and daily organizer at i.nenadmarinkovic.com: today and weather, focus time, tasks, notes, mail, and the sites and server it all runs on.
 
 - `src/` — the Next.js web app
 - `mac/Focus/` — the macOS menu bar app that blocks distracting sites and logs focus sessions
@@ -31,10 +31,13 @@ To restore, stop i, then `gunzip -c backups/i-<date>.db.gz > i.db` in the databa
 
 ## Mail
 
-`/mail` is a small mail client for one mailbox: folders on the left, messages in the middle, the open message beside them. It reads with IMAP and sends with SMTP (Migadu by default), so everything stays in sync with the webmail and other apps.
+`/mail` is a small mail client for one mailbox, laid out like the other pages: Overview, Folders and Shortcuts on the left, the message list on the right, and New email at the top. It reads with IMAP and sends with SMTP (Migadu by default), so everything stays in sync with the webmail and other apps.
 
-- Read, reply (R), forward (F), write (C), mark unread (U), archive (E), delete (#), search, ↑↓ to move, Esc to close. ⌘↵ sends.
-- Sent mail is filed in Sent, replies mark the original as answered. Messages are plain text; forwarding does not include attachments.
+- The list shows the newest 60 messages of a folder. Search (`/`) asks the server and covers sender, recipients, subject and body. All/Unread and the Filter menu (with attachments, not replied, today, last 7 days) narrow what is already loaded.
+- A message opens in a large dialog: reply (R), forward (F), mark unread (U), archive (E), report spam or move it back to Inbox (!), delete (#), J/K or ↑↓ for the next and previous one, Esc to close. Every row also has a ⋯ menu with the same actions.
+- Select turns on checkboxes to mark read or unread, archive, report spam or delete several messages at once. Deleting always asks first; in Trash it deletes for good.
+- The Junk folder is shown as Spam. Migadu decides what goes there; i only moves messages in and out.
+- New email (C) opens the composer; ⌘↵ sends. Sent mail is filed in Sent, replies mark the original as answered. Messages are plain text; forwarding does not include attachments.
 - HTML mail is shown in a sandboxed frame served by `/api/mail/body` with its own strict Content-Security-Policy: no scripts, no forms, and remote images blocked until you click Load. Attachments download through `/api/mail/attachment`.
 - Unread mail shows as a tag on Today and as a count next to Mail in the navigation. The Mac app shows a notification for each unread message from the last 6 hours; clicking it opens `/mail`.
 
@@ -114,7 +117,7 @@ It needs the Accessibility permission: choose "Allow Scroll Tracking…" in the 
 
 Focus sends each finished session to i at `POST /api/focus/sessions` (bearer token, idempotent by id). Sessions it could not send are retried every 5 minutes.
 
-Every 15 seconds it also asks `GET /api/mac/poll` for two things: focus start and stop requests from the Focus page or ⌘K (ignored when older than 2 minutes), and tasks that are due (the JSON key is still `reminders`). Due tasks become macOS notifications with a Done button (`POST /api/mac/reminders/done`); dated tasks without a time notify at 09:00, tasks without a date never notify, and tasks are not notified more than 6 hours late. macOS asks once for permission to show notifications.
+Every 15 seconds it also asks `GET /api/mac/poll` for focus start and stop requests from the Focus page or ⌘K (ignored when older than 2 minutes), tasks that are due (the JSON key is still `reminders`) and unread mail from the last 6 hours. Due tasks become macOS notifications with a Done button (`POST /api/mac/reminders/done`); dated tasks without a time notify at 09:00, tasks without a date never notify, and tasks are not notified more than 6 hours late. macOS asks once for permission to show notifications.
 
 - Server: set `FOCUS_TOKEN` (for dev in `.env.local`, made with `openssl rand -hex 32`). Optional: `DATABASE_PATH` (default `data/i.db`), `TZ` so "today" is your day, and `WEATHER_PLACE`, `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` (default Vienna).
 - Mac: put the same token in `~/Library/Application Support/focus/sync.json`:
