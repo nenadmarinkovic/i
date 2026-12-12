@@ -360,24 +360,11 @@ function ProjectRow({
   return (
     <li
       id={siteId(group)}
-      className={cn(
-        "group/project grid scroll-mt-24 grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 rounded-xl px-4 py-4",
-        state === "deploying" && "bg-live-soft/50",
-      )}
+      className="group/project grid scroll-mt-24 grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 px-4 py-4"
     >
       <StatusDot state={state} className="-translate-y-px self-center" />
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="truncate text-[0.9375rem] font-medium">{group.name}</h2>
-        {live && (
-          <a
-            href={live.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(LINK, "truncate text-sm text-muted-foreground")}
-          >
-            {live.host}
-          </a>
-        )}
         <StateTags state={state} issues={issues} />
       </div>
       <div className="flex items-center gap-2">
@@ -415,6 +402,16 @@ function ProjectRow({
           <PartItem key={i} part={part} />
         ))}
       </div>
+      {live && (
+        <a
+          href={live.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(LINK, "col-start-2 col-end-4 justify-self-start truncate text-sm text-muted-foreground")}
+        >
+          {live.host}
+        </a>
+      )}
     </li>
   );
 }
