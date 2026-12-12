@@ -44,7 +44,7 @@ export function ActionNotice() {
       role="status"
       aria-live="polite"
       className={cn(
-        "fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground py-2 text-sm text-background transition-[opacity,translate] duration-200 motion-reduce:transition-none",
+        "fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground py-2 text-sm text-background transition-[opacity,translate] duration-200 motion-reduce:transition-none",
         notice?.action ? "pr-1.5 pl-4 py-1.5" : "px-4",
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
         !action && "pointer-events-none",

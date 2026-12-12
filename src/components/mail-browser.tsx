@@ -2,6 +2,8 @@
 
 import {
   AnalyticsUpIcon,
+  FolderLibraryIcon,
+  Idea01Icon,
   ArrowUpRight01Icon,
   PencilEdit02Icon,
   CheckListIcon,
@@ -16,8 +18,6 @@ import {
   Download01Icon,
   FilterHorizontalIcon,
   Folder01Icon,
-  FolderLibraryIcon,
-  Idea01Icon,
   Image01Icon,
   InboxIcon,
   Mail01Icon,
@@ -32,17 +32,19 @@ import { differenceInCalendarDays, format, isThisYear, isToday, isYesterday } fr
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 
 import { deleteDraft, markSeen, moveMessage, openDraft, openMessage, saveDraft, sendMail, undoMove } from "@/app/mail/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { Hint } from "@/components/hint";
+import { linesToHtml, quoteHtml, RichText } from "@/components/rich-text";
 import { Empty, Keys, ListPage, Numbers, Panel } from "@/components/item-row";
 import { AddButton } from "@/components/page-header";
 import { ALL, FilterSelect, SearchField } from "@/components/task-filters";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewTabs } from "@/components/view-tabs";
 import type { Address, Draft, Folder, Listing, Message, Role, Summary } from "@/lib/mail";
@@ -58,7 +60,7 @@ const ICONS: Record<Role, IconSvgElement> = {
   trash: Delete02Icon,
 };
 
-const EMPTY_DRAFT: Draft = { to: "", cc: "", subject: "", text: "", inReplyTo: null, references: [], answered: null, saved: null };
+const EMPTY_DRAFT: Draft = { to: "", cc: "", subject: "", text: "", html: "", inReplyTo: null, references: [], answered: null, saved: null };
 
 type Show = "all" | "unread";
 
@@ -113,6 +115,7 @@ function replyDraft(message: Message, folder: string): Draft {
     cc: "",
     subject: /^re:/i.test(message.subject) ? message.subject : `Re: ${message.subject}`,
     text: `\n\nOn ${longDate(message.date)}, ${who(message.from)} wrote:\n${lines.join("\n")}`,
+    html: quoteHtml(`On ${longDate(message.date)}, ${who(message.from)} wrote:`, message.text),
     inReplyTo: message.messageId,
     references: [...message.references, ...(message.messageId ? [message.messageId] : [])],
     answered: { folder, uid: message.uid },
@@ -132,6 +135,7 @@ function forwardDraft(message: Message): Draft {
     ...EMPTY_DRAFT,
     subject: /^fwd?:/i.test(message.subject) ? message.subject : `Fwd: ${message.subject}`,
     text: `\n\n${header}\n\n${message.text}`,
+    html: `<div><br></div><div><br></div>${linesToHtml(header)}<div><br></div>${linesToHtml(message.text.trimEnd())}`,
   };
 }
 
@@ -256,6 +260,7 @@ function Row({
   outgoing: boolean;
   picking: boolean;
   picked: boolean;
+  current?: boolean;
   onOpen: () => void;
   onPick: (event: MouseEvent) => void;
   onAction: (action: RowAction) => void;
@@ -272,9 +277,9 @@ function Row({
         onClick={(event) => (picking ? onPick(event) : onOpen())}
         aria-pressed={picking ? picked : undefined}
         className={cn(
-          "relative flex w-full items-start gap-4 rounded-xl py-3 pl-15 text-left outline-none transition-colors after:pointer-events-none after:absolute after:right-4 after:bottom-0 after:left-15 after:h-px after:bg-border/60 group-last/item:after:hidden hover:bg-foreground/4 hover:after:opacity-0 focus-visible:bg-foreground/4 dark:hover:bg-foreground/5 dark:focus-visible:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/35 focus-visible:after:opacity-0 active:bg-muted sm:items-center",
+          "relative flex w-full items-start gap-4 rounded-xl py-3 pl-15 text-left outline-none transition-colors hover:bg-foreground/4 focus-visible:bg-foreground/4 dark:hover:bg-foreground/5 dark:focus-visible:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/35 active:bg-muted sm:items-center",
           picking ? "pr-4 select-none" : "pr-14",
-          picked && "bg-muted after:opacity-0 hover:bg-muted focus-visible:bg-muted",
+          picked && "bg-muted hover:bg-muted focus-visible:bg-muted",
         )}
       >
         {!message.seen && (
@@ -366,8 +371,30 @@ function Tool({ icon, label, hint, onClick, disabled, tone }: { icon: IconSvgEle
   );
 }
 
+function Action({ icon, label, hint, onClick, disabled, tone }: { icon: IconSvgElement; label: string; hint?: string; onClick?: () => void; disabled?: boolean; tone?: "destructive" }) {
+  return (
+    <Hint label={label} keys={hint ? [hint] : undefined} side="bottom">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={label}
+        className={cn(
+          "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 active:opacity-70 disabled:pointer-events-none disabled:opacity-40 md:pr-3",
+          tone === "destructive" && "hover:text-destructive",
+        )}
+      >
+        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.75} />
+        <span className="max-md:hidden">{label}</span>
+      </button>
+    </Hint>
+  );
+}
+
 function Reader({
   folder,
+  summary,
+  outgoing,
   message,
   loading,
   position,
@@ -380,9 +407,12 @@ function Reader({
   onArchive,
   onSpam,
   onDelete,
+  me,
+  children,
 }: {
-  onSpam: () => void;
   folder: Folder;
+  summary: Summary;
+  outgoing: boolean;
   message: Message | null;
   loading: boolean;
   position: number;
@@ -393,133 +423,201 @@ function Reader({
   onForward: () => void;
   onUnread: () => void;
   onArchive: () => void;
+  onSpam: () => void;
   onDelete: () => void;
+  me: string;
+  children?: ReactNode;
 }) {
   const { resolvedTheme } = useTheme();
   const [imagesFor, setImagesFor] = useState<number | null>(null);
+  const [fit, setFit] = useState<{ src: string; height: number } | null>(null);
+  const watch = useRef<ResizeObserver | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const replying = Boolean(children);
+  const wasReplying = useRef(replying);
+  useEffect(() => () => watch.current?.disconnect(), []);
+  useEffect(() => {
+    if (wasReplying.current && !replying && !panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true });
+    wasReplying.current = replying;
+  }, [replying]);
   const images = message !== null && imagesFor === message.uid;
   const dark = resolvedTheme === "dark";
   const body =
     message &&
     `/api/mail/body?${new URLSearchParams({ folder: folder.path, uid: String(message.uid), images: images ? "1" : "0", dark: dark && (!message.html || message.darkable) ? "1" : "0" })}`;
+  const head = message ?? summary;
+  const person = outgoing ? (head.to[0] ?? { name: "", address: "" }) : head.from;
+  const mine = (a: Address) => a.address.toLowerCase() === me.toLowerCase();
+  const recipients = message !== null && (message.cc.length > 0 || message.to.some((a) => !mine(a)));
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        data-reader
-        showCloseButton={false}
-        className="flex h-[min(52rem,calc(100svh-4rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-3xl"
+    <>
+      <div aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-black/25 animate-in fade-in-0 duration-150 supports-backdrop-filter:backdrop-blur-xs dark:bg-black/60" />
+      <Dialog
+        open
+        modal={false}
+        disablePointerDismissal
+        onOpenChange={(open, details) => {
+          if (open) return;
+          if (details.reason === "escape-key" && !panel.current?.contains(document.activeElement)) return;
+          onClose();
+        }}
       >
-        <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-6">
-          <div className="flex items-center gap-1">
-            <Tool icon={ArrowTurnBackwardIcon} label="Reply" hint="R" onClick={onReply} disabled={!message} />
-            <Tool icon={ArrowTurnForwardIcon} label="Forward" hint="F" onClick={onForward} disabled={!message} />
-            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-            <Tool icon={Mail01Icon} label="Mark as unread" hint="U" onClick={onUnread} disabled={!message} />
-            {folder.role !== "archive" && <Tool icon={Archive02Icon} label="Archive" hint="E" onClick={onArchive} disabled={!message} />}
-            {folder.role === "junk" ? (
-              <Tool icon={InboxIcon} label="Not spam" hint="!" onClick={onSpam} disabled={!message} />
-            ) : (
-              folder.role !== "sent" && folder.role !== "drafts" && <Tool icon={SpamIcon} label="Report spam" hint="!" onClick={onSpam} disabled={!message} />
-            )}
-            <Tool
-              icon={Delete02Icon}
-              label={folder.role === "trash" ? "Delete forever" : "Delete"}
-              hint="#"
-              onClick={onDelete}
-              disabled={!message}
-              tone="destructive"
-            />
+        <DialogContent
+          ref={panel}
+          data-reader
+          overlay={false}
+          showCloseButton={false}
+          className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_24px_64px_-24px_rgb(11_16_32/0.35)] ring-1 ring-foreground/8 sm:max-w-[54rem] dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.7)]"
+        >
+          <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-2">
+            <div className="flex items-center gap-0.5">
+              <Action icon={ArrowTurnBackwardIcon} label="Reply" hint="R" onClick={onReply} disabled={!message} />
+              <Action icon={ArrowTurnForwardIcon} label="Forward" hint="F" onClick={onForward} disabled={!message} />
+              <span aria-hidden className="mx-1.5 h-5 w-px bg-border" />
+              <span className="contents max-sm:hidden">
+                <Tool icon={Mail01Icon} label="Mark as unread" hint="U" onClick={onUnread} disabled={!message} />
+              </span>
+              {folder.role !== "archive" && <Tool icon={Archive02Icon} label="Archive" hint="E" onClick={onArchive} disabled={!message} />}
+              <span className="contents max-sm:hidden">
+                {folder.role === "junk" ? (
+                  <Tool icon={InboxIcon} label="Not spam" hint="!" onClick={onSpam} disabled={!message} />
+                ) : (
+                  folder.role !== "sent" && folder.role !== "drafts" && <Tool icon={SpamIcon} label="Report spam" hint="!" onClick={onSpam} disabled={!message} />
+                )}
+              </span>
+              <Tool icon={Delete02Icon} label={folder.role === "trash" ? "Delete forever" : "Delete"} hint="#" onClick={onDelete} disabled={!message} tone="destructive" />
+            </div>
+            <div className="flex items-center gap-0.5">
+              <span className="mr-2 text-[0.8125rem] whitespace-nowrap text-faint tabular-nums max-sm:hidden">
+                {position + 1} of {total}
+              </span>
+              <Tool icon={ArrowUp01Icon} label="Newer" hint="K" onClick={() => onMove(-1)} disabled={position <= 0} />
+              <Tool icon={ArrowDown01Icon} label="Older" hint="J" onClick={() => onMove(1)} disabled={position >= total - 1} />
+              <Tool icon={Cancel01Icon} label="Close" hint="Esc" onClick={onClose} />
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <span className="mr-2 text-[0.8125rem] text-faint tabular-nums">
-              {position + 1} of {total}
-            </span>
-            <Tool icon={ArrowUp01Icon} label="Newer" hint="K" onClick={() => onMove(-1)} disabled={position <= 0} />
-            <Tool icon={ArrowDown01Icon} label="Older" hint="J" onClick={() => onMove(1)} disabled={position >= total - 1} />
-            <Tool icon={Cancel01Icon} label="Close" hint="Esc" onClick={onClose} />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
+      <div className="flex min-w-0 shrink-0 flex-col gap-2.5 px-8 pt-4 pb-5">
+        <DialogTitle className="text-[1.5rem] leading-tight font-medium tracking-[-0.02em] text-pretty wrap-break-word">{head.subject || "(no subject)"}</DialogTitle>
+        <div className="flex min-w-0 items-center gap-3 pt-2">
+          <Avatar address={person} />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4">
+              <DialogDescription className="group/sender min-w-0 truncate text-[0.9375rem] text-foreground" title={person.address}>
+                <span className="font-medium">
+                  {outgoing ? `To ${head.to.map(who).join(", ") || "—"}` : who(head.from)}
+                </span>
+                {!outgoing && head.from.name && (
+                  <span className="text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/sender:opacity-100"> {head.from.address}</span>
+                )}
+              </DialogDescription>
+              <span className="shrink-0 text-[0.8125rem] text-faint tabular-nums" suppressHydrationWarning>
+                {longDate(head.date)}
+              </span>
+            </div>
+            {recipients && message && (
+              <p className="truncate text-[0.8125rem] text-muted-foreground">
+                To {message.to.map((a) => (mine(a) ? "you" : who(a))).join(", ") || "—"}
+                {message.cc.length > 0 && <> · Cc {message.cc.map(who).join(", ")}</>}
+              </p>
+            )}
           </div>
         </div>
-
-        {!message ? (
-          <div className="flex flex-1 items-center justify-center text-sm text-faint">
-            <DialogTitle className="sr-only">Opening message</DialogTitle>
-            <DialogDescription className="sr-only">The message is loading.</DialogDescription>
-            {loading ? <Spinner size={18} /> : "Could not open this message."}
+        {message && (message.attachments.length > 0 || (message.remoteImages && !images)) && (
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            {message.remoteImages && !images && (
+              <button
+                type="button"
+                onClick={() => setImagesFor(message.uid)}
+                className="inline-flex h-8 items-center gap-2 rounded-full bg-muted px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
+              >
+                <HugeiconsIcon icon={Image01Icon} size={14} strokeWidth={1.75} />
+                Images blocked · Load
+              </button>
+            )}
+            {message.attachments.map((file) => (
+              <a
+                key={file.index}
+                href={`/api/mail/attachment?${new URLSearchParams({ folder: folder.path, uid: String(message.uid), index: String(file.index) })}`}
+                download={file.filename}
+                className="inline-flex h-8 max-w-64 items-center gap-2 rounded-full bg-muted px-3 text-[0.8125rem] outline-none transition-colors hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/35"
+              >
+                <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={1.75} className="shrink-0 text-faint" />
+                <span className="truncate">{file.filename}</span>
+                <span className="shrink-0 text-faint tabular-nums">{size(file.size)}</span>
+              </a>
+            ))}
           </div>
-        ) : (
-          <>
-            <div className="flex min-w-0 flex-col gap-2.5 px-6 pt-4 pb-5 sm:px-8">
-              <DialogTitle className="text-[1.625rem] leading-tight font-medium tracking-[-0.02em] text-pretty wrap-break-word">
-                {message.subject || "(no subject)"}
-              </DialogTitle>
-              <div className="flex min-w-0 items-center gap-3 pt-2">
-                <Avatar address={message.from} className="size-10 text-[0.8125rem]" />
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4">
-                    <DialogDescription className="min-w-0 truncate text-[0.9375rem] text-foreground">
-                      <span className="font-medium">{who(message.from)}</span>
-                      {message.from.name && <span className="text-muted-foreground"> {message.from.address}</span>}
-                    </DialogDescription>
-                    <span className="shrink-0 text-[0.8125rem] text-faint tabular-nums" suppressHydrationWarning>
-                      {longDate(message.date)}
-                    </span>
-                  </div>
-                  <p className="truncate text-[0.8125rem] text-muted-foreground">
-                    To {message.to.map(who).join(", ") || "—"}
-                    {message.cc.length > 0 && <> · Cc {message.cc.map(who).join(", ")}</>}
-                  </p>
-                </div>
-              </div>
-              {(message.attachments.length > 0 || (message.remoteImages && !images)) && (
-                <div className="flex flex-wrap items-center gap-2 pt-2">
-                  {message.remoteImages && !images && (
-                    <button
-                      type="button"
-                      onClick={() => setImagesFor(message.uid)}
-                      className="inline-flex h-8 items-center gap-2 rounded-full bg-muted px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
-                    >
-                      <HugeiconsIcon icon={Image01Icon} size={14} strokeWidth={1.75} />
-                      Images blocked · Load
-                    </button>
-                  )}
-                  {message.attachments.map((file) => (
-                    <a
-                      key={file.index}
-                      href={`/api/mail/attachment?${new URLSearchParams({ folder: folder.path, uid: String(message.uid), index: String(file.index) })}`}
-                      download={file.filename}
-                      className="inline-flex h-8 max-w-64 items-center gap-2 rounded-full bg-muted px-3 text-[0.8125rem] outline-none transition-colors hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/35"
-                    >
-                      <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={1.75} className="shrink-0 text-faint" />
-                      <span className="truncate">{file.filename}</span>
-                      <span className="shrink-0 text-faint tabular-nums">{size(file.size)}</span>
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-            <iframe
-              key={body}
-              src={body!}
-              title={message.subject || "Message"}
-              sandbox="allow-popups allow-popups-to-escape-sandbox"
-              referrerPolicy="no-referrer"
-              className={cn("min-h-0 w-full flex-1", message.html && !message.darkable ? "rounded-b-2xl border-t border-border/60 bg-white dark:mx-3 dark:mb-3 dark:w-[calc(100%-1.5rem)] dark:rounded-xl dark:border-0" : "border-t border-border/60 bg-transparent")}
-            />
-          </>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+
+      {(!message || fit?.src !== body) && (
+        !message && !loading ? (
+          <div className="flex h-24 items-center justify-center text-sm text-faint">Could not open this message.</div>
+        ) : (
+          <div role="status" className="flex flex-col gap-3 px-8 pt-3 pb-2 animate-in fade-in-0 duration-300 delay-150 fill-mode-both motion-reduce:animate-none">
+            <span className="shimmer-text w-fit text-[0.9375rem] leading-6">Opening email…</span>
+            {["w-[84%]", "w-[52%]"].map((width, i) => (
+              <Skeleton key={width} aria-hidden className={cn("skeleton-write h-3 dark:bg-foreground/9!", width)} style={{ animationDelay: `${i * 0.35}s` }} />
+            ))}
+          </div>
+        )
+      )}
+      {message && (
+        <iframe
+          key={body}
+          src={body!}
+          title={message.subject || "Message"}
+          sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
+          onLoad={(event) => {
+            const doc = event.currentTarget.contentDocument;
+            const src = body!;
+            watch.current?.disconnect();
+            if (!doc?.body) return;
+            const measure = () => setFit({ src, height: Math.ceil(doc.body.getBoundingClientRect().height) });
+            measure();
+            watch.current = new ResizeObserver(measure);
+            watch.current.observe(doc.body);
+          }}
+          style={{ height: fit?.src === body ? Math.max(fit.height, 48) : 0 }}
+          className={cn(
+            "block shrink-0 transition-opacity duration-200 motion-reduce:transition-none",
+            fit?.src !== body && "opacity-0",
+            message.html && !message.darkable ? "mx-4 mb-4 w-[calc(100%-2rem)] rounded-xl bg-white ring-1 ring-foreground/6" : "mx-4 w-[calc(100%-2rem)] bg-transparent",
+          )}
+        />
+      )}
+            {children}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
 const AUTOSAVE_MS = 2000;
 
 function snapshot(draft: Draft) {
-  return JSON.stringify([draft.to, draft.cc, draft.subject, draft.text]);
+  return JSON.stringify([draft.to, draft.cc, draft.subject, draft.text, draft.html]);
 }
 
-function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; from: string; contacts: string[]; onClose: () => void; onChange: () => void }) {
+function Composer({
+  draft,
+  from,
+  contacts,
+  inline = false,
+  onClose,
+  onChange,
+}: {
+  draft: Draft;
+  from: string;
+  contacts: string[];
+  inline?: boolean;
+  onClose: () => void;
+  onChange: () => void;
+}) {
   const [value, setValue] = useState<Draft>(draft);
   const [leaving, setLeaving] = useState(false);
   const [showCc, setShowCc] = useState(Boolean(draft.cc));
@@ -527,16 +625,20 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
   const [pending, startSend] = useTransition();
   const [status, setStatus] = useState<"idle" | "saving" | "saved">(draft.saved ? "saved" : "idle");
   const [lastSaved, setLastSaved] = useState(() => snapshot(draft));
-  const body = useRef<HTMLTextAreaElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const spot = useRef<HTMLDivElement>(null);
   const latest = useRef(value);
   const saved = useRef(draft.saved);
   const savedText = useRef(lastSaved);
   const chain = useRef<Promise<boolean>>(Promise.resolve(true));
+  const done = useRef(false);
   const dirty = snapshot(value) !== lastSaved;
 
   useEffect(() => {
     latest.current = value;
   }, [value]);
+
 
   const set = (patch: Partial<Draft>) => {
     setValue((v) => ({ ...v, ...patch }));
@@ -572,6 +674,7 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
 
   const leave = () => {
     if (pending) return;
+    done.current = true;
     const hadDraft = Boolean(saved.current);
     onClose();
     if (!dirty) return;
@@ -582,6 +685,7 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
   };
 
   const discard = async () => {
+    done.current = true;
     setLeaving(false);
     onClose();
     await chain.current;
@@ -607,23 +711,34 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
         return;
       }
       saved.current = null;
+      done.current = true;
       notify("Sent");
       onClose();
     });
   };
 
+  const away = useRef(() => {});
+  useEffect(() => {
+    away.current = () => {
+      if (done.current || snapshot(latest.current) === savedText.current) return;
+      const hadDraft = Boolean(saved.current);
+      save().then((ok) => {
+        if (ok) notify("Draft saved");
+        if (ok || hadDraft) onChange();
+      });
+    };
+  });
+  useEffect(() => () => away.current(), []);
+  useEffect(() => {
+    if (!inline) return;
+    spot.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (draft.to) body.current?.focus({ preventScroll: true });
+  }, [inline, draft.to]);
+
   const field = "mail-input w-full min-w-0 bg-transparent py-3 text-[0.9375rem] outline-none placeholder:text-faint";
 
-  return (
-    <Dialog open onOpenChange={(open) => !open && leave()}>
-      <DialogContent
-        data-composer
-        showCloseButton={false}
-        initialFocus={() => (value.to ? body.current : null)}
-        className="gap-0 overflow-hidden rounded-2xl p-0 sm:top-[12%] sm:max-w-2xl sm:translate-y-0"
-      >
-        <DialogTitle className="sr-only">{value.inReplyTo ? "Reply" : "New email"}</DialogTitle>
-        <DialogDescription className="sr-only">Write an email from {from}.</DialogDescription>
+  const fields = (
+    <>
         <form
           id="compose"
           onSubmit={(event) => {
@@ -640,9 +755,9 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
               save();
             }
           }}
-          className="flex flex-col px-6 pt-3"
+          className={cn("flex flex-col pt-3", inline ? "px-8" : "px-6")}
         >
-          <div className="flex items-center gap-3 border-b border-border/60">
+          <div className="flex shrink-0 items-center gap-3 border-b border-border/60">
             <label htmlFor="compose-to" className="w-14 shrink-0 text-sm text-faint">
               To
             </label>
@@ -654,7 +769,7 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
             )}
           </div>
           {showCc && (
-            <div className="flex items-center gap-3 border-b border-border/60">
+            <div className="flex shrink-0 items-center gap-3 border-b border-border/60">
               <label htmlFor="compose-cc" className="w-14 shrink-0 text-sm text-faint">
                 Cc
               </label>
@@ -685,19 +800,15 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
               <option key={c} value={c} />
             ))}
           </datalist>
-          <textarea
-            ref={body}
-            value={value.text}
-            onChange={(e) => set({ text: e.target.value })}
-            onFocus={(e) => {
-              if (value.inReplyTo && e.currentTarget.selectionStart === e.currentTarget.value.length) e.currentTarget.setSelectionRange(0, 0);
-            }}
-            aria-label="Message"
-            placeholder="Write your message"
-            className="min-h-72 w-full resize-none bg-transparent py-4 text-[0.9375rem] leading-relaxed outline-none placeholder:text-faint sm:min-h-96"
+          <RichText
+            editor={body}
+            html={draft.html || linesToHtml(draft.text)}
+            startAtTop={Boolean(draft.inReplyTo || draft.text.startsWith("\n\n"))}
+            onChange={(html, text) => set({ html, text })}
+            areaClassName={inline ? "min-h-56" : "max-h-[50svh] min-h-72 overflow-y-auto sm:min-h-80"}
           />
         </form>
-        <div className="flex items-center justify-between gap-4 bg-muted/50 px-6 py-3">
+        <div className={cn("flex items-center justify-between gap-4 bg-muted/50 py-3", inline ? "px-8" : "px-6")}>
           <p className="min-w-0 truncate text-sm" aria-live="polite">
             {error ? (
               <span className="text-alert-ink">{error}</span>
@@ -709,7 +820,7 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
             )}
           </p>
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" className="h-9 rounded-full hover:bg-foreground/7 aria-expanded:bg-foreground/7 dark:hover:bg-foreground/10" onClick={() => (dirty || saved.current ? setLeaving(true) : onClose())} disabled={pending}>
+            <Button variant="ghost" className="h-9 rounded-full hover:bg-foreground/7 aria-expanded:bg-foreground/7 dark:hover:bg-foreground/10" onClick={() => (dirty || saved.current ? setLeaving(true) : leave())} disabled={pending}>
               Discard
             </Button>
             <Hint label="Send" keys={["⌘", "Enter"]}>
@@ -728,8 +839,54 @@ function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; 
           action="Discard"
           onConfirm={discard}
         />
+    </>
+  );
+
+  if (inline)
+    return (
+      <div
+        ref={spot}
+        data-composer-inline
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || leaving) return;
+          event.preventDefault();
+          event.stopPropagation();
+          leave();
+        }}
+        className="mt-3 -mb-3 scroll-mb-4 border-t border-border/60 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none"
+      >
+        <p className="px-8 pt-5 text-[0.8125rem] font-medium text-muted-foreground">{value.inReplyTo ? "Reply" : "Forward"}</p>
+        {fields}
+      </div>
+    );
+
+  return (
+    <>
+    <div aria-hidden onClick={leave} className="fixed inset-0 z-40 bg-black/25 animate-in fade-in-0 duration-150 supports-backdrop-filter:backdrop-blur-xs dark:bg-black/60" />
+    <Dialog
+      open
+      modal={false}
+      disablePointerDismissal
+      onOpenChange={(open, details) => {
+        if (open) return;
+        if (details.reason === "escape-key" && !panel.current?.contains(document.activeElement)) return;
+        leave();
+      }}
+    >
+      <DialogContent
+        ref={panel}
+        data-composer
+        overlay={false}
+        showCloseButton={false}
+        initialFocus={() => (value.to ? body.current : null)}
+        className="gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_24px_64px_-24px_rgb(11_16_32/0.35)] ring-1 ring-foreground/8 sm:max-w-2xl dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.7)]"
+      >
+        <DialogTitle className="sr-only">{value.inReplyTo ? "Reply" : "New email"}</DialogTitle>
+        <DialogDescription className="sr-only">Write an email from {from}.</DialogDescription>
+        {fields}
       </DialogContent>
     </Dialog>
+    </>
   );
 }
 
@@ -753,7 +910,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const [loading, setLoading] = useState(false);
   const [hidden, setHidden] = useState<Set<number>>(new Set());
   const [read, setRead] = useState<Map<number, boolean>>(new Map());
-  const [draft, setDraft] = useState<{ key: number; value: Draft } | null>(null);
+  const [draft, setDraft] = useState<{ key: number; value: Draft; inline: boolean } | null>(null);
   const [query, setQuery] = useState(listing.query);
   const [show, setShow] = useState<Show>("all");
   const [filter, setFilter] = useState(ALL);
@@ -773,6 +930,8 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     (m) => m.uid === selected || ((show === "all" || !m.seen) && matchesFilter(m, filter, outgoing)),
   );
   const position = selected === null ? -1 : messages.findIndex((m) => m.uid === selected);
+  const reading = selected !== null && position >= 0;
+  const current = reading ? messages[position] : undefined;
   const groups: Array<{ label: string; items: Summary[] }> = [];
   for (const m of messages) {
     const label = dayGroup(m.date);
@@ -786,6 +945,10 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const slow = useLater(navigating, 150);
   const go = (href: string, path: string | null = null) => {
     setTarget(path);
+    opening.current++;
+    setDraft((d) => (d?.inline ? null : d));
+    setSelected(null);
+    setMessage(null);
     startNav(() => router.push(href));
   };
   const contacts = [
@@ -797,7 +960,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     ),
   ];
 
-  const write = (value: Draft) => setDraft((d) => ({ key: (d?.key ?? 0) + 1, value }));
+  const write = (value: Draft, inline = false) => setDraft((d) => ({ key: (d?.key ?? 0) + 1, value, inline }));
 
   const open = async (uid: number) => {
     if (folder.role === "drafts") {
@@ -805,6 +968,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
       if (result.ok) write(result.value);
       return;
     }
+    setDraft((d) => (d?.inline ? null : d));
     setSelected(uid);
     setMessage(null);
     setLoading(true);
@@ -817,10 +981,18 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   };
 
   const close = () => {
+    const uid = selected;
     opening.current++;
+    setDraft((d) => (d?.inline ? null : d));
     setSelected(null);
     setMessage(null);
+    requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>(`[data-row][data-uid="${uid}"]`);
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "nearest" });
+    });
   };
+
 
   const step = (by: number) => {
     const next = messages[position + by];
@@ -950,16 +1122,16 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const allChosen = messages.length > 0 && chosen.length === messages.length;
   const anyUnread = messages.some((m) => picked.has(m.uid) && !m.seen);
 
-  const reply = () => message && write(replyDraft(message, folder.path));
-  const forward = () => message && write(forwardDraft(message));
+  const reply = () => message && write(replyDraft(message, folder.path), true);
+  const forward = () => message && write(forwardDraft(message), true);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, [contenteditable=true], [data-composer], [role=alertdialog]")) return;
       if (event.metaKey || event.ctrlKey || event.altKey || draft || doomed) return;
+      if (document.querySelector("[role=dialog]:not([data-chat]):not([data-reader]), [role=menu], [role=listbox]")) return;
       if (selected === null) {
-        if (document.querySelector("[role=dialog], [role=menu], [role=listbox]")) return;
         if (event.key === "Escape" && picking) {
           stopPicking();
           return;
@@ -990,7 +1162,8 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         event.preventDefault();
         return;
       }
-      if (event.key === "ArrowDown" || event.key === "j") step(1);
+      if (event.key === "Escape") close();
+      else if (event.key === "ArrowDown" || event.key === "j") step(1);
       else if (event.key === "ArrowUp" || event.key === "k") step(-1);
       else if (event.key === "r") reply();
       else if (event.key === "f") forward();
@@ -1014,6 +1187,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
       ]
         .filter(Boolean)
         .join(" · ");
+
 
   return (
     <>
@@ -1093,6 +1267,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
           </>
         }
       >
+      <div data-mail-app className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-col gap-4 px-4 pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <form
@@ -1135,18 +1310,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                   display={(current) => (current === ALL ? "Filter" : (FILTERS.find((f) => f.value === current)?.label ?? "Filter"))}
                   options={FILTERS.filter((f) => !(outgoing && f.value === "unanswered"))}
                 />
-                {messages.length > 0 && (
-                  <Hint label="Select emails" keys={["X"]}>
-                    <button
-                      type="button"
-                      onClick={() => setPicking(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground active:opacity-70 focus-visible:ring-2 focus-visible:ring-ring/35"
-                    >
-                      <HugeiconsIcon icon={CheckListIcon} size={14} strokeWidth={1.75} className="text-faint" />
-                      Select
-                    </button>
-                  </Hint>
-                )}
+                {messages.length > 0 && <Tool icon={CheckListIcon} label="Select emails" hint="X" onClick={() => setPicking(true)} />}
               </div>
             )}
           </div>
@@ -1194,7 +1358,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
           )}
         </div>
 
-        <div aria-busy={navigating || undefined} className={cn("transition-opacity duration-200", slow && "pointer-events-none opacity-45")}>
+        <div aria-busy={navigating || undefined} className={cn("transition-opacity duration-200 animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none", slow && "pointer-events-none opacity-45")}>
         {messages.length === 0 ? (
           <Empty icon={folder.role ? ICONS[folder.role] : Folder01Icon} title={listing.query || filter !== ALL ? "No matches" : show === "unread" ? "All read" : "Nothing here"}>
             {listing.query
@@ -1224,6 +1388,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                       outgoing={outgoing}
                       picking={picking}
                       picked={picked.has(m.uid)}
+                      current={m.uid === selected}
                       onOpen={() => open(m.uid)}
                       onPick={(event) => pick(m.uid, event.shiftKey)}
                       onAction={(action) => act(m.uid, action)}
@@ -1248,11 +1413,16 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
           </div>
         )}
         </div>
+      </div>
       </ListPage>
 
-      {selected !== null && position >= 0 && (
+      {reading && current && (
         <Reader
+          key={current.uid}
           folder={folder}
+          summary={current}
+          outgoing={outgoing}
+          me={address}
           message={message?.uid === selected ? message : null}
           loading={loading}
           position={position}
@@ -1265,7 +1435,11 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
           onArchive={() => remove("archive")}
           onSpam={() => spamRole && remove(spamRole)}
           onDelete={() => remove("trash")}
-        />
+        >
+          {draft?.inline && (
+            <Composer key={draft.key} inline draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} onChange={() => router.refresh()} />
+          )}
+        </Reader>
       )}
 
       <ConfirmDelete
@@ -1289,7 +1463,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         }}
       />
 
-      {draft && <Composer key={draft.key} draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} onChange={() => router.refresh()} />}
+      {draft && !draft.inline && <Composer key={draft.key} draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} onChange={() => router.refresh()} />}
     </>
   );
 }

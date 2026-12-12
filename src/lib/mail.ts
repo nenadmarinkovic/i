@@ -53,6 +53,7 @@ export type Draft = {
   cc: string;
   subject: string;
   text: string;
+  html: string;
   inReplyTo: string | null;
   references: string[];
   answered: { folder: string; uid: number } | null;
@@ -217,16 +218,26 @@ function decodePart(buffer: Buffer, part: TextPart, binary: boolean) {
   return iconv.encodingExists(part.charset) ? iconv.decode(bytes, part.charset) : bytes.toString("utf8");
 }
 
+const SIGN_OFF = /^(sent (from|with) .{2,60}|get outlook for .{2,20}|sent via .{2,40})\.?$/i;
+
 function previewText(raw: string, html: boolean) {
   const text = html ? textFromHtml(raw.replace(/^[\s\S]*?<body[^>]*>/i, "")).replace(/<[^>]*$/, "") : raw;
   const lines = [];
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
-    if (/^On .{6,}wrote:?$/i.test(trimmed) || /^-{2,}\s*(Original|Forwarded) message/i.test(trimmed) || trimmed === "--") break;
-    if (trimmed.startsWith(">")) continue;
+    if (/^-{2,}\s*(Original|Forwarded) message/i.test(trimmed) || trimmed === "--" || trimmed === "-- ") break;
+    if (trimmed.startsWith(">") || SIGN_OFF.test(trimmed.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"))) continue;
     lines.push(trimmed);
   }
-  return lines.join(" ").replace(/\s+/g, " ").replace(/[\u200b-\u200d\u2060\ufeff\u034f\u00ad]/g, "").trim().slice(0, 200);
+  return lines
+    .join(" ")
+    .replace(/\bOn [^]{6,200}?wrote:[^]*$/i, "")
+    .replace(/\[([^\]]*)\]\((?:https?:|mailto:)[^)]*\)/g, "$1")
+    .replace(/<(?:https?:|mailto:)[^>\s]*>/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/[\u200b-\u200d\u2060\ufeff\u034f\u00ad]/g, "")
+    .trim()
+    .slice(0, 200);
 }
 
 async function addPreviews(client: ImapFlow, list: FetchMessageObject[], summaries: Summary[]) {
@@ -286,9 +297,11 @@ async function listFolders(client: ImapFlow): Promise<Folder[]> {
   return folders.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
+const PREVIEW_RULES = 2;
+
 async function folderPage(client: ImapFlow, path: string, query: string, size: number): Promise<Page> {
   const key = `${path}|${query}|${size}`;
-  const stamp = stamps.get(path) ?? "";
+  const stamp = stamps.has(path) ? `${PREVIEW_RULES}|${stamps.get(path)}` : "";
   const cached = pages.get(key);
   if (stamp && cached?.stamp === stamp) return cached.page;
   const page = await inFolder(client, path, true, async () => {
@@ -495,6 +508,19 @@ function valid(list: string[]) {
   return list.every((entry) => EMAIL.test(/<([^>]+)>\s*$/.exec(entry)?.[1] ?? entry));
 }
 
+const QUOTE_STYLE = "margin:0 0 0 .8ex;border-left:2px solid #d0d4d8;padding-left:1ex;color:#5f6368";
+
+function emailHtml(fragment: string) {
+  if (!fragment.trim()) return undefined;
+  const body = fragment.replace(/<blockquote>/gi, `<blockquote style="${QUOTE_STYLE}">`);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5">${body}</div></body></html>`;
+}
+
+function bodyOf(html: string) {
+  const inner = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html;
+  return inner.replace(/^\s*<div style="font-family:[^"]*">([\s\S]*)<\/div>\s*$/i, "$1");
+}
+
 export async function send(draft: Draft) {
   forgetPages();
   const { user, password, name, smtp, smtpPort } = config();
@@ -509,6 +535,7 @@ export async function send(draft: Draft) {
     cc: cc.length ? cc : undefined,
     subject: draft.subject.trim(),
     text: draft.text,
+    html: emailHtml(draft.html),
     inReplyTo: draft.inReplyTo ?? undefined,
     references: draft.references.length ? draft.references : undefined,
   };
@@ -562,6 +589,7 @@ export async function saveDraft(draft: Draft): Promise<{ folder: string; uid: nu
     cc: draft.cc.trim() || undefined,
     subject: draft.subject.trim(),
     text: draft.text,
+    html: emailHtml(draft.html),
     inReplyTo: draft.inReplyTo ?? undefined,
     references: draft.references.length ? draft.references : undefined,
     headers: draft.answered ? { [ANSWERED_HEADER]: encodeURIComponent(JSON.stringify(draft.answered)) } : undefined,
@@ -611,6 +639,7 @@ export async function openDraft(path: string, uid: number): Promise<Draft> {
         cc: addressText(parsed.cc),
         subject: parsed.subject?.trim() || "",
         text: (parsed.text ?? "").replace(/\n$/, ""),
+        html: typeof parsed.html === "string" ? bodyOf(parsed.html) : "",
         inReplyTo: parsed.inReplyTo ?? null,
         references,
         answered: answeredFrom(parsed),

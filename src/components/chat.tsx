@@ -14,7 +14,8 @@ const ChatPanel = dynamic(() => import("@/components/chat-panel"), {
 });
 
 const LAYERS =
-  "[role=dialog]:not([data-chat]), [role=alertdialog], [role=menu], [role=listbox]";
+  "[role=dialog]:not([data-chat]):not([data-composer]):not([data-reader]), [role=alertdialog], [role=menu], [role=listbox]";
+const DOCKED = "[data-composer], [data-reader], [data-mail-app]";
 
 function whenIdle(run: () => void) {
   if ("requestIdleCallback" in window) {
@@ -46,6 +47,10 @@ export function Chat() {
   useEffect(() => whenIdle(() => setLoaded(true)), []);
 
   useEffect(() => {
+    document.documentElement.dataset.chat = open ? "open" : "closed";
+  }, [open]);
+
+  useEffect(() => {
     const onAsk = (event: Event) => {
       const question = (event as CustomEvent<unknown>).detail;
       show();
@@ -60,6 +65,7 @@ export function Chat() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (document.querySelector(LAYERS)) return;
+      if ((document.activeElement as Element | null)?.closest(DOCKED)) return;
       e.preventDefault();
       close(true);
     };
@@ -67,14 +73,25 @@ export function Chat() {
       const target = e.target as Node;
       if (
         panelRef.current?.contains(target) ||
-        toggleRef.current?.contains(target)
+        toggleRef.current?.contains(target) ||
+        (target as Element).closest?.(DOCKED)
       )
         return;
       close(false);
     };
+    const onKeyInside = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (!panelRef.current?.contains(document.activeElement)) return;
+      if (document.querySelector("[role=menu], [role=listbox]")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    };
+    window.addEventListener("keydown", onKeyInside, true);
     window.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
     return () => {
+      window.removeEventListener("keydown", onKeyInside, true);
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
     };
@@ -85,7 +102,7 @@ export function Chat() {
       <div
         aria-hidden
         className={cn(
-          "fixed inset-0 z-40 bg-black/10 transition-opacity duration-300 supports-backdrop-filter:backdrop-blur-xs",
+          "fixed inset-0 z-40 bg-black/10 transition-opacity duration-300 supports-backdrop-filter:backdrop-blur-xs [html:has([data-composer],[data-reader],[data-mail-app])_&]:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -106,7 +123,7 @@ export function Chat() {
         aria-label={open ? "Close chat" : "Ask"}
         title={open ? "Close" : "Ask"}
         className={cn(
-          "fixed right-4 bottom-4 z-40 size-12 touch-manipulation rounded-full p-0 sm:right-6 sm:bottom-6",
+          "fixed right-4 bottom-4 z-[56] size-12 touch-manipulation rounded-full p-0 sm:right-6 sm:bottom-6",
           "transition-[scale,opacity] duration-200 ease-out hover:bg-primary hover:opacity-90 active:scale-[0.97]",
           open && "max-sm:pointer-events-none max-sm:scale-90 max-sm:opacity-0",
         )}

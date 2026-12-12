@@ -57,6 +57,7 @@ function draftInput(draft: mail.Draft): mail.Draft {
     cc: text(draft.cc, 2000),
     subject: text(draft.subject, 500),
     text: text(draft.text, 200_000),
+    html: text(draft.html, 400_000),
     inReplyTo: draft.inReplyTo ? text(draft.inReplyTo, 1000) : null,
     references: Array.isArray(draft.references) ? draft.references.slice(-30).map((r) => text(r, 1000)) : [],
     answered: place(draft.answered),
