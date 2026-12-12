@@ -171,7 +171,7 @@ export function SearchField({
   );
 }
 
-function Pick({
+export function FilterSelect({
   value,
   onChange,
   label,
@@ -231,7 +231,7 @@ export function ProjectFilter({
   none?: boolean;
 }) {
   return (
-    <Pick
+    <FilterSelect
       value={value}
       onChange={onChange}
       label="Project"
@@ -256,7 +256,7 @@ export function PriorityFilter({
   onChange: (value: string) => void;
 }) {
   return (
-    <Pick
+    <FilterSelect
       value={value}
       onChange={onChange}
       label="Priority"

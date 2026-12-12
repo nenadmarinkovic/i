@@ -14,6 +14,7 @@ import {
   Cancel01Icon,
   Delete02Icon,
   Download01Icon,
+  FilterHorizontalIcon,
   Folder01Icon,
   FolderLibraryIcon,
   Idea01Icon,
@@ -27,7 +28,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Menu } from "@base-ui/react/menu";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { format, isThisYear, isToday } from "date-fns";
+import { differenceInCalendarDays, format, isThisYear, isToday } from "date-fns";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,7 +39,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { Hint } from "@/components/hint";
 import { Empty, Keys, ListPage, Numbers, Panel } from "@/components/item-row";
 import { AddButton } from "@/components/page-header";
-import { SearchField } from "@/components/task-filters";
+import { ALL, FilterSelect, SearchField } from "@/components/task-filters";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -60,6 +61,22 @@ const ICONS: Record<Role, IconSvgElement> = {
 const EMPTY_DRAFT: Draft = { to: "", cc: "", subject: "", text: "", inReplyTo: null, references: [], answered: null };
 
 type Show = "all" | "unread";
+
+const FILTERS = [
+  { value: ALL, label: "All mail" },
+  { value: "attachments", label: "With attachments" },
+  { value: "unanswered", label: "Not replied" },
+  { value: "today", label: "Today" },
+  { value: "week", label: "Last 7 days" },
+];
+
+function matchesFilter(message: Summary, filter: string, outgoing: boolean) {
+  if (filter === "attachments") return message.hasAttachments;
+  if (filter === "unanswered") return outgoing || !message.answered;
+  if (filter === "today") return isToday(new Date(message.date));
+  if (filter === "week") return differenceInCalendarDays(new Date(), new Date(message.date)) < 7;
+  return true;
+}
 
 function who(address: Address) {
   return address.name || address.address || "Unknown";
@@ -145,7 +162,7 @@ function RowMenu({ message, folder, onAction }: { message: Summary; folder: Fold
     <Menu.Root modal={false}>
       <Menu.Trigger
         aria-label={`More actions for “${message.subject || "(no subject)"}”`}
-        className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 data-popup-open:bg-foreground/6 data-popup-open:text-foreground"
+        className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 data-popup-open:bg-muted data-popup-open:text-foreground"
       >
         <HugeiconsIcon icon={MoreHorizontalIcon} size={17} strokeWidth={2} />
       </Menu.Trigger>
@@ -200,14 +217,14 @@ function Row({
         onClick={picking ? onPick : onOpen}
         aria-pressed={picking ? picked : undefined}
         className={cn(
-          "relative grid w-full items-start gap-x-4 rounded-xl py-3.5 pl-4 sm:items-center text-left outline-none transition-colors after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-border/60 group-last/item:after:hidden hover:bg-muted/60 hover:after:opacity-0 focus-visible:ring-3 focus-visible:ring-ring/35",
+          "relative grid w-full items-start gap-x-4 rounded-xl py-3.5 pl-4 sm:items-center text-left outline-none transition-colors after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-border/60 group-last/item:after:hidden hover:bg-muted/60 hover:after:opacity-0 active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/35",
           picking ? "grid-cols-[1.125rem_minmax(0,1fr)_auto] pr-4 select-none" : "grid-cols-[minmax(0,1fr)_auto] pr-14",
           picked && "bg-muted after:opacity-0 hover:bg-muted",
         )}
       >
         {!message.seen && !picking && (
           <>
-            <span aria-hidden className="absolute top-[1.35rem] left-1 size-2 rounded-full bg-live ring-3 ring-live-soft sm:top-1/2 sm:-translate-y-1/2" />
+            <span aria-hidden className="absolute top-[1.35rem] -left-1.5 size-2 rounded-full bg-live ring-3 ring-live-soft sm:top-1/2 sm:-translate-y-1/2" />
             <span className="sr-only">Unread</span>
           </>
         )}
@@ -249,7 +266,7 @@ function Tool({ icon, label, hint, onClick, disabled, tone }: { icon: IconSvgEle
         onClick={onClick}
         disabled={disabled}
         aria-label={label}
-        className={cn("size-9 rounded-full text-muted-foreground hover:text-foreground", tone === "destructive" && "hover:bg-destructive/10 hover:text-destructive")}
+        className={cn("size-9 rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted", tone === "destructive" && "hover:bg-destructive/10 hover:text-destructive active:bg-destructive/15")}
       >
         <HugeiconsIcon icon={icon} size={17} strokeWidth={1.75} />
       </Button>
@@ -476,7 +493,7 @@ function Composer({ draft, from, onClose }: { draft: Draft; from: string; onClos
                     setShowCc(false);
                   }}
                   aria-label="Remove Cc"
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
                 >
                   <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2} />
                 </button>
@@ -532,6 +549,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const [draft, setDraft] = useState<{ key: number; value: Draft } | null>(null);
   const [query, setQuery] = useState(listing.query);
   const [show, setShow] = useState<Show>("all");
+  const [filter, setFilter] = useState(ALL);
   const [doomed, setDoomed] = useState<number[] | null>(null);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -544,7 +562,9 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     .map((m) => (read.has(m.uid) ? { ...m, seen: read.get(m.uid)! } : m));
   const unread = all.filter((m) => !m.seen).length;
   const today = all.filter((m) => isToday(new Date(m.date))).length;
-  const messages = show === "unread" ? all.filter((m) => !m.seen || m.uid === selected) : all;
+  const messages = all.filter(
+    (m) => m.uid === selected || ((show === "all" || !m.seen) && matchesFilter(m, filter, outgoing)),
+  );
   const position = selected === null ? -1 : messages.findIndex((m) => m.uid === selected);
 
   const write = (value: Draft) => setDraft((d) => ({ key: (d?.key ?? 0) + 1, value }));
@@ -745,12 +765,12 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                         href={folderHref(f.path)}
                         aria-current={current ? "page" : undefined}
                         className={cn(
-                          "flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-colors hover:bg-hover focus-visible:bg-hover",
-                          current && "bg-muted hover:bg-muted",
+                          "group/folder flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-[background-color,color,opacity] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-70",
+                          current ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                         )}
                       >
-                        <HugeiconsIcon icon={f.role ? ICONS[f.role] : Folder01Icon} size={16} strokeWidth={1.75} className={cn("shrink-0", current ? "text-foreground" : "text-faint")} />
-                        <span className={cn("min-w-0 flex-1 truncate", current && "font-medium")}>{f.name}</span>
+                        <HugeiconsIcon icon={f.role ? ICONS[f.role] : Folder01Icon} size={16} strokeWidth={1.75} className={cn("shrink-0 transition-colors", current ? "text-foreground" : "text-faint group-hover/folder:text-foreground")} />
+                        <span className="min-w-0 flex-1 truncate">{f.name}</span>
                         {count > 0 && (
                           <span className={cn("tabular-nums", f.role === "drafts" ? "text-faint" : "font-medium text-live-ink")}>{count}</span>
                         )}
@@ -809,12 +829,20 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                     ]}
                   />
                 )}
+                <FilterSelect
+                  value={filter}
+                  onChange={setFilter}
+                  label="Filter"
+                  icon={FilterHorizontalIcon}
+                  display={(current) => (current === ALL ? "Filter" : (FILTERS.find((f) => f.value === current)?.label ?? "Filter"))}
+                  options={FILTERS.filter((f) => !(outgoing && f.value === "unanswered"))}
+                />
                 {messages.length > 0 && (
                   <Hint label={listing.truncated && !listing.query ? `Select emails · showing newest ${all.length}` : "Select emails"}>
                     <button
                       type="button"
                       onClick={() => setPicking(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground active:opacity-70 focus-visible:ring-2 focus-visible:ring-ring/35"
                     >
                       <HugeiconsIcon icon={CheckListIcon} size={14} strokeWidth={1.75} className="text-faint" />
                       Select
@@ -869,10 +897,12 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         </div>
 
         {messages.length === 0 ? (
-          <Empty icon={folder.role ? ICONS[folder.role] : Folder01Icon} title={listing.query ? "No matches" : show === "unread" ? "All read" : "Nothing here"}>
+          <Empty icon={folder.role ? ICONS[folder.role] : Folder01Icon} title={listing.query || filter !== ALL ? "No matches" : show === "unread" ? "All read" : "Nothing here"}>
             {listing.query
               ? `Nothing in ${folder.name} matches “${listing.query}”.`
-              : show === "unread"
+              : filter !== ALL
+                ? `No ${show === "unread" ? "unread " : ""}mail in ${folder.name} matches “${FILTERS.find((f) => f.value === filter)?.label}”.`
+                : show === "unread"
                 ? "No unread mail in this folder."
                 : folder.role === "inbox"
                   ? "Your inbox is empty."
