@@ -601,6 +601,39 @@ export async function openDraft(path: string, uid: number): Promise<Draft> {
   );
 }
 
+export type MailStatus = {
+  address: string;
+  folders: { name: string; role: Role | null; total: number; unread: number }[];
+  unread: { from: string; subject: string; date: string }[];
+};
+
+export async function mailStatus(limit = 10): Promise<MailStatus | null> {
+  const found = mailConfig();
+  if (!found) return null;
+  return withClient(async (client) => {
+    const folders = await listFolders(client);
+    const inboxFolder = folders.find((f) => f.role === "inbox");
+    const unread = inboxFolder
+      ? await inFolder(client, inboxFolder.path, true, async () => {
+          const uids = (((await client.search({ seen: false }, { uid: true })) || []) as number[]).sort((a, b) => a - b).slice(-limit);
+          if (uids.length === 0) return [];
+          const list = await client.fetchAll(uids.join(","), { uid: true, envelope: true, internalDate: true }, { uid: true });
+          return list
+            .sort((a, b) => b.uid - a.uid)
+            .map((m) => {
+              const from = address(m.envelope?.from)[0];
+              return {
+                from: from ? (from.name ? `${from.name} <${from.address}>` : from.address) : "Unknown sender",
+                subject: m.envelope?.subject?.trim() || "(no subject)",
+                date: isoDate(m.internalDate ?? m.envelope?.date),
+              };
+            });
+        })
+      : [];
+    return { address: found.user, folders: folders.map(({ name, role, total, unread }) => ({ name, role, total, unread })), unread };
+  });
+}
+
 export async function inbox(): Promise<Inbox | null> {
   "use cache";
   cacheLife({ stale: 30, revalidate: 60, expire: 600 });

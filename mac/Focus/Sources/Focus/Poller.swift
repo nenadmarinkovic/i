@@ -30,6 +30,17 @@ struct PollResult: Decodable, Sendable {
     let commands: [Command]
     let reminders: [Reminder]
     let mail: Mail?
+
+    private enum CodingKeys: String, CodingKey {
+        case commands, reminders, mail
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        commands = try container.decode([Command].self, forKey: .commands)
+        reminders = (try? container.decode([Reminder].self, forKey: .reminders)) ?? []
+        mail = (try? container.decodeIfPresent(Mail.self, forKey: .mail)) ?? nil
+    }
 }
 
 struct ReminderDone: Encodable, Sendable {
