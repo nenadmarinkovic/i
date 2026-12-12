@@ -119,3 +119,28 @@ export function sameDisk(
 ): boolean {
   return a.total === b.total && Math.abs(a.free - b.free) <= a.total * 0.01;
 }
+
+const BACKUP_FILE = /^i-(\d{4}-\d{2}-\d{2}-\d{6})\.db\.gz$/;
+
+export function isBackupFile(name: string): boolean {
+  return BACKUP_FILE.test(name);
+}
+
+export function backupName(date: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  const day = `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+  const time = `${two(date.getHours())}${two(date.getMinutes())}${two(date.getSeconds())}`;
+  return `i-${day}-${time}.db.gz`;
+}
+
+export function backupsToPrune(names: string[], keep: number): string[] {
+  return names
+    .filter(isBackupFile)
+    .sort()
+    .reverse()
+    .slice(Math.max(0, keep));
+}
+
+export function backupDue(latest: number | null, now: number, everyHours = 24): boolean {
+  return latest === null || now - latest >= everyHours * 3_600_000 - 5 * 60_000;
+}

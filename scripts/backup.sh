@@ -2,7 +2,7 @@
 set -eu
 
 db="${DATABASE_PATH:-data/i.db}"
-dir="${BACKUP_DIR:-backups}"
+dir="${BACKUP_DIR:-$(dirname "$db")/backups}"
 keep="${BACKUP_KEEP:-30}"
 
 mkdir -p "$dir"

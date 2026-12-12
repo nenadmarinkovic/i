@@ -11,11 +11,13 @@ import { promisify } from "node:util";
 
 import { cacheLife } from "next/cache";
 
+import { backupDir } from "@/lib/backup";
 import { fetchDokploySnapshot, getDokployConfig, type DokployService } from "@/lib/dokploy";
 import {
   cpuBusy,
   cpuTimes,
   exitCode,
+  isBackupFile,
   parseMeminfo,
   parseSwapUsage,
   parseVmStat,
@@ -407,9 +409,9 @@ export async function readHetzner(): Promise<Hetzner | null> {
 }
 
 export async function readBackups(): Promise<Backups> {
-  const dir = resolve(/*turbopackIgnore: true*/ process.env.BACKUP_DIR ?? "backups");
+  const dir = backupDir();
   try {
-    const names = (await readdir(/*turbopackIgnore: true*/ dir)).filter((name) => /^i-.*\.db\.gz$/.test(name));
+    const names = (await readdir(/*turbopackIgnore: true*/ dir)).filter(isBackupFile);
     const files = await Promise.all(
       names.map(async (name) => {
         const s = await stat(/*turbopackIgnore: true*/ join(/*turbopackIgnore: true*/ dir, name));

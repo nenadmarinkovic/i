@@ -19,11 +19,11 @@ npm test
 
 ## Backups
 
-`npm run backup` writes a compressed, integrity-checked copy of the database to `backups/` (or `BACKUP_DIR`), keeps the newest 30 (`BACKUP_KEEP`), and copies them with rsync to `BACKUP_REMOTE` when set. On the server, run it nightly from cron:
+In production i backs up its own database once a day: about a minute after it starts, and then whenever the newest backup is a day old. It writes a compressed, integrity-checked copy to `BACKUP_DIR` (default: a `backups` folder next to the database, so on the same volume) and keeps the newest 30 (`BACKUP_KEEP`). The Server page shows when the last one was written and warns after 36 hours.
 
-```cron
-15 3 * * * cd /path/to/i && BACKUP_REMOTE=user@host:i-backups/ npm run backup
-```
+To restore, stop i, then `gunzip -c backups/i-<date>.db.gz > i.db` in the database folder and start it again.
+
+`npm run backup` does the same by hand (it needs the `sqlite3` command) and also copies the backups with rsync to `BACKUP_REMOTE` when set.
 
 ## Sites
 

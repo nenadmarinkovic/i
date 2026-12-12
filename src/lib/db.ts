@@ -4,7 +4,9 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-const path = process.env.DATABASE_PATH ?? join(process.cwd(), "data", "i.db");
+export const DATABASE_PATH = process.env.DATABASE_PATH ?? join(process.cwd(), "data", "i.db");
+
+const path = DATABASE_PATH;
 
 const globalForDb = globalThis as unknown as { db?: DatabaseSync };
 

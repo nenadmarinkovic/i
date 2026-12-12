@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  backupDue,
+  backupName,
+  backupsToPrune,
   cpuBusy,
   cpuTimes,
   daysUntil,
   exitCode,
   formatBytes,
   formatUptime,
+  isBackupFile,
   level,
   parseMeminfo,
   parseSwapUsage,
@@ -88,5 +92,27 @@ describe("machine on macOS", () => {
       free: 1360.25 * 1024 ** 2,
     });
     assert.equal(parseSwapUsage("total = 0.00M  used = 0.00M  free = 0.00M"), null);
+  });
+});
+
+describe("backups", () => {
+  it("names files so they sort by time", () => {
+    assert.equal(backupName(new Date(2026, 11, 12, 3, 5, 9)), "i-2026-12-12-030509.db.gz");
+    assert.ok(isBackupFile("i-2026-12-12-030509.db.gz"));
+    assert.ok(!isBackupFile("i-2026-12-12-030509.db.gz.part"));
+    assert.ok(!isBackupFile("notes.txt"));
+  });
+
+  it("prunes the oldest beyond the limit and ignores other files", () => {
+    const names = ["i-2026-12-10-030000.db.gz", "i-2026-12-12-030000.db.gz", "x.txt", "i-2026-12-11-030000.db.gz"];
+    assert.deepEqual(backupsToPrune(names, 2), ["i-2026-12-10-030000.db.gz"]);
+    assert.deepEqual(backupsToPrune(names, 5), []);
+  });
+
+  it("is due daily, or right away without any backup", () => {
+    const now = Date.parse("2026-12-12T12:00:00Z");
+    assert.ok(backupDue(null, now));
+    assert.ok(!backupDue(now - 3 * 3_600_000, now));
+    assert.ok(backupDue(now - 24 * 3_600_000, now));
   });
 });
