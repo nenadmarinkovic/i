@@ -31,9 +31,14 @@ struct SyncClient: Sendable {
         return decoder
     }()
 
-    func get<Result: Decodable & Sendable>(_ path: String, as type: Result.Type) async -> Result? {
-        var request = URLRequest(url: config.url.appending(path: path))
-        request.timeoutInterval = 15
+    func get<Result: Decodable & Sendable>(
+        _ path: String,
+        as type: Result.Type,
+        query: [URLQueryItem] = [],
+        timeout: TimeInterval = 15
+    ) async -> Result? {
+        var request = URLRequest(url: config.url.appending(path: path).appending(queryItems: query))
+        request.timeoutInterval = timeout
         request.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
@@ -43,6 +48,10 @@ struct SyncClient: Sendable {
                 return nil
             }
             return try Self.decoder.decode(type, from: data)
+        } catch is CancellationError {
+            return nil
+        } catch let error as URLError where error.code == .cancelled {
+            return nil
         } catch {
             NSLog("Focus: GET \(path) failed: \(error.localizedDescription)")
             return nil

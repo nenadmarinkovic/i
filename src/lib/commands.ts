@@ -6,6 +6,8 @@ export type Command = { id: string; kind: "start" | "stop"; minutes: number | nu
 
 const FRESH_MS = 2 * 60 * 1000;
 
+const waiters: Set<() => void> = ((globalThis as { __macWaiters?: Set<() => void> }).__macWaiters ??= new Set());
+
 const insert = db.prepare("INSERT INTO commands (id, kind, minutes, created_at) VALUES (?, ?, ?, ?)");
 const fresh = db.prepare("SELECT id, kind, minutes FROM commands WHERE taken_at IS NULL AND created_at >= ? ORDER BY created_at");
 const take = db.prepare("UPDATE commands SET taken_at = ? WHERE taken_at IS NULL");
@@ -21,6 +23,21 @@ export function queueCommand(kind: Command["kind"], minutes: number | null = nul
     minutes,
     new Date().toISOString(),
   );
+  for (const wake of [...waiters]) wake();
+}
+
+export function nextCommand(timeoutMs: number, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      waiters.delete(done);
+      signal.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    waiters.add(done);
+    signal.addEventListener("abort", done);
+  });
 }
 
 export function takeCommands(now: Date): Command[] {

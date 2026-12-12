@@ -32,7 +32,8 @@ enum NotificationAccess {
 @MainActor
 @Observable
 final class Poller: NSObject, UNUserNotificationCenterDelegate {
-    private static let interval: TimeInterval = 15
+    private static let retry: Duration = .seconds(15)
+    private static let pause: Duration = .seconds(1)
     private static let category = "reminder"
     private static let doneAction = "done"
     private static let keep = 500
@@ -42,8 +43,7 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
 
     @ObservationIgnored private let model: FocusModel
     @ObservationIgnored private let directory: URL
-    @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var polling = false
+    @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var notified: [String]
 
     private var notifiedURL: URL { directory.appending(path: "notified.json") }
@@ -68,25 +68,41 @@ final class Poller: NSObject, UNUserNotificationCenterDelegate {
             Task { @MainActor in self?.access = granted ? .allowed : .denied }
         }
 
-        timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.poll() }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.restart() }
         }
-        timer?.tolerance = 2
-        poll()
+        restart()
     }
 
-    private func poll() {
-        guard !polling, let sync = SyncClient(directory: directory) else { return }
-        polling = true
-        Task {
-            let result = await sync.get("api/mac/poll", as: PollResult.self)
-            polling = false
-            await refreshAccess()
-            guard let result else { return }
-            lastContact = Date()
-            run(result.commands)
-            notify(result.reminders)
+    private func restart() {
+        loop?.cancel()
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                let reached = await self.poll()
+                try? await Task.sleep(for: reached ? Self.pause : Self.retry)
+            }
         }
+    }
+
+    private func poll() async -> Bool {
+        guard let sync = SyncClient(directory: directory) else { return false }
+        let result = await sync.get(
+            "api/mac/poll",
+            as: PollResult.self,
+            query: [URLQueryItem(name: "wait", value: "1")],
+            timeout: 40
+        )
+        await refreshAccess()
+        guard let result, !Task.isCancelled else { return false }
+        lastContact = Date()
+        run(result.commands)
+        notify(result.reminders)
+        return true
     }
 
     private func run(_ commands: [PollResult.Command]) {
