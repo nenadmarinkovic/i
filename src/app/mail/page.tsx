@@ -32,7 +32,7 @@ async function Mail({ searchParams }: { searchParams: Params }) {
   if (!data) return <p className="text-[0.9375rem] text-muted-foreground">Can’t reach the mail server right now. Try again in a moment.</p>;
   const { folders, listing } = data;
   if (!listing.query) after(() => warmFolders(folders.filter((f) => f.path !== listing.folder.path)));
-  return <MailBrowser key={`${listing.folder.path}|${listing.query}`} folders={folders} listing={listing} address={config.user} />;
+  return <MailBrowser key={listing.folder.path} folders={folders} listing={listing} address={config.user} />;
 }
 
 export default function MailPage({ searchParams }: { searchParams: Params }) {

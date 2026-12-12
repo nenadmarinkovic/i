@@ -21,6 +21,7 @@ export function ViewTabs<T extends string>({
   onChange,
   tabs,
   dense = false,
+  disabled = false,
 }: {
   id: string;
   label: string;
@@ -28,6 +29,7 @@ export function ViewTabs<T extends string>({
   onChange: (value: T) => void;
   tabs: Array<ViewTab<T>>;
   dense?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <ToggleGroup
@@ -37,7 +39,8 @@ export function ViewTabs<T extends string>({
       }
       spacing={1}
       aria-label={label}
-      className="rounded-full bg-muted/80 p-0.5 dark:bg-muted"
+      disabled={disabled}
+      className={cn("rounded-full bg-muted/80 p-0.5 dark:bg-muted", disabled && "pointer-events-none opacity-50")}
     >
       {tabs.map((tab) => (
         <ToggleGroupItem

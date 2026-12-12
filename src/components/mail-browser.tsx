@@ -149,27 +149,6 @@ function dayGroup(iso: string) {
   return format(date, isThisYear(date) ? "MMMM" : "MMMM yyyy");
 }
 
-function initials(address: Address) {
-  const name = address.name.replace(/["'(].*$/, "").trim();
-  const words = (name || address.address.split("@")[0] || "?").split(/[\s._-]+/).filter(Boolean);
-  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? "?").slice(0, 2);
-  return letters.toUpperCase();
-}
-
-function Avatar({ address, className }: { address: Address; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[0.6875rem] font-semibold tracking-wide text-muted-foreground ring-1 ring-foreground/6 select-none",
-        className,
-      )}
-    >
-      {initials(address)}
-    </span>
-  );
-}
-
 function size(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
@@ -266,7 +245,6 @@ function Row({
   onAction: (action: RowAction) => void;
 }) {
   const subject = message.subject || "(no subject)";
-  const person = outgoing ? (message.to[0] ?? { name: "", address: "" }) : message.from;
   const name = outgoing ? `To ${message.to.map(who).join(", ") || "—"}` : who(message.from);
   return (
     <li className="group/item relative">
@@ -277,8 +255,8 @@ function Row({
         onClick={(event) => (picking ? onPick(event) : onOpen())}
         aria-pressed={picking ? picked : undefined}
         className={cn(
-          "relative flex w-full items-start gap-4 rounded-xl py-3 pl-15 text-left outline-none transition-colors hover:bg-foreground/4 focus-visible:bg-foreground/4 dark:hover:bg-foreground/5 dark:focus-visible:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/35 active:bg-muted sm:items-center",
-          picking ? "pr-4 select-none" : "pr-14",
+          "relative flex w-full items-start gap-4 rounded-xl py-3 text-left outline-none transition-colors hover:bg-foreground/4 focus-visible:bg-foreground/4 dark:hover:bg-foreground/5 dark:focus-visible:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/35 active:bg-muted sm:items-center",
+          picking ? "pr-4 pl-13 select-none" : "pr-14 pl-4",
           picked && "bg-muted hover:bg-muted focus-visible:bg-muted",
         )}
       >
@@ -313,29 +291,22 @@ function Row({
           {shortDate(message.date)}
         </span>
       </button>
-      <button
-        type="button"
-        tabIndex={-1}
-        onClick={onPick}
-        aria-label={picked ? "Deselect" : "Select"}
-        className="group/avatar absolute top-3 left-4 flex size-8 items-center justify-center rounded-full outline-none sm:top-1/2 sm:-translate-y-1/2"
-      >
-        {picking ? (
+      {picking && (
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={onPick}
+          aria-label={picked ? "Deselect" : "Select"}
+          className="absolute top-3 left-3 flex size-8 items-center justify-center rounded-full outline-none sm:top-1/2 sm:-translate-y-1/2"
+        >
           <Checkbox
             checked={picked}
             tabIndex={-1}
             aria-hidden
             className="pointer-events-none size-4.5 rounded-[5px] border-[1.5px] border-foreground/30 [&_[data-slot=checkbox-indicator]>svg]:size-3"
           />
-        ) : (
-          <>
-            <Avatar address={person} className="transition-opacity group-hover/avatar:opacity-0" />
-            <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover/avatar:opacity-100">
-              <span className="size-4.5 rounded-[5px] border-[1.5px] border-foreground/40 bg-background" />
-            </span>
-          </>
-        )}
-      </button>
+        </button>
+      )}
       {!picking && (
         <div className="absolute top-2 right-3 flex items-center sm:top-1/2 sm:-translate-y-1/2">
           <div className="hidden items-center opacity-0 transition-opacity group-focus-within/item:opacity-100 group-hover/item:opacity-100 has-data-popup-open:opacity-100 sm:flex">
@@ -500,8 +471,7 @@ function Reader({
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
       <div className="flex min-w-0 shrink-0 flex-col gap-2.5 px-8 pt-4 pb-5">
         <DialogTitle className="text-[1.5rem] leading-tight font-medium tracking-[-0.02em] text-pretty wrap-break-word">{head.subject || "(no subject)"}</DialogTitle>
-        <div className="flex min-w-0 items-center gap-3 pt-2">
-          <Avatar address={person} />
+        <div className="flex min-w-0 items-center gap-3 pt-1">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4">
               <DialogDescription className="group/sender min-w-0 truncate text-[0.9375rem] text-foreground" title={person.address}>
@@ -943,13 +913,22 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const [navigating, startNav] = useTransition();
   const [target, setTarget] = useState<string | null>(null);
   const slow = useLater(navigating, 150);
-  const go = (href: string, path: string | null = null) => {
+  const go = (href: string, path: string | null = null, replace = false) => {
     setTarget(path);
     opening.current++;
     setDraft((d) => (d?.inline ? null : d));
     setSelected(null);
     setMessage(null);
-    startNav(() => router.push(href));
+    startNav(() => (replace ? router.replace(href, { scroll: false }) : router.push(href)));
+  };
+  const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(typing.current ?? undefined), []);
+  const search = (value: string, wait: number) => {
+    clearTimeout(typing.current ?? undefined);
+    typing.current = setTimeout(() => {
+      const next = value.trim();
+      if (next !== listing.query) go(folderHref(folder.path, next), null, true);
+    }, wait);
   };
   const contacts = [
     ...new Set(
@@ -1275,14 +1254,14 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
               className="min-w-0 flex-1"
               onSubmit={(event) => {
                 event.preventDefault();
-                go(folderHref(folder.path, query.trim()));
+                search(query, 0);
               }}
             >
               <SearchField
                 value={query}
                 onChange={(next) => {
                   setQuery(next);
-                  if (next === "" && listing.query) go(folderHref(folder.path));
+                  search(next, next.trim() ? 300 : 0);
                 }}
                 shortcut="/"
                 placeholder={`Search ${folder.name.toLowerCase()}`}
@@ -1290,18 +1269,17 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
             </form>
             {!picking && (
               <div className="flex shrink-0 items-center justify-between gap-2">
-                {!outgoing && (
-                  <ViewTabs
-                    id="mail-view"
-                    label="Show messages"
-                    value={show}
-                    onChange={setShow}
-                    tabs={[
-                      { value: "all", label: "All", extra: <span className="text-faint tabular-nums">{all.length}</span> },
-                      { value: "unread", label: "Unread", extra: <span className={cn("tabular-nums", unread > 0 ? "text-live-ink" : "text-faint")}>{unread}</span> },
-                    ]}
-                  />
-                )}
+                <ViewTabs
+                  id="mail-view"
+                  disabled={outgoing}
+                  label="Show messages"
+                  value={show}
+                  onChange={setShow}
+                  tabs={[
+                    { value: "all", label: "All", extra: <span className="text-faint tabular-nums">{all.length}</span> },
+                    { value: "unread", label: "Unread", extra: <span className={cn("tabular-nums", unread > 0 ? "text-live-ink" : "text-faint")}>{unread}</span> },
+                  ]}
+                />
                 <FilterSelect
                   value={filter}
                   onChange={setFilter}
@@ -1310,7 +1288,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                   display={(current) => (current === ALL ? "Filter" : (FILTERS.find((f) => f.value === current)?.label ?? "Filter"))}
                   options={FILTERS.filter((f) => !(outgoing && f.value === "unanswered"))}
                 />
-                {messages.length > 0 && <Tool icon={CheckListIcon} label="Select emails" hint="X" onClick={() => setPicking(true)} />}
+                <Tool icon={CheckListIcon} label="Select emails" hint="X" onClick={() => setPicking(true)} disabled={messages.length === 0} />
               </div>
             )}
           </div>
