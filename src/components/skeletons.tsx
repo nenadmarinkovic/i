@@ -204,9 +204,9 @@ export function NotesSkeleton() {
   );
 }
 
-export function LogSkeleton() {
+export function SitesSkeleton() {
   return (
-    <Loading label="Loading Dokploy">
+    <Loading label="Loading sites">
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle action="w-28" />
         <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">

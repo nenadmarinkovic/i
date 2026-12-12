@@ -4,7 +4,7 @@ Personal start page and daily organizer at i.nenadmarinkovic.com: today and weat
 
 - `src/` — the Next.js web app
 - `mac/Focus/` — the macOS menu bar app that blocks distracting sites and logs focus sessions
-- `docs/plan.md` — ideas, decisions and roadmap
+- `docs/about.md` — what i is and how the parts fit together
 
 ## Web
 
@@ -24,6 +24,10 @@ npm test
 ```cron
 15 3 * * * cd /path/to/i && BACKUP_REMOTE=user@host:i-backups/ npm run backup
 ```
+
+## Sites
+
+`/sites` lists every project in Dokploy: its domain, last commit, services and databases, and whether the last deploy worked. It reads `DOKPLOY_URL` and `DOKPLOY_API_KEY`. A domain without a DNS record or with a certificate ending in under 14 days shows on its site's row and under Needs attention.
 
 ## Server
 

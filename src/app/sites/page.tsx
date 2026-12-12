@@ -2,20 +2,20 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { DokployLog } from "@/components/dokploy-log";
-import { LogSkeleton } from "@/components/skeletons";
+import { SitesBoard } from "@/components/sites-board";
+import { SitesSkeleton } from "@/components/skeletons";
 
-export const metadata: Metadata = { title: "Log" };
+export const metadata: Metadata = { title: "Sites" };
 
-async function Log() {
+async function Sites() {
   await connection();
-  return <DokployLog />;
+  return <SitesBoard />;
 }
 
-export default function LogPage() {
+export default function SitesPage() {
   return (
-    <Suspense fallback={<LogSkeleton />}>
-      <Log />
+    <Suspense fallback={<SitesSkeleton />}>
+      <Sites />
     </Suspense>
   );
 }

@@ -11,7 +11,7 @@ import { promisify } from "node:util";
 
 import { cacheLife } from "next/cache";
 
-import { fetchDokploySnapshot, getDokployConfig } from "@/lib/dokploy";
+import { fetchDokploySnapshot, getDokployConfig, type DokployService } from "@/lib/dokploy";
 import {
   cpuBusy,
   cpuTimes,
@@ -311,8 +311,12 @@ export async function readCertificates(): Promise<Certificate[] | null> {
   if (!getDokployConfig()) return null;
   const result = await fetchDokploySnapshot();
   if (!result.ok) return null;
+  return certificatesFor(result.snapshot.services);
+}
+
+export function certificatesFor(services: DokployService[]): Promise<Certificate[]> {
   const hosts = [
-    ...new Set(result.snapshot.services.flatMap((s) => s.domains.filter((d) => d.https).map((d) => d.host))),
+    ...new Set(services.flatMap((s) => s.domains.filter((d) => d.https).map((d) => d.host))),
   ].slice(0, 40);
   return Promise.all(hosts.map(certificate));
 }

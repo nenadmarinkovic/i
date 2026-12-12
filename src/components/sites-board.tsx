@@ -1,12 +1,13 @@
 import {
+  Alert02Icon,
   AnalyticsUpIcon,
+  CheckmarkCircle02Icon,
   CloudServerIcon,
   Database01Icon,
   GitBranchIcon,
   LinkSquare02Icon,
   Loading03Icon,
   PackageIcon,
-  Rocket01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { format } from "date-fns";
@@ -21,7 +22,11 @@ import {
   type DokployServiceType,
   type DokployStatus,
 } from "@/lib/dokploy";
+import { certificatesFor, type Certificate } from "@/lib/machine";
+import { daysUntil } from "@/lib/machine-parse";
 import { cn } from "@/lib/utils";
+
+type Issue = { text: string; hosts: string[] };
 
 type ProjectGroup = {
   id: string;
@@ -210,10 +215,19 @@ function servicePart(s: DokployService): Part {
   };
 }
 
-function StatusDot({ status, className }: { status: DokployStatus; className?: string }) {
+function StatusDot({
+  status,
+  flagged = false,
+  className,
+}: {
+  status: DokployStatus;
+  flagged?: boolean;
+  className?: string;
+}) {
+  const label = flagged && status === "done" ? "Deployed, but a domain has a problem" : STATUS_LABEL[status];
   return (
-    <span title={STATUS_LABEL[status]} className={cn("relative flex size-2 items-center justify-center", className)}>
-      <span className="sr-only">{STATUS_LABEL[status]}</span>
+    <span title={label} className={cn("relative flex size-2 items-center justify-center", className)}>
+      <span className="sr-only">{label}</span>
       {status === "running" && (
         <span className="absolute -inset-1 animate-ping rounded-full bg-foreground/30 motion-reduce:animate-none" />
       )}
@@ -221,7 +235,7 @@ function StatusDot({ status, className }: { status: DokployStatus; className?: s
         aria-hidden
         className={cn(
           "relative size-2 rounded-full",
-          status === "done" && "bg-foreground/25",
+          status === "done" && (flagged ? "bg-signal" : "bg-foreground/25"),
           status === "running" && "bg-foreground",
           status === "error" && "bg-signal",
           status === "idle" && "border-[1.5px] border-foreground/25",
@@ -264,7 +278,42 @@ function PartItem({ part }: { part: Part }) {
   );
 }
 
-function ProjectRow({ group, dokployUrl, now }: { group: ProjectGroup; dokployUrl: string; now: number }) {
+function certIssue(cert: Certificate, now: number): string | null {
+  if (!cert.validTo) return cert.error ?? "No certificate";
+  const days = daysUntil(cert.validTo, now);
+  if (days < 0) return "Certificate expired";
+  if (!cert.trusted) return "Certificate not trusted";
+  if (days < 14) return `Certificate ends in ${plural(days, "day")}`;
+  return null;
+}
+
+function siteIssues(group: ProjectGroup, certs: Map<string, Certificate>, now: number): Issue[] {
+  const byText = new Map<string, string[]>();
+  for (const s of group.services) {
+    for (const d of s.domains) {
+      const cert = certs.get(d.host);
+      const text = cert ? certIssue(cert, now) : null;
+      if (text && !byText.get(text)?.includes(d.host)) byText.set(text, [...(byText.get(text) ?? []), d.host]);
+    }
+  }
+  return [...byText].map(([text, hosts]) => ({ text, hosts }));
+}
+
+function siteId(group: ProjectGroup) {
+  return `site-${group.id.replace(/[^\w-]/g, "")}`;
+}
+
+function ProjectRow({
+  group,
+  dokployUrl,
+  now,
+  issues,
+}: {
+  group: ProjectGroup;
+  dokployUrl: string;
+  now: number;
+  issues: Issue[];
+}) {
   const live = liveSite(group);
   const dokploy = projectUrl(dokployUrl, group);
   const status = projectStatus(group);
@@ -281,12 +330,13 @@ function ProjectRow({ group, dokployUrl, now }: { group: ProjectGroup; dokployUr
 
   return (
     <li
+      id={siteId(group)}
       className={cn(
-        "group/project grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 rounded-xl px-4 py-4",
+        "group/project grid scroll-mt-24 grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 rounded-xl px-4 py-4",
         status === "running" && "bg-muted/60",
       )}
     >
-      <StatusDot status={status} className="-translate-y-px self-center" />
+      <StatusDot status={status} flagged={issues.length > 0} className="-translate-y-px self-center" />
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <h2 className="truncate text-[0.9375rem] font-medium">{group.name}</h2>
         {live && (
@@ -299,6 +349,16 @@ function ProjectRow({ group, dokployUrl, now }: { group: ProjectGroup; dokployUr
             {live.host}
           </a>
         )}
+        {issues.map((issue) => (
+          <span
+            key={issue.text}
+            title={issue.hosts.join(", ")}
+            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-signal-ink"
+          >
+            <HugeiconsIcon icon={Alert02Icon} size={13} strokeWidth={2} className="shrink-0" />
+            {issue.text}
+          </span>
+        ))}
       </div>
       <div className="flex items-center gap-2">
         {when && (
@@ -354,72 +414,101 @@ function ProjectRow({ group, dokployUrl, now }: { group: ProjectGroup; dokployUr
   );
 }
 
-function RecentDeploys({ services, now }: { services: DokployService[]; now: number }) {
-  const recent = services
-    .flatMap((s) => (s.lastDeploy?.at ? [{ service: s, deploy: s.lastDeploy, at: s.lastDeploy.at }] : []))
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-    .slice(0, 5);
-  if (recent.length === 0) return null;
+type Attention = { text: string; href: string; tone: "bad" | "busy" };
+
+function attention(groups: ProjectGroup[], issues: Map<string, Issue[]>): Attention[] {
+  const list: Attention[] = [];
+  for (const group of groups) {
+    for (const s of group.services) {
+      if (s.status === "error")
+        list.push({ text: `${group.name}: ${s.name} failed to deploy`, href: `#${siteId(group)}`, tone: "bad" });
+    }
+  }
+  const byText = new Map<string, ProjectGroup[]>();
+  for (const group of groups) {
+    for (const issue of issues.get(group.id) ?? []) byText.set(issue.text, [...(byText.get(issue.text) ?? []), group]);
+  }
+  for (const [text, sites] of byText) {
+    list.push({
+      text: `${text}: ${sites.map((g) => g.name).join(", ")}`,
+      href: `#${siteId(sites[0])}`,
+      tone: "bad",
+    });
+  }
+  for (const group of groups) {
+    if (projectStatus(group) === "running")
+      list.push({ text: `${group.name} is deploying`, href: `#${siteId(group)}`, tone: "busy" });
+  }
+  return list;
+}
+
+function AttentionPanel({ items }: { items: Attention[] }) {
   return (
-    <Panel title="Recent deploys" icon={Rocket01Icon}>
-      <ul className="flex flex-col gap-3.5">
-        {recent.map(({ service: s, deploy, at }) => (
-          <li key={`${s.projectId}:${s.id}`} className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="truncate">{s.projectName}</span>
-              <span
-                className={cn(
-                  "shrink-0 text-[0.8125rem] tabular-nums",
-                  deploy.status === "error"
-                    ? "font-medium text-signal-ink"
-                    : deploy.status === "running"
-                      ? "font-medium text-foreground"
-                      : "text-faint",
-                )}
+    <Panel title="Needs attention" icon={items.some((i) => i.tone === "bad") ? Alert02Icon : CheckmarkCircle02Icon}>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing. Every site deployed and its domains answer.</p>
+      ) : (
+        <ul className="-mx-2 flex flex-col">
+          {items.map((item, i) => (
+            <li key={i}>
+              <a
+                href={item.href}
+                className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/35"
               >
-                {deploy.status === "error"
-                  ? "Failed"
-                  : deploy.status === "running"
-                    ? "Deploying"
-                    : relativeTime(at, now)}
-              </span>
-            </span>
-            <CommitMessage message={deploy.title} className="text-[0.8125rem] text-muted-foreground" />
-          </li>
-        ))}
-      </ul>
+                <span
+                  aria-hidden
+                  className={cn("size-2 shrink-0 rounded-full", item.tone === "bad" ? "bg-signal" : "bg-foreground")}
+                />
+                <span className={cn("min-w-0 truncate", item.tone === "bad" && "text-signal-ink")} title={item.text}>
+                  {item.text}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </Panel>
   );
 }
 
-export async function DokployLog() {
+export async function SitesBoard() {
   const configured = getDokployConfig() !== null;
   const result = configured ? await fetchDokploySnapshot() : null;
   const snapshot = result?.ok ? result.snapshot : null;
   const services = snapshot?.services ?? [];
-  const groups = sortProjects(groupByProject(services));
+  const certificates = snapshot ? await certificatesFor(services).catch(() => []) : [];
+  const certs = new Map(certificates.map((c) => [c.host, c]));
+  const now = snapshot ? Date.parse(snapshot.fetchedAt) : 0;
+  const sorted = sortProjects(groupByProject(services));
+  const issues = new Map(sorted.map((g) => [g.id, siteIssues(g, certs, now)]));
+  const flagged = (g: ProjectGroup) => (issues.get(g.id)?.length ? 0 : 1);
+  const groups = [...sorted].sort(
+    (a, b) => STATUS_RANK[projectStatus(a)] - STATUS_RANK[projectStatus(b)] || flagged(a) - flagged(b),
+  );
   const count = (status: DokployStatus) => services.filter((s) => s.status === status).length;
   const errors = count("error");
   const deploying = count("running");
-  const now = snapshot ? Date.parse(snapshot.fetchedAt) : 0;
+  const withIssues = groups.filter((g) => flagged(g) === 0).length;
+  const items = attention(groups, issues);
 
   const summary = !configured
     ? "Dokploy isn't connected"
     : !snapshot
       ? "Couldn't reach Dokploy"
       : [
-          plural(groups.length, "project"),
-          errors === 0 && deploying === 0 ? "all healthy" : null,
+          plural(groups.length, "site"),
+          errors === 0 && deploying === 0 && withIssues === 0 ? "all healthy" : null,
           deploying > 0 ? `${deploying} deploying` : null,
           errors > 0 ? `${errors} failing` : null,
+          withIssues > 0 ? `${withIssues} with domain problems` : null,
           `checked ${format(now, "HH:mm")}`,
         ]
           .filter(Boolean)
-          .join(", ");
+          .join(" · ");
 
   return (
     <ListPage
-      title="Log"
+      title="Sites"
       summary={summary}
       action={
         configured ? (
@@ -432,16 +521,16 @@ export async function DokployLog() {
       aside={
         snapshot && (
           <>
+            <AttentionPanel items={items} />
             <Panel title="Overview" icon={AnalyticsUpIcon}>
               <Numbers
                 items={[
-                  { label: "Projects", value: groups.length },
+                  { label: "Sites", value: groups.length },
                   { label: "Services", value: services.length },
-                  { label: "Failing", value: errors, tone: "signal" },
+                  { label: "Domains", value: certificates.length },
                 ]}
               />
             </Panel>
-            <RecentDeploys services={services} now={now} />
           </>
         )
       }
@@ -461,7 +550,13 @@ export async function DokployLog() {
       ) : (
         <ul className="flex flex-col gap-1">
           {groups.map((group) => (
-            <ProjectRow key={group.id} group={group} dokployUrl={snapshot.dokployUrl} now={now} />
+            <ProjectRow
+              key={group.id}
+              group={group}
+              dokployUrl={snapshot.dokployUrl}
+              now={now}
+              issues={issues.get(group.id) ?? []}
+            />
           ))}
         </ul>
       )}
