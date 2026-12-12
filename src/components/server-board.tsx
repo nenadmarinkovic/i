@@ -403,9 +403,9 @@ function Facts({ items }: { items: Array<[string, ReactNode]> }) {
   return (
     <dl className="flex flex-col gap-3 text-sm">
       {items.map(([label, value]) => (
-        <div key={label} className="flex items-baseline justify-between gap-4">
+        <div key={label} className="flex items-baseline justify-between gap-8">
           <dt className="shrink-0 text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 truncate text-right tabular-nums">{value}</dd>
+          <dd className="min-w-0 text-right leading-snug text-pretty break-words tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
