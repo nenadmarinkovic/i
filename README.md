@@ -6,14 +6,6 @@ Personal start page and daily organizer at i.nenadmarinkovic.com: today and weat
 - `mac/Focus/` — the macOS menu bar app that blocks distracting sites and logs focus sessions
 - `docs/about.md` — what i is and how the parts fit together
 
-![Today: weather, alerts, tasks, notes, focus time, departures and links](docs/screenshots/today.png)
-
-![Mail: inbox with folders and unread emails](docs/screenshots/mail.png)
-
-![Server: disk, memory, CPU, backups and certificates](docs/screenshots/server.png)
-
-The screenshots use made-up data.
-
 ## Web
 
 ```bash
