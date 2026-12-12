@@ -22,7 +22,7 @@ function nudge(hour: number) {
 async function Nudge() {
   await connection();
   return (
-    <p className="login-rise text-[1.0625rem] font-medium tracking-[-0.01em] text-foreground/80 [animation-delay:100ms]">
+    <p className="login-rise text-[0.9375rem] text-muted-foreground [animation-delay:100ms]">
       {nudge(new Date().getHours())}
     </p>
   );
@@ -31,11 +31,11 @@ async function Nudge() {
 function daylight(sunset: string, now: Date) {
   const [h, m] = sunset.split(":").map(Number);
   const left = h * 60 + m - (now.getHours() * 60 + now.getMinutes());
-  if (left <= 0) return `The sun set at ${sunset}.`;
+  if (left <= 0) return "The sun has set.";
   const hours = Math.floor(left / 60);
   const minutes = left % 60;
   const span = [hours > 0 && `${hours} h`, minutes > 0 && `${minutes} min`].filter(Boolean).join(" ");
-  return `Sunset at ${sunset}, ${span} of daylight left.`;
+  return `${span} of daylight left.`;
 }
 
 async function DayNote() {
@@ -48,10 +48,10 @@ async function DayNote() {
   const parts = [
     rain && `${rain}.`,
     forecast && daylight(forecast.sunset, now),
-    `It's week ${getISOWeek(now)}, with ${year}.`,
+    `Week ${getISOWeek(now)}, ${year}.`,
   ].filter(Boolean);
   return (
-    <p className="max-w-2xl text-[1.0625rem] leading-relaxed text-pretty text-foreground/75">
+    <p className="max-w-xl text-[0.9375rem] leading-relaxed text-balance text-muted-foreground">
       {parts.join(" ")}
     </p>
   );
@@ -60,6 +60,7 @@ async function DayNote() {
 export default function LoginPage() {
   return (
     <div className="relative isolate flex min-h-svh flex-col overflow-hidden bg-background">
+      <div aria-hidden className="login-sky" />
       <header className="login-rise flex h-16 items-center gap-6 px-4 sm:px-6">
         <Logo className="h-5 w-auto text-foreground" />
         <div className="ml-auto flex items-center gap-1">
@@ -68,13 +69,13 @@ export default function LoginPage() {
       </header>
 
       <main className="flex flex-1 flex-col px-4 sm:px-6">
-        <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col justify-center gap-14 py-16 sm:gap-16 2xl:max-w-7xl">
+        <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col items-center justify-center gap-12 pt-10 pb-[18vh] text-center sm:gap-14">
           <div className="login-rise min-h-40 min-w-0 [animation-delay:60ms]">
             <Suspense fallback={null}>
-              <Today name="Nenad" clock={false} summary={<DayNote />} />
+              <Today name="Nenad" clock={false} centered summary={<DayNote />} />
             </Suspense>
           </div>
-          <div className="flex w-full max-w-sm flex-col gap-4">
+          <div className="flex w-full max-w-sm flex-col items-center gap-4">
             <Suspense fallback={<p className="h-7" />}>
               <Nudge />
             </Suspense>

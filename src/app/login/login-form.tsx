@@ -68,7 +68,7 @@ export function LoginForm() {
           onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
           onBlur={() => setCapsLock(false)}
           aria-invalid={error ? true : undefined}
-          className="h-12 rounded-xl border-border bg-card px-4 pr-12 text-base shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-[border-color,box-shadow] duration-200 placeholder:text-faint focus-visible:border-[oklch(0.62_0.14_250)] focus-visible:ring-4 focus-visible:ring-[oklch(0.62_0.14_250/0.2)] md:text-base"
+          className="login-input h-12 rounded-xl border-transparent bg-white px-4 pr-12 text-base shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:bg-card/50 dark:backdrop-blur-md transition-[border-color,box-shadow] duration-200 placeholder:text-faint focus-visible:border-[oklch(0.62_0.14_250)] focus-visible:ring-4 focus-visible:ring-[oklch(0.62_0.14_250/0.2)] md:text-base"
         />
         <button
           type="button"

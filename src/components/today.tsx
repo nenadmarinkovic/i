@@ -20,10 +20,12 @@ export async function Today({
   summary,
   name,
   clock = true,
+  centered = false,
 }: {
   summary?: ReactNode;
   name?: string;
   clock?: boolean;
+  centered?: boolean;
 }) {
   await connection();
   const now = new Date();
@@ -45,9 +47,9 @@ export async function Today({
     : [];
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
-      <div className="flex min-w-0 items-center justify-between gap-12">
-        <div className="flex min-w-0 flex-col gap-6">
+    <div className={cn("flex min-w-0 flex-col gap-6", centered && "items-center text-center")}>
+      <div className={cn("flex min-w-0 items-center gap-12", centered ? "justify-center" : "justify-between")}>
+        <div className={cn("flex min-w-0 flex-col gap-6", centered && "items-center")}>
           <div className="flex min-w-0 flex-col gap-2.5">
             <p className="text-[0.9375rem] font-medium text-live-ink">
               {weekday}, {date}
@@ -79,7 +81,7 @@ export async function Today({
         {clock && <Clock className="size-32 shrink-0 max-md:hidden lg:size-38" />}
       </div>
       {stats.length > 0 && (
-        <ul className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm tabular-nums">
+        <ul className={cn("flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm tabular-nums", centered && "justify-center")}>
           {stats.map((stat) => (
             <li key={stat.label} className="inline-flex items-baseline gap-1.5">
               <span className="text-faint">{stat.label}</span>

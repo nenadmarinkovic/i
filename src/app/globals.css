@@ -507,6 +507,34 @@
   }
 }
 
+.login-sky {
+  --sky: oklch(0.89 0.055 236);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--background) 35%, var(--sky));
+}
+
+.dark .login-sky {
+  --sky: oklch(0.27 0.07 222);
+}
+
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  box-shadow: inset 0 0 0 100px #ffffff, 0 1px 2px rgb(0 0 0 / 0.04);
+  transition: background-color 9999s;
+}
+
+.dark .login-input:-webkit-autofill,
+.dark .login-input:-webkit-autofill:hover,
+.dark .login-input:-webkit-autofill:focus {
+  box-shadow: inset 0 0 0 100px var(--card);
+}
+
 .login-rise {
   animation: login-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

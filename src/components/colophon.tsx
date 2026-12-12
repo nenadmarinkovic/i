@@ -12,8 +12,16 @@ export function Colophon() {
   );
 
   return (
-    <p className="text-xs text-muted-foreground/70">
-      © {year ? `${year} ` : ""}Nenad Marinković
+    <p className="text-xs text-foreground/55">
+      © {year ? `${year} ` : ""}
+      <a
+        href="https://nenadmarinkovic.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium text-foreground/75 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+      >
+        Nenad Marinković
+      </a>
     </p>
   );
 }
