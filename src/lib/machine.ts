@@ -139,8 +139,8 @@ async function disks(): Promise<Disk[]> {
   return list;
 }
 
-export async function readHost(): Promise<Host> {
-  const [cpu, mem, diskList] = await Promise.all([sampleCpu(), memory(), disks()]);
+export async function readHost({ cpu: measure = true }: { cpu?: boolean } = {}): Promise<Host> {
+  const [cpu, mem, diskList] = await Promise.all([measure ? sampleCpu() : null, memory(), disks()]);
   const cpus = os.cpus();
   const [one, five, fifteen] = os.loadavg();
   return {

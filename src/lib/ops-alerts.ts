@@ -1,0 +1,75 @@
+import "server-only";
+
+import { cacheLife } from "next/cache";
+
+import { fetchDokploySnapshot, getDokployConfig } from "@/lib/dokploy";
+import { certificatesFor, readBackups, readDocker, readHetzner, readHost } from "@/lib/machine";
+import type { Level } from "@/lib/machine-parse";
+import { byTone, certIssue, machineFindings } from "@/lib/ops-findings";
+
+export type OpsAlert = { tone: Level; text: string; href: string; count: number };
+
+export type OpsAlerts = { server: OpsAlert[]; sites: OpsAlert[] };
+
+async function sitesAlerts(): Promise<OpsAlert[]> {
+  if (!getDokployConfig()) return [];
+  const result = await fetchDokploySnapshot();
+  if (!result.ok) return [{ tone: "warn", text: "Dokploy unreachable", href: "/sites", count: 1 }];
+  const { services } = result.snapshot;
+  const now = Date.parse(result.snapshot.fetchedAt);
+  const alerts: OpsAlert[] = [];
+
+  const failed = [...new Set(services.filter((s) => s.status === "error").map((s) => s.projectName))];
+  for (const project of failed) alerts.push({ tone: "bad", text: `${project} deploy failed`, href: "/sites", count: 1 });
+
+  const projectOf = new Map(services.flatMap((s) => s.domains.map((d) => [d.host, s.projectName] as const)));
+  const byReason = new Map<string, Set<string>>();
+  for (const cert of await certificatesFor(services).catch(() => [])) {
+    const reason = certIssue(cert, now);
+    if (!reason) continue;
+    const project = projectOf.get(cert.host) ?? cert.host;
+    byReason.set(reason, (byReason.get(reason) ?? new Set()).add(project));
+  }
+  for (const [reason, projects] of byReason) {
+    alerts.push({
+      tone: reason.startsWith("Certificate ends") ? "warn" : "bad",
+      text: `${reason}: ${[...projects].join(", ")}`,
+      href: "/sites",
+      count: projects.size,
+    });
+  }
+  return byTone(alerts);
+}
+
+async function serverAlerts(): Promise<OpsAlert[]> {
+  const [host, docker, hetzner, backups] = await Promise.all([
+    readHost({ cpu: false }),
+    readDocker(),
+    readHetzner(),
+    readBackups(),
+  ]);
+  return machineFindings(host, docker, hetzner, backups, host.checkedAt).map((f) => ({
+    tone: f.tone,
+    text: f.text,
+    href: `/server#${f.section}`,
+    count: f.count,
+  }));
+}
+
+export async function opsAlerts(): Promise<OpsAlerts> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+
+  const [server, sites] = await Promise.all([
+    serverAlerts().catch(() => []),
+    sitesAlerts().catch(() => []),
+  ]);
+  return { server, sites };
+}
+
+export function opsAlertsWithin(ms: number): Promise<OpsAlerts | null> {
+  return Promise.race([
+    opsAlerts().catch(() => null),
+    new Promise<null>((done) => setTimeout(() => done(null), ms)),
+  ]);
+}

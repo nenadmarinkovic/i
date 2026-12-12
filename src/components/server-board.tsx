@@ -29,9 +29,21 @@ import {
   daysUntil,
   formatBytes,
   formatUptime,
-  level,
   type Level,
 } from "@/lib/machine-parse";
+import {
+  backupTone,
+  byTone,
+  certificateFindings,
+  certTone,
+  diskTone,
+  loadTone,
+  machineFindings,
+  memTone,
+  trafficTone,
+  type Finding,
+  type ServerSection,
+} from "@/lib/ops-findings";
 import { cn } from "@/lib/utils";
 
 const PRUNE_HINT = 1024 ** 3;
@@ -39,9 +51,6 @@ const PRUNE_HINT = 1024 ** 3;
 const LINK =
   "rounded-md outline-none transition-colors hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/35";
 
-type SectionId = "resources" | "backups" | "docker" | "certificates";
-
-type Finding = { tone: Level; text: string; section: SectionId };
 
 function percent(fraction: number) {
   return `${Math.round(fraction * 100)}%`;
@@ -96,7 +105,7 @@ function Section({
   note,
   children,
 }: {
-  id: SectionId;
+  id: ServerSection;
   title: string;
   icon: IconSvgElement;
   note?: ReactNode;
@@ -173,92 +182,6 @@ function Line({
 
 function Code({ children }: { children: ReactNode }) {
   return <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.75rem]">{children}</code>;
-}
-
-function diskTone(fraction: number) {
-  return level(fraction, 0.8, 0.9);
-}
-
-function memTone(fraction: number) {
-  return level(fraction, 0.85, 0.95);
-}
-
-function loadTone(host: Host) {
-  return level(host.load[1] / host.cores, 1, 2);
-}
-
-function trafficTone(hetzner: Hetzner | null): Level {
-  if (!hetzner?.ok || !hetzner.traffic) return "ok";
-  return level(hetzner.traffic.outgoing / hetzner.traffic.included, 0.8, 0.95);
-}
-
-function backupTone(backups: Backups, now: number): Level {
-  if (!backups.latest) return "warn";
-  return level((now - Date.parse(backups.latest.at)) / 3_600_000, 36, 72);
-}
-
-function certTone(cert: Certificate, now: number): Level {
-  if (!cert.validTo || !cert.trusted) return "bad";
-  const days = daysUntil(cert.validTo, now);
-  if (days < 7) return "bad";
-  if (days < 14) return "warn";
-  return "ok";
-}
-
-function findings(
-  host: Host,
-  docker: Docker | null,
-  hetzner: Hetzner | null,
-  backups: Backups,
-  certificates: Certificate[] | null,
-  now: number,
-): Finding[] {
-  const found: Finding[] = [];
-  for (const d of host.disks) {
-    const used = 1 - d.free / d.total;
-    const tone = diskTone(used);
-    if (tone !== "ok")
-      found.push({ tone, text: `${host.disks.length > 1 ? `${d.label} disk` : "Disk"} ${percent(used)} full`, section: "resources" });
-  }
-  const mem = 1 - host.memory.available / host.memory.total;
-  if (memTone(mem) !== "ok") found.push({ tone: memTone(mem), text: `Memory ${percent(mem)} used`, section: "resources" });
-  if (loadTone(host) !== "ok")
-    found.push({ tone: loadTone(host), text: `Load ${host.load[1].toFixed(1)} on ${host.cores} cores`, section: "resources" });
-  if (trafficTone(hetzner) !== "ok") found.push({ tone: trafficTone(hetzner), text: "Traffic near the limit", section: "resources" });
-  const backup = backupTone(backups, now);
-  if (backup !== "ok")
-    found.push({
-      tone: backup,
-      text: backups.latest ? `Last backup ${ago(backups.latest.at, now)}` : "No backups found",
-      section: "backups",
-    });
-  if (docker?.ok === false) found.push({ tone: "warn", text: "Docker unreachable", section: "docker" });
-  if (docker?.ok && docker.problems.length > 0)
-    found.push({ tone: "bad", text: `${plural(docker.problems.length, "container")} in trouble`, section: "docker" });
-  const broken = new Map<string, string[]>();
-  for (const cert of certificates ?? []) {
-    const tone = certTone(cert, now);
-    if (tone === "ok") continue;
-    if (!cert.validTo) {
-      const reason = cert.error ?? "No certificate";
-      broken.set(reason, [...(broken.get(reason) ?? []), cert.host]);
-      continue;
-    }
-    const days = daysUntil(cert.validTo, now);
-    found.push({
-      tone,
-      text: days < 0 ? `${cert.host} expired` : !cert.trusted ? `${cert.host} isn't trusted` : `${cert.host} expires in ${plural(days, "day")}`,
-      section: "certificates",
-    });
-  }
-  for (const [reason, hosts] of broken) {
-    found.push({
-      tone: "bad",
-      text: hosts.length === 1 ? `${reason}: ${hosts[0]}` : `${reason} for ${plural(hosts.length, "domain")}`,
-      section: "certificates",
-    });
-  }
-  return found.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "bad" ? -1 : 1));
 }
 
 function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
@@ -527,7 +450,10 @@ export async function ServerBoard() {
     readBackups(),
   ]);
   const now = host.checkedAt;
-  const issues = findings(host, docker, hetzner, backups, certificates, now);
+  const issues = byTone([
+    ...machineFindings(host, docker, hetzner, backups, now),
+    ...certificateFindings(certificates ?? [], now),
+  ]);
 
   const summary = [
     host.local ? `Dev on this ${host.local.kind}` : null,

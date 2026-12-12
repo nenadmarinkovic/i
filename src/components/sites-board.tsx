@@ -23,7 +23,7 @@ import {
   type DokployStatus,
 } from "@/lib/dokploy";
 import { certificatesFor, type Certificate } from "@/lib/machine";
-import { daysUntil } from "@/lib/machine-parse";
+import { certIssue } from "@/lib/ops-findings";
 import { cn } from "@/lib/utils";
 
 type Issue = { text: string; hosts: string[] };
@@ -276,15 +276,6 @@ function PartItem({ part }: { part: Part }) {
       {content}
     </span>
   );
-}
-
-function certIssue(cert: Certificate, now: number): string | null {
-  if (!cert.validTo) return cert.error ?? "No certificate";
-  const days = daysUntil(cert.validTo, now);
-  if (days < 0) return "Certificate expired";
-  if (!cert.trusted) return "Certificate not trusted";
-  if (days < 14) return `Certificate ends in ${plural(days, "day")}`;
-  return null;
 }
 
 function siteIssues(group: ProjectGroup, certs: Map<string, Certificate>, now: number): Issue[] {

@@ -4,9 +4,16 @@ import { NavMenu } from "@/components/nav-menu";
 import { formatMinutes, localDay, startOfDay } from "@/lib/dates";
 import { sessionsSince } from "@/lib/focus";
 import type { NavBadge, NavHref } from "@/lib/nav";
+import { opsAlertsWithin, type OpsAlert } from "@/lib/ops-alerts";
 import { tasks } from "@/lib/tasks";
 import { minutesWithin } from "@/lib/week";
 import { clockNow, isOverdue } from "@/lib/when";
+
+function alertBadge(alerts: OpsAlert[]): NavBadge | undefined {
+  const count = alerts.reduce((sum, a) => sum + a.count, 0);
+  if (count === 0) return undefined;
+  return { value: String(count), tone: alerts.some((a) => a.tone === "bad") ? "signal" : undefined };
+}
 
 export async function Overview() {
   await connection();
@@ -38,6 +45,14 @@ export async function Overview() {
       value: String(open.length),
       tone: overdue > 0 ? "signal" : undefined,
     };
+
+  const ops = await opsAlertsWithin(1500);
+  if (ops) {
+    const sites = alertBadge(ops.sites);
+    const server = alertBadge(ops.server);
+    if (sites) badges["/sites"] = sites;
+    if (server) badges["/server"] = server;
+  }
 
   return <NavMenu badges={badges} />;
 }
