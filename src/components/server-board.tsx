@@ -115,7 +115,7 @@ function Section({
           icon={icon}
           size={18}
           strokeWidth={1.75}
-          className="shrink-0 translate-y-[3px] text-muted-foreground"
+          className="shrink-0 translate-y-0.75 text-muted-foreground"
         />
         {title}
         {note && <span className="font-normal text-faint">{note}</span>}
@@ -430,7 +430,7 @@ function Facts({ items }: { items: Array<[string, ReactNode]> }) {
       {items.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-8">
           <dt className="shrink-0 text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 text-right leading-snug text-pretty break-words tabular-nums">{value}</dd>
+          <dd className="min-w-0 text-right leading-snug text-pretty wrap-break-word tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>

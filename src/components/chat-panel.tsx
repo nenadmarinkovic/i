@@ -114,7 +114,7 @@ export default function ChatPanel({
         "fixed z-50 flex flex-col overflow-hidden bg-popover text-popover-foreground shadow-[0_24px_64px_-24px_rgb(11_16_32/0.35)] ring-1 ring-foreground/6 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.7)] dark:ring-foreground/8",
         "inset-x-0 bottom-0 h-[min(38rem,85svh)] rounded-t-3xl",
         "sm:inset-x-auto sm:right-6 sm:bottom-22 sm:h-[min(36rem,calc(100svh-8rem))] sm:w-104 sm:rounded-3xl",
-        "origin-bottom transition-[opacity,translate,scale] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:origin-bottom-right",
+        "origin-bottom transition-[opacity,translate,scale] duration-300 ease-mac sm:origin-bottom-right",
         open
           ? "translate-y-0 opacity-100 sm:scale-100"
           : "pointer-events-none translate-y-full opacity-0 sm:translate-y-3 sm:scale-95",
@@ -214,7 +214,7 @@ export default function ChatPanel({
           rows={1}
           placeholder="Ask anything"
           aria-label="Message"
-          className="max-h-40 min-h-16 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-[1.1875rem] text-[1.0625rem] leading-snug shadow-none placeholder:text-faint focus-visible:ring-0 md:text-[1.0625rem] dark:bg-transparent"
+          className="max-h-40 min-h-16 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-4.75 text-[1.0625rem] leading-snug shadow-none placeholder:text-faint focus-visible:ring-0 md:text-[1.0625rem] dark:bg-transparent"
         />
         <div className="mb-3.5 flex h-9 shrink-0 items-center">
           {busy ? (
