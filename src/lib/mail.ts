@@ -37,6 +37,7 @@ export type Message = Summary & {
   references: string[];
   text: string;
   html: boolean;
+  darkable: boolean;
   remoteImages: boolean;
   attachments: Attachment[];
 };
@@ -55,6 +56,7 @@ export type Draft = {
   inReplyTo: string | null;
   references: string[];
   answered: { folder: string; uid: number } | null;
+  saved: { folder: string; uid: number } | null;
 };
 
 export const PAGE = 60;
@@ -92,7 +94,12 @@ function config() {
   return found;
 }
 
-async function withClient<T>(run: (client: ImapFlow) => Promise<T>): Promise<T> {
+type Shared = { client: Promise<ImapFlow> | null; idle: ReturnType<typeof setTimeout> | null };
+
+const IDLE_MS = 5 * 60 * 1000;
+const shared: Shared = ((globalThis as { __imap?: Shared }).__imap ??= { client: null, idle: null });
+
+function connect() {
   const { user, password, imap, imapPort } = config();
   const client = new ImapFlow({
     host: imap,
@@ -105,11 +112,36 @@ async function withClient<T>(run: (client: ImapFlow) => Promise<T>): Promise<T> 
     socketTimeout: 30_000,
   });
   client.on("error", () => {});
-  await client.connect();
+  const ready = client.connect().then(() => client);
+  shared.client = ready;
+  const forget = () => {
+    if (shared.client === ready) shared.client = null;
+  };
+  client.on("close", forget);
+  ready.catch(forget);
+  return ready;
+}
+
+function closeLater() {
+  if (shared.idle) clearTimeout(shared.idle);
+  shared.idle = setTimeout(() => {
+    const client = shared.client;
+    shared.client = null;
+    client?.then((c) => c.logout()).catch(() => {});
+  }, IDLE_MS);
+  shared.idle.unref?.();
+}
+
+async function withClient<T>(run: (client: ImapFlow) => Promise<T>): Promise<T> {
+  let client = await (shared.client ?? connect()).catch(() => connect());
+  if (!client.usable) client = await connect();
   try {
     return await run(client);
+  } catch (error) {
+    if (client.usable) throw error;
+    return await run(await connect());
   } finally {
-    await client.logout().catch(() => client.close());
+    closeLater();
   }
 }
 
@@ -224,8 +256,20 @@ async function addPreviews(client: ImapFlow, list: FetchMessageObject[], summari
   }
 }
 
+type Page = { list: Summary[]; truncated: boolean };
+
+const stamps = new Map<string, string>();
+const pages: Map<string, { stamp: string; page: Page }> = ((globalThis as { __mailPages?: Map<string, { stamp: string; page: Page }> }).__mailPages ??= new Map());
+
+function forgetPages() {
+  pages.clear();
+}
+
 async function listFolders(client: ImapFlow): Promise<Folder[]> {
-  const found = await client.list({ statusQuery: { messages: true, unseen: true } });
+  const found = await client.list({ statusQuery: { messages: true, unseen: true, uidNext: true, uidValidity: true } });
+  for (const f of found) {
+    if (f.status) stamps.set(f.path, `${f.status.messages}|${f.status.unseen}|${f.status.uidNext}|${f.status.uidValidity}`);
+  }
   const folders = found
     .filter((f) => !f.flags.has("\\Noselect"))
     .map((f) => {
@@ -242,29 +286,51 @@ async function listFolders(client: ImapFlow): Promise<Folder[]> {
   return folders.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
+async function folderPage(client: ImapFlow, path: string, query: string, size: number): Promise<Page> {
+  const key = `${path}|${query}|${size}`;
+  const stamp = stamps.get(path) ?? "";
+  const cached = pages.get(key);
+  if (stamp && cached?.stamp === stamp) return cached.page;
+  const page = await inFolder(client, path, true, async () => {
+    let uids: number[];
+    if (query) {
+      uids = ((await client.search({ or: [{ from: query }, { to: query }, { subject: query }, { body: query }] }, { uid: true })) || []) as number[];
+    } else {
+      uids = ((await client.search({ all: true }, { uid: true })) || []) as number[];
+    }
+    uids.sort((a, b) => a - b);
+    const recent = uids.slice(-size);
+    if (recent.length === 0) return { list: [], truncated: false };
+    const list = await client.fetchAll(recent.join(","), { uid: true, envelope: true, flags: true, internalDate: true, bodyStructure: true }, { uid: true });
+    const summaries = list.map(summary);
+    await addPreviews(client, list, summaries).catch((error) => console.error("Mail previews failed:", error instanceof Error ? error.message : error));
+    return { list: summaries.sort((a, b) => b.uid - a.uid), truncated: uids.length > recent.length };
+  });
+  if (stamp) {
+    pages.delete(key);
+    pages.set(key, { stamp, page });
+    while (pages.size > 40) pages.delete(pages.keys().next().value!);
+  }
+  return page;
+}
+
 export async function mailbox(path: string, query: string, limit = PAGE): Promise<{ folders: Folder[]; listing: Listing }> {
   const size = Math.min(Math.max(PAGE, Math.ceil(limit / PAGE) * PAGE), MAX_PAGE);
   return withClient(async (client) => {
     const folders = await listFolders(client);
     const folder = folders.find((f) => f.path === path) ?? folders.find((f) => f.role === "inbox") ?? folders[0];
-    const messages = await inFolder(client, folder.path, true, async () => {
-      const q = query.trim();
-      let uids: number[];
-      if (q) {
-        uids = ((await client.search({ or: [{ from: q }, { to: q }, { subject: q }, { body: q }] }, { uid: true })) || []) as number[];
-      } else {
-        uids = ((await client.search({ all: true }, { uid: true })) || []) as number[];
-      }
-      uids.sort((a, b) => a - b);
-      const page = uids.slice(-size);
-      if (page.length === 0) return { list: [], truncated: false };
-      const list = await client.fetchAll(page.join(","), { uid: true, envelope: true, flags: true, internalDate: true, bodyStructure: true }, { uid: true });
-      const summaries = list.map(summary);
-      await addPreviews(client, list, summaries).catch((error) => console.error("Mail previews failed:", error instanceof Error ? error.message : error));
-      return { list: summaries.sort((a, b) => b.uid - a.uid), truncated: uids.length > page.length };
-    });
-    return { folders, listing: { folder, messages: messages.list, query, truncated: messages.truncated, limit: size } };
+    const q = query.trim();
+    const page = await folderPage(client, folder.path, q, size);
+    return { folders, listing: { folder, messages: page.list, query, truncated: page.truncated, limit: size } };
   });
+}
+
+export async function warmFolders(folders: Folder[]) {
+  await withClient(async (client) => {
+    for (const folder of folders) {
+      if (folder.total > 0) await folderPage(client, folder.path, "", PAGE);
+    }
+  }).catch(() => {});
 }
 
 const parsedCache = new Map<string, { parsed: ParsedMail; flags: Set<string> }>();
@@ -299,6 +365,17 @@ function textFromHtml(html: string) {
 
 const REMOTE = /<img[^>]+src\s*=\s*["']?\s*https?:|url\(\s*["']?\s*https?:/i;
 
+const PLAIN_BACKGROUND = /^(?:white|#fff(?:fff)?|rgba?\(\s*255\s*,\s*255\s*,\s*255\s*(?:,\s*1(?:\.0+)?\s*)?\)|transparent|none|inherit|initial|unset)$/i;
+
+export function darkable(html: string) {
+  if (/background-image\s*:|<img[^>]+(?:width|height)\s*=\s*["']?\d{3}/i.test(html)) return false;
+  for (const match of html.matchAll(/background(?:-color)?\s*:\s*([^;"'}]+)|bgcolor\s*=\s*["']?([^"'\s>]+)/gi)) {
+    const value = (match[1] ?? match[2]).replace(/!important/i, "").trim();
+    if (!PLAIN_BACKGROUND.test(value)) return false;
+  }
+  return true;
+}
+
 export async function openMessage(path: string, uid: number): Promise<Message> {
   return withClient((client) =>
     inFolder(client, path, false, async () => {
@@ -306,6 +383,7 @@ export async function openMessage(path: string, uid: number): Promise<Message> {
       if (!flags.has("\\Seen")) {
         await client.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true });
         flags.add("\\Seen");
+        forgetPages();
       }
       const html = typeof parsed.html === "string" ? parsed.html : "";
       const references = Array.isArray(parsed.references) ? parsed.references : parsed.references ? [parsed.references] : [];
@@ -325,6 +403,7 @@ export async function openMessage(path: string, uid: number): Promise<Message> {
         references,
         text: parsed.text?.trim() || textFromHtml(html),
         html: html.length > 0,
+        darkable: html.length > 0 && darkable(html),
         remoteImages: REMOTE.test(html),
         attachments: parsed.attachments.flatMap((a, index) =>
           a.related ? [] : [{ index, filename: a.filename || "attachment", contentType: a.contentType, size: a.size }],
@@ -355,6 +434,7 @@ export async function attachment(path: string, uid: number, index: number) {
 }
 
 export async function setSeen(path: string, uids: number[], seen: boolean) {
+  forgetPages();
   await withClient((client) =>
     inFolder(client, path, false, async () => {
       const range = uids.join(",");
@@ -366,6 +446,7 @@ export async function setSeen(path: string, uids: number[], seen: boolean) {
 }
 
 export async function moveTo(path: string, uids: number[], role: "inbox" | "archive" | "junk" | "trash"): Promise<Moved> {
+  forgetPages();
   return withClient(async (client) => {
     const folders = await listFolders(client);
     const source = folders.find((f) => f.path === path);
@@ -392,6 +473,7 @@ export async function moveTo(path: string, uids: number[], role: "inbox" | "arch
 }
 
 export async function moveBack(from: string, uids: number[], to: string) {
+  forgetPages();
   await withClient(async (client) => {
     const folders = await listFolders(client);
     if (!folders.some((f) => f.path === to)) throw new Error("Folder not found");
@@ -414,6 +496,7 @@ function valid(list: string[]) {
 }
 
 export async function send(draft: Draft) {
+  forgetPages();
   const { user, password, name, smtp, smtpPort } = config();
   const to = recipients(draft.to);
   const cc = recipients(draft.cc);
@@ -437,11 +520,85 @@ export async function send(draft: Draft) {
     const folders = await listFolders(client);
     const sent = folders.find((f) => f.role === "sent");
     if (sent) await client.append(sent.path, raw, ["\\Seen"]);
+    if (draft.saved) await removeDraft(client, draft.saved);
     if (draft.answered) {
       const { folder, uid } = draft.answered;
       await inFolder(client, folder, false, () => client.messageFlagsAdd(String(uid), ["\\Answered"], { uid: true }));
     }
   }).catch((error) => console.error("Sent, but could not file it:", error instanceof Error ? error.message : error));
+}
+
+const ANSWERED_HEADER = "X-I-Answered";
+
+async function removeDraft(client: ImapFlow, saved: { folder: string; uid: number }) {
+  await inFolder(client, saved.folder, false, () => client.messageDelete(String(saved.uid), { uid: true }));
+}
+
+export async function saveDraft(draft: Draft): Promise<{ folder: string; uid: number }> {
+  forgetPages();
+  const { user, name } = config();
+  const raw = await new MailComposer({
+    from: name ? { name, address: user } : user,
+    to: draft.to.trim() || undefined,
+    cc: draft.cc.trim() || undefined,
+    subject: draft.subject.trim(),
+    text: draft.text,
+    inReplyTo: draft.inReplyTo ?? undefined,
+    references: draft.references.length ? draft.references : undefined,
+    headers: draft.answered ? { [ANSWERED_HEADER]: encodeURIComponent(JSON.stringify(draft.answered)) } : undefined,
+  })
+    .compile()
+    .build();
+  return withClient(async (client) => {
+    const folders = await listFolders(client);
+    const drafts = folders.find((f) => f.role === "drafts");
+    if (!drafts) throw new Error("There is no Drafts folder");
+    const appended = await client.append(drafts.path, raw, ["\\Draft", "\\Seen"]);
+    if (!appended || !appended.uid) throw new Error("Could not save the draft");
+    if (draft.saved) await removeDraft(client, draft.saved).catch(() => {});
+    return { folder: drafts.path, uid: appended.uid };
+  });
+}
+
+export async function deleteDraft(saved: { folder: string; uid: number }) {
+  forgetPages();
+  await withClient((client) => removeDraft(client, saved));
+}
+
+function answeredFrom(parsed: ParsedMail): Draft["answered"] {
+  const header = parsed.headers.get(ANSWERED_HEADER.toLowerCase());
+  if (typeof header !== "string") return null;
+  try {
+    const value = JSON.parse(decodeURIComponent(header));
+    return typeof value?.folder === "string" && Number.isInteger(value?.uid) ? { folder: value.folder, uid: value.uid } : null;
+  } catch {
+    return null;
+  }
+}
+
+function addressText(value: AddressObject | AddressObject[] | undefined) {
+  return parsedAddress(value)
+    .map((a) => (a.name ? `${a.name} <${a.address}>` : a.address))
+    .join(", ");
+}
+
+export async function openDraft(path: string, uid: number): Promise<Draft> {
+  return withClient((client) =>
+    inFolder(client, path, true, async () => {
+      const { parsed } = await loadMessage(client, path, uid);
+      const references = Array.isArray(parsed.references) ? parsed.references : parsed.references ? [parsed.references] : [];
+      return {
+        to: addressText(parsed.to),
+        cc: addressText(parsed.cc),
+        subject: parsed.subject?.trim() || "",
+        text: (parsed.text ?? "").replace(/\n$/, ""),
+        inReplyTo: parsed.inReplyTo ?? null,
+        references,
+        answered: answeredFrom(parsed),
+        saved: { folder: path, uid },
+      };
+    }),
+  );
 }
 
 export async function inbox(): Promise<Inbox | null> {

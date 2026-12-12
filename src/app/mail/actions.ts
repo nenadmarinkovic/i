@@ -47,26 +47,53 @@ export async function undoMove(from: string, uid: number[], to: string) {
   updateTag(mail.MAIL_TAG);
 }
 
+function draftInput(draft: mail.Draft): mail.Draft {
+  const place = (value: unknown) =>
+    value && typeof value === "object" && "folder" in value && "uid" in value
+      ? { folder: folder((value as { folder: unknown }).folder), uid: uids((value as { uid: unknown }).uid)[0] }
+      : null;
+  return {
+    to: text(draft.to, 2000),
+    cc: text(draft.cc, 2000),
+    subject: text(draft.subject, 500),
+    text: text(draft.text, 200_000),
+    inReplyTo: draft.inReplyTo ? text(draft.inReplyTo, 1000) : null,
+    references: Array.isArray(draft.references) ? draft.references.slice(-30).map((r) => text(r, 1000)) : [],
+    answered: place(draft.answered),
+    saved: place(draft.saved),
+  };
+}
+
 export async function sendMail(draft: mail.Draft): Promise<{ error: string } | null> {
   await requireAuth();
-  const answered =
-    draft.answered && typeof draft.answered === "object"
-      ? { folder: folder(draft.answered.folder), uid: uids(draft.answered.uid)[0] }
-      : null;
   try {
-    await mail.send({
-      to: text(draft.to, 2000),
-      cc: text(draft.cc, 2000),
-      subject: text(draft.subject, 500),
-      text: text(draft.text, 200_000),
-      inReplyTo: draft.inReplyTo ? text(draft.inReplyTo, 1000) : null,
-      references: Array.isArray(draft.references) ? draft.references.slice(-30).map((r) => text(r, 1000)) : [],
-      answered,
-    });
+    await mail.send(draftInput(draft));
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not send" };
   }
   updateTag(mail.MAIL_TAG);
   refresh();
   return null;
+}
+
+export async function saveDraft(draft: mail.Draft): Promise<{ saved: { folder: string; uid: number } } | { error: string }> {
+  await requireAuth();
+  try {
+    const saved = await mail.saveDraft(draftInput(draft));
+    updateTag(mail.MAIL_TAG);
+    return { saved };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not save the draft" };
+  }
+}
+
+export async function deleteDraft(saved: { folder: string; uid: number }) {
+  await requireAuth();
+  await mail.deleteDraft({ folder: folder(saved?.folder), uid: uids(saved?.uid)[0] });
+  updateTag(mail.MAIL_TAG);
+}
+
+export async function openDraft(path: string, uid: number) {
+  await requireAuth();
+  return mail.openDraft(folder(path), uids(uid)[0]);
 }

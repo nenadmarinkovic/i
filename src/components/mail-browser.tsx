@@ -34,7 +34,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useTransition, type MouseEvent } from "react";
 
-import { markSeen, moveMessage, openMessage, sendMail, undoMove } from "@/app/mail/actions";
+import { deleteDraft, markSeen, moveMessage, openDraft, openMessage, saveDraft, sendMail, undoMove } from "@/app/mail/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { Hint } from "@/components/hint";
 import { Empty, Keys, ListPage, Numbers, Panel } from "@/components/item-row";
@@ -58,7 +58,7 @@ const ICONS: Record<Role, IconSvgElement> = {
   trash: Delete02Icon,
 };
 
-const EMPTY_DRAFT: Draft = { to: "", cc: "", subject: "", text: "", inReplyTo: null, references: [], answered: null };
+const EMPTY_DRAFT: Draft = { to: "", cc: "", subject: "", text: "", inReplyTo: null, references: [], answered: null, saved: null };
 
 type Show = "all" | "unread";
 
@@ -116,6 +116,7 @@ function replyDraft(message: Message, folder: string): Draft {
     inReplyTo: message.messageId,
     references: [...message.references, ...(message.messageId ? [message.messageId] : [])],
     answered: { folder, uid: message.uid },
+    saved: null,
   };
 }
 
@@ -400,7 +401,7 @@ function Reader({
   const dark = resolvedTheme === "dark";
   const body =
     message &&
-    `/api/mail/body?${new URLSearchParams({ folder: folder.path, uid: String(message.uid), images: images ? "1" : "0", dark: dark && !message.html ? "1" : "0" })}`;
+    `/api/mail/body?${new URLSearchParams({ folder: folder.path, uid: String(message.uid), images: images ? "1" : "0", dark: dark && (!message.html || message.darkable) ? "1" : "0" })}`;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -503,7 +504,7 @@ function Reader({
               title={message.subject || "Message"}
               sandbox="allow-popups allow-popups-to-escape-sandbox"
               referrerPolicy="no-referrer"
-              className={cn("min-h-0 w-full flex-1", message.html ? "rounded-b-2xl border-t border-border/60 bg-white dark:mx-3 dark:mb-3 dark:w-[calc(100%-1.5rem)] dark:rounded-xl dark:border-0" : "border-t border-border/60 bg-transparent")}
+              className={cn("min-h-0 w-full flex-1", message.html && !message.darkable ? "rounded-b-2xl border-t border-border/60 bg-white dark:mx-3 dark:mb-3 dark:w-[calc(100%-1.5rem)] dark:rounded-xl dark:border-0" : "border-t border-border/60 bg-transparent")}
             />
           </>
         )}
@@ -512,29 +513,100 @@ function Reader({
   );
 }
 
-function Composer({ draft, from, contacts, onClose }: { draft: Draft; from: string; contacts: string[]; onClose: () => void }) {
+const AUTOSAVE_MS = 2000;
+
+function snapshot(draft: Draft) {
+  return JSON.stringify([draft.to, draft.cc, draft.subject, draft.text]);
+}
+
+function Composer({ draft, from, contacts, onClose, onChange }: { draft: Draft; from: string; contacts: string[]; onClose: () => void; onChange: () => void }) {
   const [value, setValue] = useState<Draft>(draft);
   const [leaving, setLeaving] = useState(false);
-  const dirty = value.to !== draft.to || value.cc !== draft.cc || value.subject !== draft.subject || value.text !== draft.text;
   const [showCc, setShowCc] = useState(Boolean(draft.cc));
   const [error, setError] = useState<string | null>(null);
   const [pending, startSend] = useTransition();
+  const [status, setStatus] = useState<"idle" | "saving" | "saved">(draft.saved ? "saved" : "idle");
+  const [lastSaved, setLastSaved] = useState(() => snapshot(draft));
   const body = useRef<HTMLTextAreaElement>(null);
+  const latest = useRef(value);
+  const saved = useRef(draft.saved);
+  const savedText = useRef(lastSaved);
+  const chain = useRef<Promise<boolean>>(Promise.resolve(true));
+  const dirty = snapshot(value) !== lastSaved;
+
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
 
   const set = (patch: Partial<Draft>) => {
     setValue((v) => ({ ...v, ...patch }));
     setError(null);
   };
 
+  const save = () => {
+    chain.current = chain.current.then(async () => {
+      const current = latest.current;
+      const text = snapshot(current);
+      if (text === savedText.current) return true;
+      setStatus("saving");
+      const result = await runAction(() => saveDraft({ ...current, saved: saved.current }));
+      if (!result.ok || "error" in result.value) {
+        setStatus(saved.current ? "saved" : "idle");
+        if (result.ok && "error" in result.value) setError(result.value.error);
+        return false;
+      }
+      saved.current = result.value.saved;
+      savedText.current = text;
+      setLastSaved(text);
+      setStatus("saved");
+      return true;
+    });
+    return chain.current;
+  };
+
+  useEffect(() => {
+    if (!dirty || pending) return;
+    const timer = setTimeout(save, AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+  });
+
+  const leave = () => {
+    if (pending) return;
+    const hadDraft = Boolean(saved.current);
+    onClose();
+    if (!dirty) return;
+    save().then((ok) => {
+      if (ok) notify("Draft saved");
+      if (ok || hadDraft) onChange();
+    });
+  };
+
+  const discard = async () => {
+    setLeaving(false);
+    onClose();
+    await chain.current;
+    if (saved.current) {
+      const place = saved.current;
+      saved.current = null;
+      const result = await runAction(() => deleteDraft(place));
+      if (result.ok) {
+        notify("Draft discarded");
+        onChange();
+      }
+    }
+  };
+
   const send = () => {
     if (pending) return;
     startSend(async () => {
-      const result = await runAction(() => sendMail(value));
+      await chain.current;
+      const result = await runAction(() => sendMail({ ...latest.current, saved: saved.current }));
       if (!result.ok) return;
       if (result.value) {
         setError(result.value.error);
         return;
       }
+      saved.current = null;
       notify("Sent");
       onClose();
     });
@@ -543,7 +615,7 @@ function Composer({ draft, from, contacts, onClose }: { draft: Draft; from: stri
   const field = "mail-input w-full min-w-0 bg-transparent py-3 text-[0.9375rem] outline-none placeholder:text-faint";
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !pending && (dirty ? setLeaving(true) : onClose())}>
+    <Dialog open onOpenChange={(open) => !open && leave()}>
       <DialogContent
         data-composer
         showCloseButton={false}
@@ -562,6 +634,10 @@ function Composer({ draft, from, contacts, onClose }: { draft: Draft; from: stri
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
               event.preventDefault();
               send();
+            }
+            if (event.key === "s" && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              save();
             }
           }}
           className="flex flex-col px-6 pt-3"
@@ -623,10 +699,17 @@ function Composer({ draft, from, contacts, onClose }: { draft: Draft; from: stri
         </form>
         <div className="flex items-center justify-between gap-4 bg-muted/50 px-6 py-3">
           <p className="min-w-0 truncate text-sm" aria-live="polite">
-            {error ? <span className="text-alert-ink">{error}</span> : <span className="text-muted-foreground">From {from}</span>}
+            {error ? (
+              <span className="text-alert-ink">{error}</span>
+            ) : (
+              <span className="text-muted-foreground">
+                From {from}
+                {status !== "idle" && <span className="text-faint"> · {status === "saving" ? "Saving…" : dirty ? "Edited" : "Draft saved"}</span>}
+              </span>
+            )}
           </p>
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" className="h-9 rounded-full" onClick={() => (dirty ? setLeaving(true) : onClose())} disabled={pending}>
+            <Button variant="ghost" className="h-9 rounded-full hover:bg-foreground/7 aria-expanded:bg-foreground/7 dark:hover:bg-foreground/10" onClick={() => (dirty || saved.current ? setLeaving(true) : onClose())} disabled={pending}>
               Discard
             </Button>
             <Hint label="Send" keys={["⌘", "Enter"]}>
@@ -640,14 +723,27 @@ function Composer({ draft, from, contacts, onClose }: { draft: Draft; from: stri
         <ConfirmDelete
           open={leaving}
           onOpenChange={setLeaving}
-          title="Discard this email?"
-          description="What you wrote won’t be saved."
+          title="Discard this draft?"
+          description="What you wrote will be deleted, including the saved draft."
           action="Discard"
-          onConfirm={onClose}
+          onConfirm={discard}
         />
       </DialogContent>
     </Dialog>
   );
+}
+
+function useLater(active: boolean, ms: number) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setTimeout(() => setLate(true), ms);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [active, ms]);
+  return active && late;
 }
 
 export function MailBrowser({ folders, listing, address }: { folders: Folder[]; listing: Listing; address: string }) {
@@ -685,6 +781,13 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     else groups.push({ label, items: [m] });
   }
   const [loadingMore, startMore] = useTransition();
+  const [navigating, startNav] = useTransition();
+  const [target, setTarget] = useState<string | null>(null);
+  const slow = useLater(navigating, 150);
+  const go = (href: string, path: string | null = null) => {
+    setTarget(path);
+    startNav(() => router.push(href));
+  };
   const contacts = [
     ...new Set(
       listing.messages
@@ -697,6 +800,11 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const write = (value: Draft) => setDraft((d) => ({ key: (d?.key ?? 0) + 1, value }));
 
   const open = async (uid: number) => {
+    if (folder.role === "drafts") {
+      const result = await runAction(() => openDraft(folder.path, uid));
+      if (result.ok) write(result.value);
+      return;
+    }
     setSelected(uid);
     setMessage(null);
     setLoading(true);
@@ -932,12 +1040,18 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
             <Panel title="Folders" icon={FolderLibraryIcon}>
               <ul className="-mx-2 flex flex-col gap-1">
                 {folders.map((f) => {
-                  const current = f.path === folder.path;
+                  const current = f.path === (navigating && target ? target : folder.path);
+                  const loadingHere = slow && target === f.path;
                   const fresh = f.role !== "sent" && f.role !== "drafts" && f.role !== "trash" && f.unread > 0;
                   return (
                     <li key={f.path}>
                       <Link
                         href={folderHref(f.path)}
+                        onClick={(event) => {
+                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                          event.preventDefault();
+                          if (f.path !== folder.path || listing.query) go(folderHref(f.path), f.path);
+                        }}
                         aria-current={current ? "page" : undefined}
                         className={cn(
                           "group/folder flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-[background-color,color,opacity] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-70",
@@ -946,12 +1060,16 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                       >
                         <HugeiconsIcon icon={f.role ? ICONS[f.role] : Folder01Icon} size={16} strokeWidth={1.75} className={cn("shrink-0 transition-colors", current ? "text-foreground" : "text-faint group-hover/folder:text-foreground")} />
                         <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                        <span
-                          aria-label={fresh ? `${f.unread} unread of ${f.total}` : `${f.total} ${f.total === 1 ? "email" : "emails"}`}
-                          className={cn("text-[0.8125rem] tabular-nums", fresh ? "font-medium text-live-ink" : "text-faint")}
-                        >
-                          {fresh ? f.unread : f.total}
-                        </span>
+                        {loadingHere ? (
+                          <Spinner size={14} className="text-faint" />
+                        ) : (
+                          <span
+                            aria-label={fresh ? `${f.unread} unread of ${f.total}` : `${f.total} ${f.total === 1 ? "email" : "emails"}`}
+                            className={cn("text-[0.8125rem] tabular-nums", fresh ? "font-medium text-live-ink" : "text-faint")}
+                          >
+                            {fresh ? f.unread : f.total}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );
@@ -982,14 +1100,14 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
               className="min-w-0 flex-1"
               onSubmit={(event) => {
                 event.preventDefault();
-                router.push(folderHref(folder.path, query.trim()));
+                go(folderHref(folder.path, query.trim()));
               }}
             >
               <SearchField
                 value={query}
                 onChange={(next) => {
                   setQuery(next);
-                  if (next === "" && listing.query) router.push(folderHref(folder.path));
+                  if (next === "" && listing.query) go(folderHref(folder.path));
                 }}
                 shortcut="/"
                 placeholder={`Search ${folder.name.toLowerCase()}`}
@@ -1076,6 +1194,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
           )}
         </div>
 
+        <div aria-busy={navigating || undefined} className={cn("transition-opacity duration-200", slow && "pointer-events-none opacity-45")}>
         {messages.length === 0 ? (
           <Empty icon={folder.role ? ICONS[folder.role] : Folder01Icon} title={listing.query || filter !== ALL ? "No matches" : show === "unread" ? "All read" : "Nothing here"}>
             {listing.query
@@ -1128,6 +1247,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
             )}
           </div>
         )}
+        </div>
       </ListPage>
 
       {selected !== null && position >= 0 && (
@@ -1169,7 +1289,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         }}
       />
 
-      {draft && <Composer key={draft.key} draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} />}
+      {draft && <Composer key={draft.key} draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} onChange={() => router.refresh()} />}
     </>
   );
 }
