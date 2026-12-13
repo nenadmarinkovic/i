@@ -249,7 +249,7 @@ function TreeItem({
                 variant="ghost"
                 size="icon-xs"
                 aria-label={`${expanded ? "Collapse" : "Expand"} ${folder.name}`}
-                className="shrink-0 rounded-md text-faint hover:bg-transparent hover:text-foreground"
+                className="shrink-0 rounded-md text-inherit hover:bg-transparent hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-inherit dark:hover:bg-transparent"
               />
             }
           >

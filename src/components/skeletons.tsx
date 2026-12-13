@@ -385,7 +385,7 @@ export function MailSkeleton() {
     <Loading label="Loading mail">
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle />
-        <div className="grid items-stretch gap-10 lg:grid-cols-[19rem_minmax(0,1fr)] xl:gap-12">
+        <div className="grid items-start gap-10 lg:grid-cols-[19rem_minmax(0,1fr)] xl:gap-12">
           <div className="surface-soft flex flex-col gap-3 p-4 sm:p-5 lg:order-last">
             <Skeleton className="h-11 w-full rounded-full" />
             <div className="flex items-center justify-between gap-3 py-1">

@@ -66,14 +66,14 @@ export function ListPage({
       </div>
       <div
         className={cn(
-          "grid gap-10 xl:gap-12", side === "left" ? "items-stretch" : "items-start",
+          "grid items-start gap-10 xl:gap-12",
           aside ? (side === "left" ? "lg:grid-cols-[19rem_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_20rem]") : null,
         )}
       >
         <div className={cn("flex min-w-0 flex-col", card ? "surface-soft p-2 sm:p-3" : "-mx-4", bare ? "gap-12" : "gap-2")}>{children}</div>
         {aside && (
           <aside className={cn("flex min-w-0 flex-col gap-4", side === "left" && "lg:order-first")}>
-            <div className={cn("surface-soft flex flex-col gap-9 p-5 sm:p-6", side === "left" && "flex-1")}>{aside}</div>
+            <div className="surface-soft flex flex-col gap-9 p-5 sm:p-6">{aside}</div>
             {extra && <div className="surface-soft flex flex-col gap-9 p-5 sm:p-6">{extra}</div>}
           </aside>
         )}
@@ -485,7 +485,7 @@ export function Keys({ items }: { items: Array<[string, string]> }) {
       {items.map(([key, label]) => (
         <li key={key} className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">{label}</span>
-          <Kbd>{key}</Kbd>
+          <Kbd className="h-5.5 min-w-5.5 bg-field px-1.5 font-normal text-muted-foreground shadow-[inset_0_0_0_1px_var(--field-ring),0_1px_0_var(--field-ring)]">{key}</Kbd>
         </li>
       ))}
     </ul>

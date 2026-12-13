@@ -549,7 +549,7 @@ function Reader({
       )}
       {children && <div className="px-2 pt-4 sm:px-4">{children}</div>}
       {message && !children && (
-        <div className="flex flex-wrap gap-2 px-4 pt-6 sm:px-6">
+        <div className="flex flex-wrap gap-2 px-4 pt-6 pb-6 sm:px-6 sm:pb-8">
           <Button variant="outline" onClick={onReply} className="h-10 gap-2 rounded-full px-4 text-[0.875rem]">
             <HugeiconsIcon icon={ArrowTurnBackwardIcon} size={16} strokeWidth={1.75} />
             Reply
