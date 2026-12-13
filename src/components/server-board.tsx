@@ -312,13 +312,9 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
     );
   }
   return (
-    <Section
-      id="resources"
-      title="Resources"
-      note={host.local ? `this ${host.local.kind}` : `up ${formatUptime(host.uptime)}`}
-    >
-      <div className="grid gap-3 sm:grid-cols-2">{gauges}</div>
-    </Section>
+    <section id="resources" aria-label="Resources" className="mx-4 grid scroll-mt-24 gap-3 sm:grid-cols-2">
+      {gauges}
+    </section>
   );
 }
 

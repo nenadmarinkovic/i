@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { faviconSrc, useFaviconTone } from "@/components/site-favicon";
 import { hostOf } from "@/lib/bookmarks";
 import { cn } from "@/lib/utils";
 
@@ -122,6 +123,7 @@ function syncedLabel(value: string | null) {
 
 function SiteIcon({ url }: { url: string }) {
   const [failed, setFailed] = useState(false);
+  const { backed, onLoad } = useFaviconTone();
   let host = "";
   try {
     host = new URL(url).hostname;
@@ -137,14 +139,18 @@ function SiteIcon({ url }: { url: string }) {
         />
       ) : (
         <Image
-          src={`/api/favicon?host=${encodeURIComponent(host)}`}
+          src={faviconSrc(host)}
           alt=""
           width={16}
           height={16}
           unoptimized
           loading="lazy"
+          onLoad={onLoad}
           onError={() => setFailed(true)}
-          className="size-4 rounded-[3px] object-contain dark:box-content dark:rounded-[4px] dark:bg-white/90 dark:p-px"
+          className={cn(
+            "size-4 rounded-[3px] object-contain",
+            backed && "dark:box-content dark:rounded-[4px] dark:bg-white/90 dark:p-0.5",
+          )}
         />
       )}
     </span>

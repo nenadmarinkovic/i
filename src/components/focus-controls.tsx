@@ -28,14 +28,37 @@ export function FocusControls({
 }) {
   const [pending, startTransition] = useTransition();
   const [chosen, setChosen] = useState<number | null>(null);
-  const busy = pending || waiting;
+  const [expected, setExpected] = useState<boolean | null>(null);
+  if (expected !== null && expected === running) setExpected(null);
+  const settling = expected !== null && expected !== running;
+  const busy = pending || waiting || settling;
   const router = useRouter();
 
   useEffect(() => {
-    if (!waiting) return;
+    if (!waiting && !settling) return;
     const timer = setInterval(() => router.refresh(), 1500);
     return () => clearInterval(timer);
-  }, [waiting, router]);
+  }, [waiting, settling, router]);
+
+  useEffect(() => {
+    if (!settling) return;
+    const timer = setTimeout(() => setExpected(null), 30_000);
+    return () => clearTimeout(timer);
+  }, [settling]);
+
+  useEffect(() => {
+    const wake = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+    };
+  }, [router]);
+
+  const expect = (next: boolean) => setExpected(next);
 
   const button = compact
     ? "h-10 gap-2 rounded-full px-4 text-sm"
@@ -59,9 +82,14 @@ export function FocusControls({
           <Button
             size={compact ? "sm" : "lg"}
             disabled={busy}
-            onClick={() =>
-              startTransition(() => runAction(stopFocus).then(() => {}))
-            }
+            onClick={() => {
+              expect(false);
+              startTransition(() =>
+                runAction(stopFocus).then((result) => {
+                  if (!result.ok) setExpected(null);
+                }),
+              );
+            }}
             className={cn(button, compact && "w-full")}
           >
             {busy ? (
@@ -99,8 +127,11 @@ export function FocusControls({
               )}
               onClick={() => {
                 setChosen(length.minutes);
+                expect(true);
                 startTransition(() =>
-                  runAction(() => startFocus(length.minutes)).then(() => {}),
+                  runAction(() => startFocus(length.minutes)).then((result) => {
+                    if (!result.ok) setExpected(null);
+                  }),
                 );
               }}
             >

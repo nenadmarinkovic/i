@@ -90,30 +90,56 @@ function Sessions({ items, nowMs }: { items: FocusSession[]; nowMs: number }) {
           (Math.min(Date.parse(session.end), nowMs) -
             Date.parse(session.start)) /
           60_000;
+        const state = live ? "live" : session.completed ? "done" : "stopped";
+        const share = Math.max(
+          0.03,
+          Math.min(1, length / Math.max(1, session.plannedMinutes)),
+        );
         return (
           <li
             key={session.id}
-            className="flex items-center gap-4 py-2.5 first:pt-0"
+            className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0"
           >
-            <span className="w-28 shrink-0 text-sm text-muted-foreground tabular-nums">
-              {clock(session.start)} – {live ? "now" : clock(session.end)}
-            </span>
-            <span className="flex-1 text-[0.9375rem] font-medium tabular-nums">
-              {capitalize(formatMinutes(length))}
-              <span className="font-normal text-faint">
-                {" "}
-                of {formatMinutes(session.plannedMinutes)}
-              </span>
-            </span>
-            {live ? (
-              <Badge variant="live">Now</Badge>
-            ) : session.completed ? (
-              <Badge variant="positive">Done</Badge>
-            ) : (
-              <Badge variant="outline" className="text-muted-foreground">
-                Stopped
-              </Badge>
-            )}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-[0.9375rem] font-medium tabular-nums">
+                  {capitalize(formatMinutes(length))}
+                  <span className="font-normal text-faint">
+                    {" "}
+                    of {formatMinutes(session.plannedMinutes)}
+                  </span>
+                </span>
+                <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
+                  {clock(session.start)} – {live ? "now" : clock(session.end)}
+                </span>
+              </div>
+              {state === "live" ? (
+                <Badge variant="live" className="gap-1.5">
+                  <span aria-hidden className="relative flex size-1.5">
+                    <span className="absolute inset-0 animate-ping rounded-full bg-live/60 motion-reduce:animate-none" />
+                    <span className="relative size-1.5 rounded-full bg-current" />
+                  </span>
+                  Now
+                </Badge>
+              ) : state === "done" ? (
+                <Badge variant="positive">Done</Badge>
+              ) : (
+                <Badge variant="outline" className="text-muted-foreground">
+                  Stopped
+                </Badge>
+              )}
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-tint-strong">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-[width] duration-500 ease-out",
+                  state === "live" && "bg-live",
+                  state === "done" && "bg-positive",
+                  state === "stopped" && "bg-foreground/25",
+                )}
+                style={{ width: `${share * 100}%` }}
+              />
+            </div>
           </li>
         );
       })}

@@ -209,7 +209,7 @@ export default function PaletteDialog({
                     className={cn(
                       "flex size-8 shrink-0 items-center justify-center rounded-lg",
                       index === current
-                        ? "bg-(--segment) text-foreground shadow-(--segment-shadow)"
+                        ? "text-foreground"
                         : "text-muted-foreground",
                     )}
                   >

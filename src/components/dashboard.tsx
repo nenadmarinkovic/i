@@ -224,7 +224,7 @@ export async function Dashboard({
       <div className="flex min-w-0 flex-col gap-12 lg:col-start-1 lg:row-start-1">{hero}</div>
       <aside
         aria-label="Right now"
-        className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-9"
       >
         <div className="surface-soft p-6">
           <TimeCard

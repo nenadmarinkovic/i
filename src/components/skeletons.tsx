@@ -337,10 +337,9 @@ export function ServerSkeleton() {
     <Loading label="Loading server">
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle action="w-28" />
-        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] xl:gap-12">
           <div className="flex flex-col gap-12">
             <div className="flex flex-col gap-4">
-              <Skeleton className="h-4 w-28" />
               <div className="grid gap-3 sm:grid-cols-2">
                 {["w-10", "w-16", "w-10", "w-12"].map((width, i) => (
                   <div key={i} className="surface-soft flex flex-col gap-4 p-5">
