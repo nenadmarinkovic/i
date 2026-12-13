@@ -731,6 +731,23 @@ export async function moveTo(
   });
 }
 
+export async function emptyFolder(path: string): Promise<number> {
+  forgetPages();
+  return withClient(async (client) => {
+    const folders = await listFolders(client);
+    const source = folders.find((f) => f.path === path);
+    if (!source || (source.role !== "trash" && source.role !== "junk"))
+      throw new Error("Only Trash and Spam can be emptied");
+    if (source.total === 0) return 0;
+    await inFolder(client, path, false, async () => {
+      await client.messageDelete("1:*");
+    });
+    for (const key of [...parsedCache.keys()])
+      if (key.startsWith(`${path}:`)) parsedCache.delete(key);
+    return source.total;
+  });
+}
+
 export async function moveBack(from: string, uids: number[], to: string) {
   forgetPages();
   await withClient(async (client) => {

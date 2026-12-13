@@ -34,7 +34,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 
-import { deleteDraft, markSeen, moveMessage, openDraft, openMessage, saveDraft, sendMail, undoMove } from "@/app/mail/actions";
+import { deleteDraft, emptyFolder, markSeen, moveMessage, openDraft, openMessage, saveDraft, sendMail, undoMove } from "@/app/mail/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { Hint } from "@/components/hint";
 import { linesToHtml, quoteHtml, RichText } from "@/components/rich-text";
@@ -727,7 +727,7 @@ function Composer({
     if (draft.to) body.current?.focus({ preventScroll: true });
   }, [inline, draft.to]);
 
-  const field = "mail-input w-full min-w-0 bg-transparent py-3 text-[0.9375rem] outline-none placeholder:text-faint";
+  const field = "w-full min-w-0 bg-transparent py-3 text-[0.9375rem] outline-none placeholder:text-faint";
 
   const fields = (
     <>
@@ -907,6 +907,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const [show, setShow] = useState<Show>("all");
   const [filter, setFilter] = useState(ALL);
   const [doomed, setDoomed] = useState<number[] | null>(null);
+  const [emptying, setEmptying] = useState(false);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const opening = useRef(0);
@@ -1042,6 +1043,24 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         undo,
       );
     else
+      setHidden((h) => {
+        const copy = new Set(h);
+        for (const uid of uids) copy.delete(uid);
+        return copy;
+      });
+  };
+
+  const emptiable = folder.role === "trash" || folder.role === "junk";
+  const empty = async () => {
+    setEmptying(false);
+    const uids = all.map((m) => m.uid);
+    if (selected !== null) close();
+    setHidden((h) => new Set([...h, ...uids]));
+    const result = await runAction(() => emptyFolder(folder.path));
+    if (result.ok) {
+      notify(`${folder.role === "trash" ? "Trash" : "Spam"} emptied`);
+      router.refresh();
+    } else
       setHidden((h) => {
         const copy = new Set(h);
         for (const uid of uids) copy.delete(uid);
@@ -1334,6 +1353,17 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                   options={FILTERS.filter((f) => !(outgoing && f.value === "unanswered"))}
                 />
                 <Tool icon={CheckListIcon} label="Select emails" hint="X" onClick={() => setPicking(true)} disabled={messages.length === 0} />
+                {emptiable && folder.total > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEmptying(true)}
+                    className="h-9 gap-1.5 rounded-full px-3 text-[0.8125rem] font-normal text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <HugeiconsIcon icon={Delete02Icon} size={15} strokeWidth={1.75} />
+                    Empty
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -1458,6 +1488,15 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
           setDoomed(null);
           move(uids, "trash");
         }}
+      />
+
+      <ConfirmDelete
+        open={emptying}
+        onOpenChange={setEmptying}
+        title={`Empty ${folder.role === "trash" ? "Trash" : "Spam"}?`}
+        description={`All ${folder.total} ${folder.total === 1 ? "email" : "emails"} in ${folder.name} will be deleted for good, here and in every other mail app.`}
+        action="Delete forever"
+        onConfirm={empty}
       />
 
       {draft && !draft.inline && <Composer key={draft.key} draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} onChange={() => router.refresh()} />}

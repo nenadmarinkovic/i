@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
@@ -28,26 +30,11 @@ export function ThemeToggle({ className }: { className?: string }) {
       title={label}
       className={cn("text-muted-foreground", className)}
     >
-      <svg
-        viewBox="0 0 24 24"
-        className={cn(
-          "size-4.5 transition-transform duration-300",
-          dark && "rotate-180",
-        )}
-        aria-hidden
-      >
-        <circle cx="12" cy="12" r="10" fill="#fff" />
-        <path d="M12 2a10 10 0 0 0 0 20z" fill="#000" />
-        <circle
-          cx="12"
-          cy="12"
-          r="10"
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.35"
-          strokeWidth="1"
-        />
-      </svg>
+      <HugeiconsIcon
+        icon={dark ? Sun03Icon : Moon02Icon}
+        strokeWidth={1.75}
+        className="size-4.5 transition-transform duration-300"
+      />
     </Button>
   );
 }

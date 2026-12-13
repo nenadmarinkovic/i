@@ -85,8 +85,8 @@ export function Sticky({
           className={cn(
             "pointer-events-none absolute opacity-60",
             size === "large"
-              ? "top-3 right-3 size-3"
-              : "top-2.5 right-2.5 size-2.5",
+              ? "top-2.5 right-2.5 size-3.5"
+              : "top-2 right-2 size-3",
           )}
         />
       )}

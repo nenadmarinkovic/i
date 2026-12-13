@@ -22,6 +22,8 @@ import {
   type SortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { createPortal } from "react-dom";
 import {
   createContext,
@@ -229,16 +231,11 @@ export function DropTarget({
 
 export function Grip({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 10 10"
+    <HugeiconsIcon
+      icon={DragDropVerticalIcon}
+      strokeWidth={2}
       aria-hidden
       className={className}
-      fill="currentColor"
-    >
-      <circle cx="2.5" cy="2.5" r="1.3" />
-      <circle cx="7.5" cy="2.5" r="1.3" />
-      <circle cx="2.5" cy="7.5" r="1.3" />
-      <circle cx="7.5" cy="7.5" r="1.3" />
-    </svg>
+    />
   );
 }

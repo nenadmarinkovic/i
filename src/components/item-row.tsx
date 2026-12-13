@@ -168,7 +168,7 @@ export function DragGhost({ text, urgent = false }: { text: string; urgent?: boo
   return (
     <div className="flex min-h-13 cursor-grabbing items-center gap-3.5 rounded-xl bg-(--segment-on) pr-4 pl-2 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.22),0_0_0_1px_var(--field-ring)]">
       <span className="-mr-1 flex w-4 shrink-0 justify-center text-muted-foreground">
-        <Grip className="size-2.5" />
+        <Grip className="size-3.5" />
       </span>
       <span className="flex w-5 shrink-0 justify-center">
         <span
@@ -282,7 +282,7 @@ function ItemRowView({
             aria-label={`Move "${text}"`}
             className="-mr-1 flex w-4 shrink-0 cursor-grab items-center justify-center self-stretch rounded-md text-muted-foreground outline-none transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 active:cursor-grabbing"
           >
-            <Grip className="size-2.5" />
+            <Grip className="size-3.5" />
           </span>
         ) : (
           <span aria-hidden className="-mr-1 w-4 shrink-0 self-stretch" />

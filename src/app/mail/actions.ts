@@ -41,6 +41,13 @@ export async function moveMessage(path: string, uid: number | number[], role: "i
   return moved;
 }
 
+export async function emptyFolder(path: string) {
+  await requireAuth();
+  const count = await mail.emptyFolder(folder(path));
+  updateTag(mail.MAIL_TAG);
+  return count;
+}
+
 export async function undoMove(from: string, uid: number[], to: string) {
   await requireAuth();
   await mail.moveBack(folder(from), uids(uid), folder(to));
