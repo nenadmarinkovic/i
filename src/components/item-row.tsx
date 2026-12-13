@@ -8,6 +8,7 @@ import { useState, type ReactNode, type Ref } from "react";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import {
   Grip,
+  DropTarget,
   SortableList,
   useSortableItem,
   useSorting,
@@ -90,6 +91,8 @@ export function Group({
   count,
   tone,
   sortable,
+  dropId,
+  highlight = false,
   children,
 }: {
   id?: string;
@@ -99,8 +102,30 @@ export function Group({
   count?: ReactNode;
   tone?: "alert";
   sortable?: { ids: string[]; onReorder: (ids: string[]) => void };
+  dropId?: string;
+  highlight?: boolean;
   children: ReactNode;
 }) {
+  const trigger = (over: boolean) => (
+    <AccordionTrigger
+      className={cn(
+        "h-10 items-center gap-3.5 rounded-xl border-0 py-0 pr-4 pl-2 text-muted-foreground transition-colors duration-200 hover:bg-tint hover:no-underline",
+        tone === "alert" && "text-alert-ink",
+        over && "bg-tint-strong text-foreground",
+      )}
+    >
+      <span aria-hidden className="-mr-1 w-4 shrink-0" />
+      <span className="flex w-5 shrink-0 justify-center">
+        <HugeiconsIcon icon={icon} size={17} strokeWidth={1.75} />
+      </span>
+      <span className="flex items-baseline gap-2.5">
+        {label}
+        {count !== undefined && (
+          <span className="font-normal tabular-nums">{count}</span>
+        )}
+      </span>
+    </AccordionTrigger>
+  );
   const list = (
     <ul className="relative flex flex-col">
       <AnimatePresence mode="popLayout" initial={false}>
@@ -114,23 +139,11 @@ export function Group({
       value={value}
       className="flex scroll-mt-24 flex-col py-1 not-last:border-b-0"
     >
-      <AccordionTrigger
-        className={cn(
-          "h-10 items-center gap-3.5 rounded-xl border-0 py-0 pr-4 pl-2 text-muted-foreground transition-colors duration-200 hover:bg-tint hover:no-underline",
-          tone === "alert" && "text-alert-ink",
-        )}
-      >
-        <span aria-hidden className="-mr-1 w-4 shrink-0" />
-        <span className="flex w-5 shrink-0 justify-center">
-          <HugeiconsIcon icon={icon} size={17} strokeWidth={1.75} />
-        </span>
-        <span className="flex items-baseline gap-2.5">
-          {label}
-          {count !== undefined && (
-            <span className="font-normal tabular-nums">{count}</span>
-          )}
-        </span>
-      </AccordionTrigger>
+      {dropId ? (
+        <DropTarget id={dropId}>{(over) => trigger(over || highlight)}</DropTarget>
+      ) : (
+        trigger(false)
+      )}
       <AccordionContent className="pt-1 pb-1 [&_a]:no-underline">
         {sortable ? (
           <SortableList ids={sortable.ids} onReorder={sortable.onReorder}>
@@ -149,6 +162,27 @@ type Drag = ReturnType<typeof useSortableItem>;
 function SortableItemRow({ sortId, ...props }: RowProps & { sortId: string }) {
   const drag = useSortableItem(sortId);
   return <ItemRowView {...props} drag={drag} />;
+}
+
+export function DragGhost({ text, urgent = false }: { text: string; urgent?: boolean }) {
+  return (
+    <div className="flex min-h-13 cursor-grabbing items-center gap-3.5 rounded-xl bg-(--segment-on) pr-4 pl-2 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.22),0_0_0_1px_var(--field-ring)]">
+      <span className="-mr-1 flex w-4 shrink-0 justify-center text-muted-foreground">
+        <Grip className="size-2.5" />
+      </span>
+      <span className="flex w-5 shrink-0 justify-center">
+        <span
+          className={cn(
+            "size-4.5 rounded-full border-[1.5px]",
+            urgent ? "border-alert/70" : "border-foreground/30",
+          )}
+        />
+      </span>
+      <span className="min-w-0 flex-1 truncate py-3.5 text-[0.9375rem] leading-snug font-medium">
+        {text}
+      </span>
+    </div>
+  );
 }
 
 export function ItemRow({ sortId, ...props }: RowProps & { sortId?: string }) {
@@ -222,17 +256,24 @@ function ItemRowView({
       className={cn("rounded-xl", drag && "cursor-grab active:cursor-grabbing")}
     >
       <motion.div
-        layout={sorting.active ? false : "position"}
-        initial={{ opacity: 0, y: 8 }}
+        layout={sorting.active || sorting.dropped() ? false : "position"}
+        initial={sorting.active || sorting.dropped() ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
+        exit={
+          sorting.active || sorting.dropped()
+            ? { opacity: 0, transition: { duration: 0 } }
+            : { opacity: 0, scale: 0.98, transition: { duration: 0.15 } }
+        }
         transition={SPRING}
         onClick={selecting ? onSelect : undefined}
         className={cn(
           "group/row relative flex min-h-13 items-center gap-3.5 rounded-xl pr-4 pl-2 transition-colors hover:bg-tint",
           selecting && "cursor-pointer select-none",
           selected && "bg-tint-strong hover:bg-tint-strong",
-          drag?.dragging && "bg-(--segment-on) shadow-[0_8px_24px_-6px_rgb(0_0_0/0.18),0_0_0_1px_var(--field-ring)] hover:bg-(--segment-on)",
+          drag?.dragging &&
+            (sorting.overlay
+              ? "bg-tint opacity-40"
+              : "bg-(--segment-on) shadow-[0_8px_24px_-6px_rgb(0_0_0/0.18),0_0_0_1px_var(--field-ring)] hover:bg-(--segment-on)"),
         )}
       >
         {drag ? (

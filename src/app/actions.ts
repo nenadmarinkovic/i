@@ -110,6 +110,12 @@ export async function reorderTasks(taskIds: unknown) {
   refresh();
 }
 
+export async function moveTask(taskId: string, project: string | null, taskIds: unknown) {
+  await requireAuth();
+  tasks.moveTask(id(taskId), cleanProject(project), ids(taskIds));
+  refresh();
+}
+
 export async function reorderNotes(noteIds: unknown) {
   await requireAuth();
   notes.reorderNotes(ids(noteIds));

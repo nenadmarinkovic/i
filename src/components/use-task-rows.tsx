@@ -18,6 +18,7 @@ import {
   deleteTask,
   deleteTasks,
   renameTask,
+  moveTask,
   reorderTasks,
   setTaskDone,
   updateTask,
@@ -57,7 +58,8 @@ type Change =
   | ({ type: "update"; id: string } & Fields)
   | { type: "delete"; id: string }
   | { type: "delete-many"; ids: string[] }
-  | { type: "reorder"; ids: string[] };
+  | { type: "reorder"; ids: string[] }
+  | { type: "move"; id: string; project: string | null; ids: string[] };
 
 function apply(items: Task[], change: Change): Task[] {
   switch (change.type) {
@@ -84,11 +86,16 @@ function apply(items: Task[], change: Change): Task[] {
       );
     case "delete":
       return items.filter((t) => t.id !== change.id);
-    case "reorder": {
+    case "reorder":
+    case "move": {
       const place = new Map(change.ids.map((id, index) => [id, index]));
-      return items.map((t) =>
-        place.has(t.id) ? { ...t, position: place.get(t.id)! } : t,
-      );
+      return items.map((t) => ({
+        ...t,
+        ...(change.type === "move" && t.id === change.id
+          ? { project: change.project }
+          : null),
+        ...(place.has(t.id) ? { position: place.get(t.id)! } : null),
+      }));
     }
     case "delete-many": {
       const gone = new Set(change.ids);
@@ -276,6 +283,12 @@ export function useTaskRows(
     [run],
   );
 
-  return { tasks, row, selection, reorder };
+  const move = useCallback(
+    (id: string, project: string | null, ids: string[]) =>
+      run({ type: "move", id, project, ids }, () => moveTask(id, project, ids)),
+    [run],
+  );
+
+  return { tasks, row, selection, reorder, move };
 }
 

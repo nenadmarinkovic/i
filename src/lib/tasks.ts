@@ -121,6 +121,13 @@ export function reorderTasks(ids: string[]) {
   reorderRows("tasks", ids);
 }
 
+const setProject = db.prepare("UPDATE tasks SET project = ? WHERE id = ?");
+
+export function moveTask(id: string, project: string | null, ids: string[]) {
+  setProject.run(project, id);
+  reorderRows("tasks", ids);
+}
+
 export function deleteTasks(ids: string[]) {
   db.exec("BEGIN");
   try {

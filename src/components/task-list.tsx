@@ -15,10 +15,11 @@ import {
   KeyboardIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useDeferredValue, useEffect, useState } from "react";
+import { startTransition, useDeferredValue, useEffect, useState } from "react";
 
 import { ConfirmDelete } from "@/components/confirm-delete";
 import {
+  DragGhost,
   Empty,
   Group,
   Keys,
@@ -42,6 +43,8 @@ import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toggle } from "@/components/ui/toggle";
+import { verticalListSortingStrategy, type SortingStrategy } from "@dnd-kit/sortable";
+import { SortableList } from "@/components/sortable";
 import { useTaskRows, type Task } from "@/components/use-task-rows";
 import { ViewTabs } from "@/components/view-tabs";
 import { useCollapsed } from "@/lib/use-collapsed";
@@ -111,7 +114,7 @@ export function TaskList({
   projects: string[];
   by: View;
 }) {
-  const { tasks, row, selection, reorder } = useTaskRows(
+  const { tasks, row, selection, reorder, move } = useTaskRows(
     items,
     today,
     now,
@@ -144,13 +147,28 @@ export function TaskList({
   const open = sorted.filter((t) => !t.done);
   const done = sorted.filter((t) => t.done);
   const filtering = query.trim() !== "" || project !== ALL || priority !== ALL;
-  const visible = sorted.filter(
+  const [preview, setPreview] = useState<{
+    id: string;
+    project: string | null;
+    ids: string[];
+  } | null>(null);
+  const filtered = sorted.filter(
     (t) =>
       (showDone || !t.done) &&
       matchesQuery(t, search) &&
       matchesProject(t, project) &&
       matchesPriority(t, priority),
   );
+  const visible = preview
+    ? filtered.map((t) => {
+        const at = preview.ids.indexOf(t.id);
+        return {
+          ...t,
+          ...(t.id === preview.id ? { project: preview.project } : null),
+          ...(at >= 0 ? { position: at } : null),
+        };
+      })
+    : filtered;
   const manual = (a: Task, b: Task) =>
     Number(a.done) - Number(b.done) || byPosition(a, b);
   const byPriority = (a: Task, b: Task) =>
@@ -225,6 +243,73 @@ export function TaskList({
   const allPicked = visible.length > 0 && picked.length === visible.length;
   const { active: selecting, stop: stopSelecting } = selection;
   const sortable = !selecting;
+  const across = sortable && by === "project";
+  const keyOf = new Map(
+    byProject.flatMap((g) => g.items.map((t) => [t.id, g.key] as const)),
+  );
+  const projectOfKey = (key: string | undefined) => {
+    const group = byProject.find((g) => g.key === key);
+    return !group || group.key === "none" ? null : group.label;
+  };
+  const movable = byProject
+    .filter((g) => !collapsed.has(g.key))
+    .flatMap((g) => g.items.filter((t) => !t.done).map((t) => t.id));
+  const original = (id: string) => tasks.find((t) => t.id === id)?.project ?? null;
+  const settle = () => startTransition(() => setPreview(null));
+  const commit = (active: string, ids: string[]) => {
+    const target = projectOfKey(keyOf.get(active));
+    settle();
+    if (target !== original(active)) move(active, target, ids);
+    else reorder(ids);
+  };
+  const onMove = (ids: string[], active: string, over: string) => {
+    const target = keyOf.get(over);
+    if (target && target !== keyOf.get(active)) {
+      const project = projectOfKey(target);
+      settle();
+      if (project !== original(active)) move(active, project, ids);
+      else reorder(ids);
+      return;
+    }
+    commit(active, ids);
+  };
+  const strategy: SortingStrategy = (args) => {
+    const active = movable[args.activeIndex];
+    const over = movable[args.overIndex];
+    if (!active || !over || keyOf.get(active) !== keyOf.get(over)) return null;
+    return verticalListSortingStrategy(args);
+  };
+  const onOver = (active: string | null, over: string | null) => {
+    if (!active) {
+      settle();
+      return;
+    }
+    if (!over) return;
+    const from = keyOf.get(active);
+    const target = over.startsWith("group:") ? over.slice(6) : keyOf.get(over);
+    if (!target || target === from) return;
+    const rest = movable.filter((id) => id !== active);
+    let at = rest.indexOf(over);
+    if (at < 0) {
+      const last = rest.findLastIndex((id) => keyOf.get(id) === target);
+      at = last < 0 ? rest.length : last + 1;
+    } else if (movable.indexOf(active) < movable.indexOf(over)) {
+      at += 1;
+    }
+    const ids = [...rest.slice(0, at), active, ...rest.slice(at)];
+    setPreview({ id: active, project: projectOfKey(target), ids });
+  };
+  const onDropOn = (active: string, target: string) => {
+    const project = projectOfKey(target.slice(6));
+    const ids = preview?.ids ?? movable;
+    settle();
+    if (project !== original(active)) move(active, project, ids);
+    else reorder(ids);
+  };
+  const hover =
+    preview && preview.project !== original(preview.id)
+      ? keyOf.get(preview.id)
+      : undefined;
 
   useEffect(() => {
     if (!selecting) return;
@@ -442,54 +527,70 @@ export function TaskList({
         className="flex flex-col gap-2 animate-in fade-in duration-200 motion-reduce:animate-none"
       >
         {shown.length > 0 ? (
-          <Accordion
-            multiple
-            value={shown.map((g) => g.key).filter((key) => !collapsed.has(key))}
-            onValueChange={(open) =>
-              setOpen(
-                shown.map((g) => g.key),
-                open as string[],
-              )
-            }
-            className="gap-1"
+          <SortableList
+            ids={movable}
+            onReorder={onMove}
+            onDropOn={onDropOn}
+            onOver={onOver}
+            onStay={(active) => preview && commit(active, preview.ids)}
+            overlay={(id) => {
+              const task = tasks.find((t) => t.id === id);
+              return task ? <DragGhost text={task.text} urgent={late(task)} /> : null;
+            }}
+            strategy={strategy}
+            disabled={!across}
           >
-            {shown.map((group) => {
-              const left = group.items.filter((t) => !t.done).length;
-              return (
-                <Group
-                  key={group.key}
-                  id={group.key}
-                  value={group.key}
-                  icon={group.icon}
-                  label={group.label}
-                  count={left > 0 ? left : "all done"}
-                  tone={
-                    group.key === "overdue" && left > 0 ? "alert" : undefined
-                  }
-                  sortable={
-                    sortable
-                      ? {
-                          ids: group.items
-                            .filter((t) => !t.done)
-                            .map((t) => t.id),
-                          onReorder: reorder,
-                        }
-                      : undefined
-                  }
-                >
-                  {group.items.map((t) =>
-                    row(
-                      t,
-                      by === "date" ? group.key : undefined,
-                      false,
-                      by === "date",
-                      sortable && !t.done,
-                    ),
-                  )}
-                </Group>
-              );
-            })}
-          </Accordion>
+            <Accordion
+              multiple
+              value={shown.map((g) => g.key).filter((key) => !collapsed.has(key))}
+              onValueChange={(open) =>
+                setOpen(
+                  shown.map((g) => g.key),
+                  open as string[],
+                )
+              }
+              className="gap-1"
+            >
+              {shown.map((group) => {
+                const left = group.items.filter((t) => !t.done).length;
+                return (
+                  <Group
+                    key={group.key}
+                    id={group.key}
+                    value={group.key}
+                    icon={group.icon}
+                    label={group.label}
+                    count={left > 0 ? left : "all done"}
+                    tone={
+                      group.key === "overdue" && left > 0 ? "alert" : undefined
+                    }
+                    dropId={across ? `group:${group.key}` : undefined}
+                    highlight={hover === group.key}
+                    sortable={
+                      sortable && !across
+                        ? {
+                            ids: group.items
+                              .filter((t) => !t.done)
+                              .map((t) => t.id),
+                            onReorder: reorder,
+                          }
+                        : undefined
+                    }
+                  >
+                    {group.items.map((t) =>
+                      row(
+                        t,
+                        by === "date" ? group.key : undefined,
+                        false,
+                        by === "date",
+                        sortable && !t.done,
+                      ),
+                    )}
+                  </Group>
+                );
+              })}
+            </Accordion>
+          </SortableList>
         ) : filtering || (!showDone && done.length > 0) ? (
           <Empty icon={Search01Icon} title="No matching tasks">
             <span className="flex flex-col items-center gap-4">
