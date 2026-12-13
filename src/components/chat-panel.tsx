@@ -252,10 +252,14 @@ const MARKDOWN_COMPONENTS = {
   img: () => null,
 };
 
+function linkify(text: string) {
+  return text.replace(/(^|\s)(https?:\/\/[^\s<>()\[\]]*[^\s<>()\[\].,;:!?'"])/g, "$1<$2>");
+}
+
 function Answer({ text }: { text: string }) {
   return (
     <div className="chat-prose">
-      <Markdown components={MARKDOWN_COMPONENTS}>{text}</Markdown>
+      <Markdown components={MARKDOWN_COMPONENTS}>{linkify(text)}</Markdown>
     </div>
   );
 }
