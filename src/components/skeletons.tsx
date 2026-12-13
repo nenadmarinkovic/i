@@ -258,13 +258,13 @@ export function SitesSkeleton() {
 }
 
 
-export function ListSkeleton({ label }: { label: string }) {
+export function ListSkeleton({ label, card = false }: { label: string; card?: boolean }) {
   return (
     <Loading label={label}>
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle />
         <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
-          <div className="-mx-4 flex flex-col gap-2">
+          <div className={cn("flex flex-col gap-2", card ? "surface-soft p-2 sm:p-3" : "-mx-4")}>
             {[2, 3].map((rows, i) => (
               <div key={i} className="flex flex-col gap-1 py-2">
                 <div className="flex h-10 items-center gap-2.5 px-4">
@@ -335,14 +335,15 @@ export function ServerSkeleton() {
           <div className="flex flex-col gap-12">
             <div className="flex flex-col gap-4">
               <Skeleton className="h-4 w-28" />
-              <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {["w-10", "w-16", "w-10", "w-12"].map((width, i) => (
-                  <div key={i} className="flex flex-col gap-2.5 py-3">
-                    <div className="flex items-end justify-between gap-4">
+                  <div key={i} className="surface-soft flex flex-col gap-4 p-5">
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="size-9 rounded-xl" />
                       <Skeleton className={cn("h-4", width)} />
-                      <Skeleton className="h-5 w-10" />
+                      <Skeleton className="ml-auto h-6 w-12" />
                     </div>
-                    <Skeleton className="h-1.5 w-full rounded-full" />
+                    <Skeleton className="h-2 w-full rounded-full" />
                     <Skeleton className="h-3.5 w-32" />
                   </div>
                 ))}
@@ -384,8 +385,8 @@ export function MailSkeleton() {
     <Loading label="Loading mail">
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle />
-        <div className="grid items-start gap-12 lg:grid-cols-[15rem_minmax(0,1fr)]">
-          <div className="flex flex-col gap-3 lg:order-last">
+        <div className="grid items-stretch gap-10 lg:grid-cols-[19rem_minmax(0,1fr)] xl:gap-12">
+          <div className="surface-soft flex flex-col gap-3 p-4 sm:p-5 lg:order-last">
             <Skeleton className="h-11 w-full rounded-full" />
             <div className="flex items-center justify-between gap-3 py-1">
               <Skeleton className="h-8 w-40 rounded-full" />
@@ -403,27 +404,14 @@ export function MailSkeleton() {
               ))}
             </div>
           </div>
-          <div className="flex flex-col gap-10 lg:pt-1">
-            <div className="flex flex-col gap-5">
-              <Skeleton className="h-4 w-24" />
-              <div className="grid grid-cols-3 gap-4">
-                {[0, 1, 2].map((j) => (
-                  <div key={j} className="flex flex-col gap-2">
-                    <Skeleton className="h-3.5 w-12" />
-                    <Skeleton className="h-7 w-8" />
-                  </div>
-                ))}
+          <div className="surface-soft flex flex-col gap-4 p-5 sm:p-6">
+            <Skeleton className="h-4 w-20" />
+            {["w-14", "w-12", "w-10", "w-16", "w-10", "w-12"].map((width, i) => (
+              <div key={i} className="flex h-5 items-center gap-2.5">
+                <Skeleton className="size-4 rounded-md" />
+                <Skeleton className={cn("h-3.5", width)} />
               </div>
-            </div>
-            <div className="flex flex-col gap-4">
-              <Skeleton className="h-4 w-20" />
-              {["w-14", "w-12", "w-10", "w-16", "w-10", "w-12"].map((width, i) => (
-                <div key={i} className="flex h-5 items-center gap-2.5">
-                  <Skeleton className="size-4 rounded-md" />
-                  <Skeleton className={cn("h-3.5", width)} />
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
       </div>

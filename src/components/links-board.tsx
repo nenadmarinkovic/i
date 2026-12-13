@@ -9,6 +9,7 @@ import {
   Globe02Icon,
   Link04Icon,
   PencilEdit02Icon,
+  ArrowLeft01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
@@ -27,14 +28,6 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { Empty, ListPage, Panel } from "@/components/item-row";
 import { AddButton } from "@/components/page-header";
 import { SearchField } from "@/components/task-filters";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -43,7 +36,6 @@ import {
 } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { hostOf } from "@/lib/bookmarks";
 import { cn } from "@/lib/utils";
 
@@ -291,7 +283,7 @@ function TreeItem({
         </Button>
       </div>
       {branch && (
-        <CollapsibleContent render={<ul />} className="flex flex-col">
+        <CollapsibleContent render={<ul />} className="flex flex-col gap-1 pt-1">
           {folder.children.map((child) => (
             <TreeItem
               key={child.path}
@@ -315,30 +307,40 @@ function FolderCard({
   folder: Folder;
   onSelect: (path: string) => void;
 }) {
-  const subfolders = flatten(folder).length - 1;
+  const all = flatten(folder);
+  const subfolders = all.length - 1;
+  const hosts = new Map<string, string>();
+  for (const f of all) {
+    for (const link of f.own) {
+      const host = hostOf(link.url);
+      if (host && !hosts.has(host)) hosts.set(host, link.url);
+      if (hosts.size === 3) break;
+    }
+    if (hosts.size === 3) break;
+  }
   return (
     <button
       type="button"
       onClick={() => onSelect(folder.path)}
-      className="flex flex-col rounded-2xl bg-tint p-4 text-left outline-none transition-[background-color,scale] duration-200 hover:bg-tint-strong focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-[0.99]"
+      className="group/folder flex h-15 items-center gap-3.5 rounded-xl px-3 text-left outline-none transition-colors duration-150 hover:bg-tint focus-visible:bg-tint focus-visible:ring-3 focus-visible:ring-ring/35"
     >
-      <span className="flex items-start justify-between gap-3">
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[0.9375rem] font-medium">
-            {folder.name}
-          </span>
-          <span className="text-[0.8125rem] text-muted-foreground">
-            {folder.total} {folder.total === 1 ? "link" : "links"}
-            {subfolders > 0 &&
-              ` · ${subfolders} ${subfolders === 1 ? "folder" : "folders"}`}
-          </span>
+      <HugeiconsIcon
+        icon={Folder01Icon}
+        size={18}
+        strokeWidth={1.75}
+        className="shrink-0 text-faint transition-colors group-hover/folder:text-foreground"
+      />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-[0.9375rem] font-medium">{folder.name}</span>
+        <span className="truncate text-[0.8125rem] text-faint tabular-nums">
+          {folder.total} {folder.total === 1 ? "link" : "links"}
+          {subfolders > 0 && ` · ${subfolders} ${subfolders === 1 ? "folder" : "folders"}`}
         </span>
-        <HugeiconsIcon
-          icon={Folder01Icon}
-          size={18}
-          strokeWidth={1.75}
-          className="shrink-0 text-faint"
-        />
+      </span>
+      <span aria-hidden className="flex shrink-0 items-center gap-1.5 opacity-80 transition-opacity group-hover/folder:opacity-100">
+        {[...hosts.values()].map((url) => (
+          <SiteIcon key={url} url={url} />
+        ))}
       </span>
     </button>
   );
@@ -380,7 +382,7 @@ function LinkDialog({
   const [confirming, setConfirming] = useState(false);
 
   const field =
-    "h-10 rounded-xl border-transparent bg-tint px-3.5 hover:bg-tint-strong focus-visible:bg-card";
+    "h-10 rounded-xl px-3.5 hover:border-foreground/15";
 
   function save() {
     setError(null);
@@ -607,8 +609,8 @@ export function LinksBoard({
         }
         aside={
           <Panel title="Folders" icon={Folder01Icon}>
-            <ScrollArea className="-mx-2 max-h-[calc(100vh-15rem)] [&>[data-slot=scroll-area-viewport]]:max-h-[inherit]">
-              <ul className="flex flex-col pr-2">
+            <div className="-mx-2">
+              <ul className="flex flex-col gap-1 pr-2">
                 <li>
                   <Button
                     variant="ghost"
@@ -636,7 +638,7 @@ export function LinksBoard({
                   />
                 ))}
               </ul>
-            </ScrollArea>
+            </div>
             {!syncedAt && (
               <p className="flex items-start gap-2 text-[0.8125rem] text-muted-foreground">
                 <HugeiconsIcon
@@ -656,7 +658,7 @@ export function LinksBoard({
           onChange={setQuery}
           shortcut="/"
           placeholder={`Search ${links.length} links`}
-          className="mx-4 -mb-4 [&_input]:h-10 [&_input]:border-transparent [&_input]:bg-tint [&_input]:pl-10 [&_input]:hover:bg-tint-strong [&_input]:focus-visible:bg-card"
+          className="mx-4 -mb-4"
         />
         {words.length ? (
           results.length === 0 ? (
@@ -687,37 +689,24 @@ export function LinksBoard({
           )
         ) : current ? (
           <div className="flex flex-col gap-10">
-            <Breadcrumb className="px-4">
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink
-                    render={<button type="button" />}
-                    onClick={() => select(null)}
-                  >
-                    All links
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                {ancestors(current.path).map((path) => (
-                  <Fragment key={path}>
-                    <BreadcrumbSeparator />
-                    <BreadcrumbItem>
-                      {path === current.path ? (
-                        <BreadcrumbPage className="font-medium">
-                          {current.name}
-                        </BreadcrumbPage>
-                      ) : (
-                        <BreadcrumbLink
-                          render={<button type="button" />}
-                          onClick={() => select(path)}
-                        >
-                          {byPath.get(path)?.name}
-                        </BreadcrumbLink>
-                      )}
-                    </BreadcrumbItem>
-                  </Fragment>
-                ))}
-              </BreadcrumbList>
-            </Breadcrumb>
+            <div className="flex min-w-0 items-center gap-1 px-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const trail = ancestors(current.path);
+                  select(trail.length > 1 ? trail[trail.length - 2] : null);
+                }}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full pr-3.5 pl-2.5 text-[0.875rem] text-muted-foreground outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+              >
+                <HugeiconsIcon icon={ArrowLeft01Icon} size={17} strokeWidth={1.75} />
+                {(() => {
+                  const trail = ancestors(current.path);
+                  return trail.length > 1 ? byPath.get(trail[trail.length - 2])?.name : "All links";
+                })()}
+              </button>
+              <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+              <span className="truncate px-2 text-[0.9375rem] font-medium">{current.name}</span>
+            </div>
             {flatten(current)
               .filter((folder) => folder.own.length > 0)
               .map((folder) => (
@@ -749,7 +738,7 @@ export function LinksBoard({
             Add one, or connect Chrome to bring in your bookmarks.
           </Empty>
         ) : (
-          <div className="grid gap-3 px-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-x-4 gap-y-1 px-1 sm:grid-cols-2 xl:grid-cols-3">
             {roots.map((folder) => (
               <FolderCard key={folder.path} folder={folder} onSelect={select} />
             ))}

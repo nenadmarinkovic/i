@@ -2,6 +2,8 @@
 
 import {
   FolderLibraryIcon,
+  KeyboardIcon,
+  ArrowLeft01Icon,
   ArrowUpRight01Icon,
   PencilEdit02Icon,
   CheckListIcon,
@@ -30,14 +32,13 @@ import { differenceInCalendarDays, format, isThisYear, isToday, isYesterday } fr
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 
 import { deleteDraft, markSeen, moveMessage, openDraft, openMessage, saveDraft, sendMail, undoMove } from "@/app/mail/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { HelpButton } from "@/components/help-button";
 import { Hint } from "@/components/hint";
 import { linesToHtml, quoteHtml, RichText } from "@/components/rich-text";
-import { Empty, ListPage, Panel } from "@/components/item-row";
+import { Empty, Keys, ListPage, Panel } from "@/components/item-row";
 import { AddButton } from "@/components/page-header";
 import { ALL, FilterSelect, SearchField } from "@/components/task-filters";
 import { Button } from "@/components/ui/button";
@@ -350,26 +351,6 @@ function Tool({ icon, label, hint, onClick, disabled, tone }: { icon: IconSvgEle
   );
 }
 
-function Action({ icon, label, hint, onClick, disabled, tone }: { icon: IconSvgElement; label: string; hint?: string; onClick?: () => void; disabled?: boolean; tone?: "destructive" }) {
-  return (
-    <Hint label={label} keys={hint ? [hint] : undefined} side="bottom">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={label}
-        className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 active:opacity-70 disabled:pointer-events-none disabled:opacity-40 md:pr-3",
-          tone === "destructive" && "hover:text-destructive",
-        )}
-      >
-        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.75} />
-        <span className="max-md:hidden">{label}</span>
-      </button>
-    </Hint>
-  );
-}
-
 function Reader({
   folder,
   summary,
@@ -387,12 +368,8 @@ function Reader({
   onSpam,
   onDelete,
   me,
-  pending,
-  onReady,
   children,
 }: {
-  pending: boolean;
-  onReady: () => void;
   folder: Folder;
   summary: Summary;
   outgoing: boolean;
@@ -415,10 +392,13 @@ function Reader({
   const [imagesFor, setImagesFor] = useState<number | null>(null);
   const [fit, setFit] = useState<{ src: string; height: number } | null>(null);
   const watch = useRef<ResizeObserver | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const replying = Boolean(children);
   const wasReplying = useRef(replying);
   useEffect(() => () => watch.current?.disconnect(), []);
+  useEffect(() => {
+    panel.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (wasReplying.current && !replying && !panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true });
     wasReplying.current = replying;
@@ -432,88 +412,64 @@ function Reader({
   const person = outgoing ? (head.to[0] ?? { name: "", address: "" }) : head.from;
   const mine = (a: Address) => a.address.toLowerCase() === me.toLowerCase();
   const recipients = message !== null && (message.cc.length > 0 || message.to.some((a) => !mine(a)));
-  const ready = message ? fit?.src === body : !loading;
-  const wasPending = useRef(pending);
-  useEffect(() => {
-    if (pending && ready) onReady();
-  }, [pending, ready, onReady]);
-  useEffect(() => {
-    if (wasPending.current && !pending && panel.current) {
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-        panel.current.animate([{ opacity: 0, scale: "0.96" }, { opacity: 1, scale: "1" }], { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-      const node = panel.current;
-      const land = (tries: number) => {
-        node.focus({ preventScroll: true });
-        if (document.activeElement !== node && tries > 0) requestAnimationFrame(() => land(tries - 1));
-      };
-      requestAnimationFrame(() => land(20));
-    }
-    wasPending.current = pending;
-  }, [pending]);
 
   return (
-    <>
-      {!pending && <div aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-black/25 animate-in fade-in-0 duration-150 supports-backdrop-filter:backdrop-blur-xs dark:bg-black/60" />}
-      <Dialog
-        open
-        modal={false}
-        disablePointerDismissal
-        onOpenChange={(open, details) => {
-          if (open) return;
-          if (details.reason === "escape-key" && document.activeElement?.closest("[data-chat]:not(html), [data-composer]")) return;
-          onClose();
-        }}
-      >
-        <DialogContent
-          ref={panel}
-          data-reader
-          data-pending={pending || undefined}
-          overlay={false}
-          showCloseButton={false}
-          initialFocus={false}
-          className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 overflow-hidden rounded-3xl surface-float p-0 sm:max-w-[54rem] data-pending:invisible"
-        >
-          <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-2">
-            <div className="flex items-center gap-0.5">
-              <Action icon={ArrowTurnBackwardIcon} label="Reply" hint="R" onClick={onReply} disabled={!message} />
-              <Action icon={ArrowTurnForwardIcon} label="Forward" hint="F" onClick={onForward} disabled={!message} />
-              <span aria-hidden className="mx-1.5 h-5 w-px bg-border" />
-              <span className="contents max-sm:hidden">
-                <Tool icon={Mail01Icon} label="Mark as unread" hint="U" onClick={onUnread} disabled={!message} />
-              </span>
-              {folder.role !== "archive" && <Tool icon={Archive02Icon} label="Archive" hint="E" onClick={onArchive} disabled={!message} />}
-              <span className="contents max-sm:hidden">
-                {folder.role === "junk" ? (
-                  <Tool icon={InboxIcon} label="Not spam" hint="!" onClick={onSpam} disabled={!message} />
-                ) : (
-                  folder.role !== "sent" && folder.role !== "drafts" && <Tool icon={SpamIcon} label="Report spam" hint="!" onClick={onSpam} disabled={!message} />
-                )}
-              </span>
-              <Tool icon={Delete02Icon} label={folder.role === "trash" ? "Delete forever" : "Delete"} hint="#" onClick={onDelete} disabled={!message} tone="destructive" />
-            </div>
-            <div className="flex items-center gap-0.5">
-              <span className="mr-2 text-[0.8125rem] whitespace-nowrap text-faint tabular-nums max-sm:hidden">
-                {position + 1} of {total}
-              </span>
-              <Tool icon={ArrowUp01Icon} label="Newer" hint="K" onClick={() => onMove(-1)} disabled={position <= 0} />
-              <Tool icon={ArrowDown01Icon} label="Older" hint="J" onClick={() => onMove(1)} disabled={position >= total - 1} />
-              <Tool icon={Cancel01Icon} label="Close" hint="Esc" onClick={onClose} />
-            </div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
-      <div className="flex min-w-0 shrink-0 flex-col gap-2.5 px-8 pt-4 pb-5">
-        <DialogTitle className="text-[1.5rem] leading-tight font-medium tracking-[-0.02em] text-pretty wrap-break-word">{head.subject || "(no subject)"}</DialogTitle>
+    <article
+      ref={panel}
+      tabIndex={-1}
+      data-reader
+      aria-label={head.subject || "(no subject)"}
+      className="flex min-w-0 flex-col outline-none animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none"
+    >
+      <div className="sticky top-[4.75rem] z-10 flex items-center justify-between gap-3 rounded-2xl bg-(--soft-solid) px-1 py-1 sm:top-[5.25rem]">
+        <div className="flex min-w-0 items-center gap-0.5">
+          <Hint label="Back to list" keys={["Esc"]} side="bottom">
+            <button
+              type="button"
+              onClick={onClose}
+              className="mr-1 inline-flex h-9 items-center gap-1.5 rounded-full pr-3.5 pl-2.5 text-[0.875rem] text-muted-foreground outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+            >
+              <HugeiconsIcon icon={ArrowLeft01Icon} size={17} strokeWidth={1.75} />
+              <span className="max-sm:hidden">{folder.name}</span>
+            </button>
+          </Hint>
+          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+          <Tool icon={ArrowTurnBackwardIcon} label="Reply" hint="R" onClick={onReply} disabled={!message} />
+          <Tool icon={ArrowTurnForwardIcon} label="Forward" hint="F" onClick={onForward} disabled={!message} />
+          <span className="contents max-sm:hidden">
+            <Tool icon={Mail01Icon} label="Mark as unread" hint="U" onClick={onUnread} disabled={!message} />
+          </span>
+          {folder.role !== "archive" && <Tool icon={Archive02Icon} label="Archive" hint="E" onClick={onArchive} disabled={!message} />}
+          <span className="contents max-sm:hidden">
+            {folder.role === "junk" ? (
+              <Tool icon={InboxIcon} label="Not spam" hint="!" onClick={onSpam} disabled={!message} />
+            ) : (
+              folder.role !== "sent" && folder.role !== "drafts" && <Tool icon={SpamIcon} label="Report spam" hint="!" onClick={onSpam} disabled={!message} />
+            )}
+          </span>
+          <Tool icon={Delete02Icon} label={folder.role === "trash" ? "Delete forever" : "Delete"} hint="#" onClick={onDelete} disabled={!message} tone="destructive" />
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <span className="mr-2 text-[0.8125rem] whitespace-nowrap text-faint tabular-nums max-sm:hidden">
+            {position + 1} of {total}
+          </span>
+          <Tool icon={ArrowUp01Icon} label="Newer" hint="K" onClick={() => onMove(-1)} disabled={position <= 0} />
+          <Tool icon={ArrowDown01Icon} label="Older" hint="J" onClick={() => onMove(1)} disabled={position >= total - 1} />
+        </div>
+      </div>
+      <div className="flex min-w-0 shrink-0 flex-col gap-2.5 px-4 pt-6 pb-6 sm:px-6">
+        <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em] text-pretty wrap-break-word">{head.subject || "(no subject)"}</h2>
         <div className="flex min-w-0 items-center gap-3 pt-1">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4">
-              <DialogDescription className="group/sender min-w-0 truncate text-[0.9375rem] text-foreground" title={person.address}>
+              <p className="group/sender min-w-0 truncate text-[0.9375rem] text-foreground" title={person.address}>
                 <span className="font-medium">
                   {outgoing ? `To ${head.to.map(who).join(", ") || "—"}` : who(head.from)}
                 </span>
                 {!outgoing && head.from.name && (
                   <span className="text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/sender:opacity-100"> {head.from.address}</span>
                 )}
-              </DialogDescription>
+              </p>
               <span className="shrink-0 text-[0.8125rem] text-faint tabular-nums" suppressHydrationWarning>
                 {longDate(head.date)}
               </span>
@@ -558,7 +514,7 @@ function Reader({
         !message && !loading ? (
           <div className="flex h-24 items-center justify-center text-sm text-faint">Could not open this message.</div>
         ) : (
-          <div role="status" className="flex flex-col gap-3 px-8 pt-3 pb-2 animate-in fade-in-0 duration-300 delay-150 fill-mode-both motion-reduce:animate-none">
+          <div role="status" className="flex flex-col gap-3 px-4 pt-3 pb-2 sm:px-6 animate-in fade-in-0 duration-300 delay-150 fill-mode-both motion-reduce:animate-none">
             <span className="shimmer-text w-fit text-[0.9375rem] leading-6">Opening email…</span>
             {["w-[84%]", "w-[52%]"].map((width, i) => (
               <Skeleton key={width} aria-hidden className={cn("skeleton-write h-3 dark:bg-foreground/9!", width)} style={{ animationDelay: `${i * 0.35}s` }} />
@@ -587,15 +543,24 @@ function Reader({
           className={cn(
             "block shrink-0 transition-opacity duration-200 motion-reduce:transition-none",
             fit?.src !== body && "opacity-0",
-            message.html && !message.darkable ? "mx-4 mb-4 w-[calc(100%-2rem)] rounded-xl bg-white ring-1 ring-foreground/6" : "mx-4 w-[calc(100%-2rem)] bg-transparent",
+            message.html && !message.darkable ? "mx-2 mb-4 w-[calc(100%-1rem)] rounded-2xl bg-white ring-1 ring-foreground/6 sm:mx-4 sm:w-[calc(100%-2rem)]" : "mx-2 w-[calc(100%-1rem)] bg-transparent sm:mx-4 sm:w-[calc(100%-2rem)]",
           )}
         />
       )}
-            {children}
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+      {children && <div className="px-2 pt-4 sm:px-4">{children}</div>}
+      {message && !children && (
+        <div className="flex flex-wrap gap-2 px-4 pt-6 sm:px-6">
+          <Button variant="outline" onClick={onReply} className="h-10 gap-2 rounded-full px-4 text-[0.875rem]">
+            <HugeiconsIcon icon={ArrowTurnBackwardIcon} size={16} strokeWidth={1.75} />
+            Reply
+          </Button>
+          <Button variant="outline" onClick={onForward} className="h-10 gap-2 rounded-full px-4 text-[0.875rem]">
+            <HugeiconsIcon icon={ArrowTurnForwardIcon} size={16} strokeWidth={1.75} />
+            Forward
+          </Button>
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -757,7 +722,7 @@ function Composer({
               save();
             }
           }}
-          className={cn("flex flex-col pt-3", inline ? "px-8" : "px-6")}
+          className={cn("flex flex-col pt-3", "px-6")}
         >
           <div className="flex shrink-0 items-center gap-3 border-b border-border/60">
             <label htmlFor="compose-to" className="w-14 shrink-0 text-sm text-faint">
@@ -810,7 +775,7 @@ function Composer({
             areaClassName={inline ? "min-h-56" : "max-h-[50svh] min-h-72 overflow-y-auto sm:min-h-80"}
           />
         </form>
-        <div className={cn("flex items-center justify-between gap-4 border-t py-3", inline ? "px-8" : "px-6")}>
+        <div className="flex items-center justify-between gap-4 px-6 pt-2 pb-4">
           <p className="min-w-0 truncate text-sm" aria-live="polite">
             {error ? (
               <span className="text-alert-ink">{error}</span>
@@ -855,9 +820,9 @@ function Composer({
           event.stopPropagation();
           leave();
         }}
-        className="mt-3 -mb-3 scroll-mb-4 border-t border-border/60 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none"
+        className="surface-field scroll-mb-4 overflow-hidden animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none"
       >
-        <p className="px-8 pt-5 text-[0.8125rem] font-medium text-muted-foreground">{value.inReplyTo ? "Reply" : "Forward"}</p>
+        <p className="px-6 pt-5 text-[0.8125rem] font-medium text-muted-foreground">{value.inReplyTo ? "Reply" : "Forward"}</p>
         {fields}
       </div>
     );
@@ -910,7 +875,6 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
   const [selected, setSelected] = useState<number | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [loading, setLoading] = useState(false);
-  const [shown, setShown] = useState(false);
   const [hidden, setHidden] = useState<Set<number>>(new Set());
   const [read, setRead] = useState<Map<number, boolean>>(new Map());
   const [draft, setDraft] = useState<{ key: number; value: Draft; inline: boolean } | null>(null);
@@ -971,7 +935,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     ),
   ];
 
-  const reveal = useCallback(() => setShown(true), []);
+  const listScroll = useRef(0);
   const write = (value: Draft, inline = false) => setDraft((d) => ({ key: (d?.key ?? 0) + 1, value, inline }));
 
   const open = async (uid: number) => {
@@ -981,7 +945,8 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
       return;
     }
     setDraft((d) => (d?.inline ? null : d));
-    if (selected === null) setShown(false);
+    if (selected === null) listScroll.current = window.scrollY;
+    window.scrollTo({ top: 0 });
     setSelected(uid);
     setMessage(null);
     setLoading(true);
@@ -1000,6 +965,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     setSelected(null);
     setMessage(null);
     requestAnimationFrame(() => {
+      window.scrollTo({ top: listScroll.current });
       const row = document.querySelector<HTMLElement>(`[data-row][data-uid="${uid}"]`);
       row?.focus({ preventScroll: true });
       row?.scrollIntoView({ block: "nearest" });
@@ -1207,22 +1173,10 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
       <ListPage
         title="Mail"
         side="left"
+        card
         summary={summary}
         action={
           <>
-            <HelpButton
-              title="Shortcuts"
-              items={[
-                ["C", "New email"],
-                ["/", "Search"],
-                ["J K", "Move through the list"],
-                ["X", "Select"],
-                ["R", "Reply"],
-                ["E", "Archive"],
-                ["#", "Delete"],
-                ["⌘ Enter", "Send"],
-              ]}
-            />
             <Hint label="New email" keys={["C"]} side="bottom">
               <AddButton onClick={() => write({ ...EMPTY_DRAFT })}>New email</AddButton>
             </Hint>
@@ -1243,7 +1197,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                         onClick={(event) => {
                           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                           event.preventDefault();
-                          if (f.path !== folder.path || listing.query) go(folderHref(f.path), f.path);
+                          if (f.path !== folder.path || listing.query || selected !== null) go(folderHref(f.path), f.path);
                         }}
                         aria-current={current ? "page" : undefined}
                         className={cn(
@@ -1271,7 +1225,46 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
             </Panel>
           </>
         }
+        extra={
+          <Panel title="Shortcuts" icon={KeyboardIcon}>
+              <Keys items={[
+                ["C", "New email"],
+                ["/", "Search"],
+                ["J K", "Move through the list"],
+                ["X", "Select"],
+                ["R", "Reply"],
+                ["E", "Archive"],
+                ["#", "Delete"],
+                ["⌘ Enter", "Send"],
+              ]} />
+            </Panel>
+        }
       >
+      {reading && current ? (
+        <Reader
+          key={current.uid}
+          folder={folder}
+          summary={current}
+          outgoing={outgoing}
+          me={address}
+          message={message?.uid === selected ? message : null}
+          loading={loading}
+          position={position}
+          total={messages.length}
+          onMove={step}
+          onClose={close}
+          onReply={reply}
+          onForward={forward}
+          onUnread={unreadAgain}
+          onArchive={() => remove("archive")}
+          onSpam={() => spamRole && remove(spamRole)}
+          onDelete={() => remove("trash")}
+        >
+          {draft?.inline && (
+            <Composer key={draft.key} inline draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} onChange={() => router.refresh()} />
+          )}
+        </Reader>
+      ) : (
       <div data-mail-app className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-col gap-4 px-4 pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -1393,7 +1386,6 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                       outgoing={outgoing}
                       picking={picking}
                       picked={picked.has(m.uid)}
-                      opening={m.uid === selected && !shown}
                       onOpen={() => open(m.uid)}
                       onPick={(event) => pick(m.uid, event.shiftKey)}
                       onAction={(action) => act(m.uid, action)}
@@ -1419,35 +1411,8 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         )}
         </div>
       </div>
-      </ListPage>
-
-      {reading && current && (
-        <Reader
-          key={current.uid}
-          folder={folder}
-          summary={current}
-          outgoing={outgoing}
-          me={address}
-          message={message?.uid === selected ? message : null}
-          loading={loading}
-          position={position}
-          total={messages.length}
-          onMove={step}
-          onClose={close}
-          onReply={reply}
-          onForward={forward}
-          onUnread={unreadAgain}
-          onArchive={() => remove("archive")}
-          onSpam={() => spamRole && remove(spamRole)}
-          onDelete={() => remove("trash")}
-          pending={!shown}
-          onReady={reveal}
-        >
-          {draft?.inline && (
-            <Composer key={draft.key} inline draft={draft.value} from={address} contacts={contacts} onClose={() => setDraft(null)} onChange={() => router.refresh()} />
-          )}
-        </Reader>
       )}
+      </ListPage>
 
       <ConfirmDelete
         open={doomed !== null}

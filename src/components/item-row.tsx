@@ -42,27 +42,41 @@ export function ListPage({
   aside,
   side = "right",
   bare = false,
+  card = false,
+  bar,
+  extra,
   children,
 }: {
   title: string;
   summary: ReactNode;
   action: ReactNode;
-  aside: ReactNode;
+  aside?: ReactNode;
+  bar?: ReactNode;
+  extra?: ReactNode;
   side?: "left" | "right";
   bare?: boolean;
+  card?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-12 sm:gap-14">
-      <PageHeader title={title} summary={summary} action={action} />
+      <div className="flex flex-col gap-8">
+        <PageHeader title={title} summary={summary} action={action} />
+        {bar}
+      </div>
       <div
         className={cn(
-          "grid items-start gap-10 xl:gap-12",
-          side === "left" ? "lg:grid-cols-[16rem_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_20rem]",
+          "grid gap-10 xl:gap-12", side === "left" ? "items-stretch" : "items-start",
+          aside ? (side === "left" ? "lg:grid-cols-[19rem_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_20rem]") : null,
         )}
       >
-        <div className={cn("-mx-4 flex min-w-0 flex-col", bare ? "gap-12" : "gap-2")}>{children}</div>
-        <aside className={cn("surface-soft flex flex-col gap-9 p-5 sm:p-6", side === "left" && "lg:sticky lg:top-24 lg:order-first")}>{aside}</aside>
+        <div className={cn("flex min-w-0 flex-col", card ? "surface-soft p-2 sm:p-3" : "-mx-4", bare ? "gap-12" : "gap-2")}>{children}</div>
+        {aside && (
+          <aside className={cn("flex min-w-0 flex-col gap-4", side === "left" && "lg:order-first")}>
+            <div className={cn("surface-soft flex flex-col gap-9 p-5 sm:p-6", side === "left" && "flex-1")}>{aside}</div>
+            {extra && <div className="surface-soft flex flex-col gap-9 p-5 sm:p-6">{extra}</div>}
+          </aside>
+        )}
       </div>
     </div>
   );

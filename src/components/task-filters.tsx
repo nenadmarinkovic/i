@@ -156,7 +156,7 @@ export function SearchField({
         placeholder={placeholder}
         aria-label={placeholder}
         className={cn(
-          "rounded-full border-transparent bg-tint pr-10 pl-10 shadow-none hover:bg-tint-strong focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden",
+          "rounded-full pr-10 pl-10 hover:border-foreground/15 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden",
           compact ? "h-8 text-[0.8125rem]" : "h-10 text-[0.9375rem]",
         )}
       />

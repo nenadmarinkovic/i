@@ -1,12 +1,17 @@
 import {
   Alert02Icon,
   ArrowUpRight01Icon,
+  ArrowDataTransferVerticalIcon,
   CheckmarkCircle02Icon,
   ComputerIcon,
+  CpuIcon,
+  HardDriveIcon,
+  RamMemoryIcon,
+  ServerStack02Icon,
 } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { format, formatDistanceStrict } from "date-fns";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { ListPage, Panel } from "@/components/item-row";
 import { SECTION_TITLE } from "@/components/section";
@@ -90,17 +95,20 @@ function Dot({ tone }: { tone: Level }) {
   );
 }
 
-function Meter({ value, tone }: { value: number; tone: Level }) {
+function toneColor(tone: Level) {
+  return tone === "bad" ? "var(--alert)" : tone === "warn" ? "var(--caution)" : "var(--live)";
+}
+
+function Meter({ value, color }: { value: number; color: string }) {
+  const width = Math.min(100, Math.max(0, value * 100));
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+    <div
+      className="h-2 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--meter)_14%,transparent)]"
+      style={{ "--meter": color } as CSSProperties}
+    >
       <div
-        className={cn(
-          "h-full rounded-full transition-[width] duration-500 ease-out",
-          tone === "ok" && "bg-foreground/55",
-          tone === "warn" && "bg-caution",
-          tone === "bad" && "bg-alert",
-        )}
-        style={{ width: `${Math.min(100, Math.max(0, value * 100))}%` }}
+        className="h-full rounded-full bg-linear-to-r from-[color-mix(in_oklab,var(--meter)_55%,transparent)] to-(--meter) transition-[width] duration-500 ease-out"
+        style={{ width: `${width > 0 ? Math.max(width, 2) : 0}%` }}
       />
     </div>
   );
@@ -137,20 +145,34 @@ function Gauge({
   fraction,
   tone,
   detail,
+  icon,
 }: {
   label: string;
   value: string;
   fraction: number;
   tone: Level;
   detail: ReactNode;
+  icon: IconSvgElement;
 }) {
+  const color = toneColor(tone);
   return (
-    <div className="flex flex-col gap-2.5 px-4 py-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="text-[0.9375rem]">{label}</span>
-        <span className={cn("figure text-xl", tone === "bad" && "text-alert-ink")}>{value}</span>
+    <div className="surface-soft flex flex-col gap-4 p-5" style={{ "--meter": color } as CSSProperties}>
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint text-muted-foreground">
+          <HugeiconsIcon icon={icon} size={18} strokeWidth={1.8} aria-hidden />
+        </span>
+        <span className="min-w-0 truncate text-[0.9375rem] font-medium">{label}</span>
+        <span
+          className={cn(
+            "figure ml-auto text-2xl",
+            tone === "bad" && "text-alert-ink",
+            tone === "warn" && "text-caution-ink",
+          )}
+        >
+          {value}
+        </span>
       </div>
-      <Meter value={fraction} tone={tone} />
+      <Meter value={fraction} color={color} />
       <div className="truncate text-[0.8125rem] text-faint">{detail}</div>
     </div>
   );
@@ -227,6 +249,7 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
         <Gauge
           key={d.path}
           label={host.disks.length > 1 ? `Disk · ${d.label}` : "Disk"}
+          icon={HardDriveIcon}
           value={percent(used)}
           fraction={used}
           tone={diskTone(used)}
@@ -237,6 +260,7 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
     <Gauge
       key="memory"
       label="Memory"
+      icon={RamMemoryIcon}
       value={percent(mem)}
       fraction={mem}
       tone={worst([memTone(mem), memPressureTone(host)])}
@@ -250,6 +274,7 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
     <Gauge
       key="cpu"
       label="CPU"
+      icon={CpuIcon}
       value={host.cpu === null ? "—" : percent(host.cpu)}
       fraction={host.cpu ?? 0}
       tone={loadTone(host)}
@@ -262,6 +287,7 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
       <Gauge
         key="swap"
         label="Swap"
+        icon={ServerStack02Icon}
         value={percent(used)}
         fraction={used}
         tone={swapTone(host)}
@@ -277,6 +303,7 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
       <Gauge
         key="traffic"
         label="Traffic this month"
+        icon={ArrowDataTransferVerticalIcon}
         value={percent(outgoing / included)}
         fraction={outgoing / included}
         tone={trafficTone(hetzner)}
@@ -290,7 +317,7 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
       title="Resources"
       note={host.local ? `this ${host.local.kind}` : `up ${formatUptime(host.uptime)}`}
     >
-      <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">{gauges}</div>
+      <div className="grid gap-3 sm:grid-cols-2">{gauges}</div>
     </Section>
   );
 }

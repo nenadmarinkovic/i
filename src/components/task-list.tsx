@@ -12,6 +12,7 @@ import {
   Search01Icon,
   Sun03Icon,
   SunriseIcon,
+  KeyboardIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useDeferredValue, useEffect, useState } from "react";
@@ -20,10 +21,10 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import {
   Empty,
   Group,
+  Keys,
   ListPage,
   Panel,
 } from "@/components/item-row";
-import { HelpButton } from "@/components/help-button";
 import { QuickAdd } from "@/components/quick-add";
 import {
   ALL,
@@ -245,6 +246,7 @@ export function TaskList({
 
   return (
     <ListPage
+      card
       title="Tasks"
       summary={
         open.length === 0
@@ -262,21 +264,6 @@ export function TaskList({
       }
       action={
         <>
-          <HelpButton
-            title="Typing a task"
-            items={[
-              ["fri", "Due a weekday"],
-              ["at 15:00", "Today at a time"],
-              ["in 2h", "In a while"],
-              ["24.12 9am", "A date"],
-              ["every mon 9:00", "Repeating"],
-              ["!high", "Priority"],
-              ["#home", "Project"],
-              ["N", "New task"],
-              ["/", "Search"],
-              ["⌘K", "Everything else"],
-            ]}
-          />
           <QuickAdd projects={projects} />
         </>
       }
@@ -320,6 +307,22 @@ export function TaskList({
           )}
           <MacStatus mac={mac} />
         </>
+      }
+      extra={
+        <Panel title="Typing a task" icon={KeyboardIcon}>
+              <Keys items={[
+              ["fri", "Due a weekday"],
+              ["at 15:00", "Today at a time"],
+              ["in 2h", "In a while"],
+              ["24.12 9am", "A date"],
+              ["every mon 9:00", "Repeating"],
+              ["!high", "Priority"],
+              ["#home", "Project"],
+              ["N", "New task"],
+              ["/", "Search"],
+              ["⌘K", "Everything else"],
+            ]} />
+            </Panel>
       }
     >
       {sorted.length > 0 && (

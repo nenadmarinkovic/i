@@ -205,7 +205,7 @@ export default function ChatPanel({
         )}
       </div>
 
-      <form onSubmit={onSubmit} className="flex shrink-0 items-end gap-3 pr-4 pl-5.5">
+      <form onSubmit={onSubmit} className="surface-field mx-3 mb-3 flex shrink-0 items-end gap-3 rounded-[1.375rem] pr-2 pl-4 transition-shadow focus-within:shadow-[inset_0_0_0_1px_var(--ring),var(--field-shadow)]">
         <Textarea
           ref={inputRef}
           value={input}
@@ -214,9 +214,9 @@ export default function ChatPanel({
           rows={1}
           placeholder="Ask anything"
           aria-label="Message"
-          className="max-h-40 min-h-16 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-4.75 text-[1.0625rem] leading-snug shadow-none placeholder:text-faint focus-visible:ring-0 md:text-[1.0625rem] dark:bg-transparent"
+          className="max-h-40 min-h-13 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-3.5 text-[1.0625rem] leading-snug shadow-none placeholder:text-faint focus-visible:ring-0 md:text-[1.0625rem] dark:bg-transparent"
         />
-        <div className="mb-3.5 flex h-9 shrink-0 items-center">
+        <div className="mb-2 flex h-9 shrink-0 items-center">
           {busy ? (
             <Button
               type="button"
