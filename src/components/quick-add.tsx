@@ -53,6 +53,24 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
   const now = new Date();
   const today = localDay(now);
   const tagged = parseProject(text);
+  const typing = /(?:^|\s)#([\p{L}\p{N}_-]+)$/u.exec(text)?.[1] ?? "";
+  const tagOf = (name: string) => name.trim().replace(/\s+/g, "-");
+  const known = typing
+    ? projects.filter((p) => tagOf(p).toLowerCase().startsWith(typing.toLowerCase()))
+    : [];
+  const guess = known.find((p) => tagOf(p).toLowerCase() === typing.toLowerCase()) ?? known[0];
+  const ghost = guess ? tagOf(guess).slice(typing.length) : "";
+  const complete = () => {
+    if (!guess) return false;
+    setText(`${text.slice(0, text.length - typing.length)}${tagOf(guess)} `);
+    return true;
+  };
+  const named = (name: string | null) =>
+    name === null
+      ? null
+      : (projects.find((p) => p.toLowerCase() === name.toLowerCase()) ??
+        (known.length > 0 && name.toLowerCase() === typing.replace(/[_-]+/g, " ").toLowerCase() ? guess : undefined) ??
+        name);
   const flagged = parsePriority(tagged.text);
   const when = parseWhen(flagged.text, now);
   const trimmed = (when.text || tagged.text).trim();
@@ -62,7 +80,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
     time: time !== undefined ? time : when.time,
     repeat: repeat !== undefined ? repeat : when.repeat,
     priority: priority ?? flagged.priority ?? 0,
-    project: project !== undefined ? project : (projects.find((p) => p.toLowerCase() === tagged.project?.toLowerCase()) ?? tagged.project),
+    project: project !== undefined ? project : named(tagged.project),
   };
   const dated = values.day !== null;
 
@@ -121,6 +139,17 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
           Type the task. Dates, times, !priority and #project in the text are picked up.
         </DialogDescription>
         <form id="quick-add" onSubmit={onSubmit} className="flex flex-col gap-5 px-6 pt-6 pb-5">
+          <div className="relative">
+          {ghost && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 overflow-hidden text-[1.375rem] leading-tight tracking-tight whitespace-pre"
+            >
+              <span className="invisible">{text}</span>
+              <span className="text-faint">{ghost}</span>
+              <Kbd className="ml-2 -translate-y-0.5 align-middle">Tab</Kbd>
+            </div>
+          )}
           <input
             ref={inputRef}
             autoFocus
@@ -130,6 +159,12 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
               setAdded(null);
             }}
             onKeyDown={(event) => {
+              const atEnd = event.currentTarget.selectionStart === text.length;
+              if (ghost && atEnd && (event.key === "Tab" || event.key === "ArrowRight") && !event.shiftKey) {
+                event.preventDefault();
+                complete();
+                return;
+              }
               if (event.key === "Enter" && (event.shiftKey || event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
                 submit(true);
@@ -138,8 +173,9 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
             placeholder="Call the bank fri 10:00 #home"
             maxLength={300}
             aria-label="Task"
-            className="w-full bg-transparent text-[1.375rem] leading-tight tracking-tight outline-none placeholder:text-faint"
+            className="relative w-full bg-transparent text-[1.375rem] leading-tight tracking-tight outline-none placeholder:text-faint"
           />
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <DateField
               value={values.day}

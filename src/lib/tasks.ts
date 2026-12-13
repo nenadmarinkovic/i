@@ -47,6 +47,7 @@ export function addTask(
   anchor: number | null = null,
 ) {
   insert.run(id, text, day, day ? time : null, day ? repeat : null, priority, project, day && repeat ? anchor : null, new Date().toISOString());
+  remember(project);
 }
 
 const update = db.prepare(`
@@ -57,6 +58,7 @@ const update = db.prepare(`
 
 export function updateTask(id: string, day: string | null, time: string | null, repeat: Repeat | null, priority: Priority, project: string | null) {
   update.run({ id, day, time: day ? time : null, repeat: day ? repeat : null, priority, project });
+  remember(project);
 }
 
 const byId = db.prepare(
@@ -126,6 +128,7 @@ const setProject = db.prepare("UPDATE tasks SET project = ? WHERE id = ?");
 export function moveTask(id: string, project: string | null, ids: string[]) {
   setProject.run(project, id);
   reorderRows("tasks", ids);
+  remember(project);
 }
 
 export function deleteTasks(ids: string[]) {
@@ -166,6 +169,30 @@ export function markTaskDone(id: string) {
 
 const named = db.prepare("SELECT project FROM tasks WHERE project IS NOT NULL GROUP BY project ORDER BY MAX(created_at) DESC");
 
+const readKnown = db.prepare("SELECT value FROM settings WHERE key = 'projects.known'");
+const writeKnown = db.prepare(
+  "INSERT INTO settings (key, value) VALUES ('projects.known', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+);
+
+function known(): string[] {
+  const row = readKnown.get() as { value: string } | undefined;
+  try {
+    const list: unknown = row ? JSON.parse(row.value) : [];
+    return Array.isArray(list) ? list.filter((p): p is string => typeof p === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(project: string | null) {
+  if (!project) return;
+  const list = known();
+  if (list.some((p) => p.toLowerCase() === project.toLowerCase())) return;
+  writeKnown.run(JSON.stringify([...list, project].slice(-200)));
+}
+
 export function projects(): string[] {
-  return (named.all() as Array<{ project: string }>).map((row) => row.project);
+  const used = (named.all() as Array<{ project: string }>).map((row) => row.project);
+  const seen = new Set(used.map((p) => p.toLowerCase()));
+  return [...used, ...known().filter((p) => !seen.has(p.toLowerCase()))];
 }
