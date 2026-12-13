@@ -23,7 +23,6 @@ import {
 import Markdown from "react-markdown";
 
 import { Button } from "@/components/ui/button";
-import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -120,7 +119,7 @@ export default function ChatPanel({
           : "pointer-events-none translate-y-full opacity-0 sm:translate-y-3 sm:scale-95",
       )}
     >
-      <header className="flex h-15 shrink-0 items-center gap-1 border-b pr-3 pl-5.5">
+      <header className="flex h-15 shrink-0 items-center gap-1 pr-3 pl-5.5">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <HugeiconsIcon icon={AiMagicIcon} size={18} strokeWidth={1.75} className="shrink-0 text-live-ink" />
           <p className="text-[0.9375rem] font-medium">Ask</p>
@@ -158,7 +157,7 @@ export default function ChatPanel({
         className="flex-1 overflow-y-auto scrollbar-stable overscroll-contain px-3 pb-3"
       >
         {hasMessages ? (
-          <div className="flex flex-col gap-4 px-3 pt-1 pb-2">
+          <div className="flex flex-col gap-5 px-3 pt-3 pb-2">
             {messages.map((m, i) =>
               m.role === "user" ? (
                 <p
@@ -227,17 +226,16 @@ export default function ChatPanel({
             >
               <HugeiconsIcon icon={StopIcon} strokeWidth={2} />
             </Button>
-          ) : input.trim() ? (
+          ) : (
             <Button
               type="submit"
               size="icon"
               aria-label="Send"
-              className="size-9 animate-in rounded-full transition-[background-color,scale] duration-150 zoom-in-90 fade-in hover:bg-primary/85 active:scale-[0.94]"
+              disabled={!input.trim()}
+              className="size-9 rounded-full transition-[background-color,scale,opacity] duration-150 hover:bg-primary/85 active:scale-[0.94] disabled:bg-tint-strong disabled:text-faint disabled:opacity-100"
             >
               <HugeiconsIcon icon={ArrowUp02Icon} strokeWidth={2.25} />
             </Button>
-          ) : (
-            <Kbd className="max-sm:hidden">Esc</Kbd>
           )}
         </div>
       </form>

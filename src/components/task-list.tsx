@@ -151,6 +151,8 @@ export function TaskList({
       matchesProject(t, project) &&
       matchesPriority(t, priority),
   );
+  const manual = (a: Task, b: Task) =>
+    Number(a.done) - Number(b.done) || byPosition(a, b);
   const byPriority = (a: Task, b: Task) =>
     Number(a.done) - Number(b.done) ||
     byPosition(a, b) ||
@@ -194,13 +196,13 @@ export function TaskList({
       key: slug(name),
       label: name,
       icon: Folder01Icon,
-      items: visible.filter((t) => t.project === name),
+      items: visible.filter((t) => t.project === name).sort(manual),
     })),
     {
       key: "none",
       label: "No project",
       icon: InfinityIcon,
-      items: visible.filter((t) => t.project === null),
+      items: visible.filter((t) => t.project === null).sort(manual),
     },
   ].filter((group) => group.items.length > 0);
   const shown = by === "project" ? byProject : groups;
@@ -222,7 +224,7 @@ export function TaskList({
   const picked = visible.filter((t) => selection.ids.has(t.id));
   const allPicked = visible.length > 0 && picked.length === visible.length;
   const { active: selecting, stop: stopSelecting } = selection;
-  const sortable = by === "date" && !selecting;
+  const sortable = !selecting;
 
   useEffect(() => {
     if (!selecting) return;

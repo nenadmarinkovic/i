@@ -95,6 +95,7 @@ export function SortableList({
 
   const settle = () => {
     droppedAt.current = Date.now();
+    delete document.documentElement.dataset.sorting;
     requestAnimationFrame(() => requestAnimationFrame(() => setActive(false)));
   };
 
@@ -123,7 +124,10 @@ export function SortableList({
         id={id}
         sensors={sensors}
         collisionDetection={closestCenter}
-        onDragStart={() => setActive(true)}
+        onDragStart={() => {
+          document.documentElement.dataset.sorting = "";
+          setActive(true);
+        }}
         onDragEnd={onDragEnd}
         onDragCancel={settle}
       >

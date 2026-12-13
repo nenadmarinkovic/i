@@ -498,7 +498,7 @@ export function PriorityField({
           key={p.value}
           value={String(p.value)}
           aria-label={`${p.label} priority`}
-          className="h-8 gap-1.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-tint aria-pressed:bg-(--segment) aria-pressed:shadow-(--segment-shadow) aria-pressed:font-medium aria-pressed:text-foreground"
+          className="h-8 gap-1.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-tint aria-pressed:bg-(--segment-on) aria-pressed:shadow-(--segment-shadow) aria-pressed:font-medium aria-pressed:text-foreground"
         >
           <HugeiconsIcon
             icon={Flag02Icon}

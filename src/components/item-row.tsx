@@ -231,7 +231,8 @@ function ItemRowView({
         className={cn(
           "group/row relative flex min-h-13 items-center gap-3.5 rounded-xl pr-4 pl-2 transition-colors hover:bg-tint",
           selecting && "cursor-pointer select-none",
-          (selected || drag?.dragging) && "bg-tint-strong hover:bg-tint-strong",
+          selected && "bg-tint-strong hover:bg-tint-strong",
+          drag?.dragging && "bg-(--segment-on) shadow-[0_8px_24px_-6px_rgb(0_0_0/0.18),0_0_0_1px_var(--field-ring)] hover:bg-(--segment-on)",
         )}
       >
         {drag ? (

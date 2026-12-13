@@ -20,7 +20,7 @@ export function TabPill({
       style={{ borderRadius: 9999 }}
       className={
         raised
-          ? "absolute inset-0 -z-10 bg-(--segment) shadow-(--segment-shadow)"
+          ? "absolute inset-0 -z-10 bg-(--segment-on) shadow-(--segment-shadow)"
           : "absolute inset-0 -z-10 bg-tint-strong"
       }
     />
