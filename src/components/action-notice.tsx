@@ -44,13 +44,13 @@ export function ActionNotice() {
       role="status"
       aria-live="polite"
       className={cn(
-        "fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground py-2 text-sm text-background transition-[opacity,translate] duration-200 motion-reduce:transition-none",
-        notice?.action ? "pr-1.5 pl-4 py-1.5" : "px-4",
-        visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
+        "surface-float fixed top-29 left-1/2 z-60 flex h-11 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full text-sm font-medium text-foreground transition-[opacity,translate] duration-200 motion-reduce:transition-none sm:top-21",
+        notice?.action ? "pr-1.5 pl-5" : "px-5",
+        visible ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0",
         !action && "pointer-events-none",
       )}
     >
-      <span>{notice?.message}</span>
+      <span className="truncate">{notice?.message}</span>
       {notice?.action && (
         <button
           type="button"
@@ -60,7 +60,7 @@ export function ActionNotice() {
             setVisible(false);
             action.run();
           }}
-          className="ml-2 h-7 rounded-full px-3 font-medium text-background outline-none transition-colors hover:bg-background/15 focus-visible:bg-background/15"
+          className="ml-2 h-8 rounded-full px-3.5 font-medium text-live-ink outline-none transition-colors hover:bg-tint focus-visible:bg-tint"
         >
           {notice.action.label}
         </button>

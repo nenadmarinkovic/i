@@ -111,7 +111,7 @@ export default function ChatPanel({
       aria-hidden={!open}
       inert={!open}
       className={cn(
-        "fixed z-[55] flex flex-col overflow-hidden surface-float text-popover-foreground",
+        "fixed z-55 flex flex-col overflow-hidden surface-float text-popover-foreground",
         "inset-x-0 bottom-0 h-[min(38rem,85svh)] rounded-t-3xl",
         "sm:inset-x-auto sm:right-6 sm:bottom-22 sm:h-[min(36rem,calc(100svh-8rem))] sm:w-104 sm:rounded-3xl",
         "origin-bottom transition-[opacity,translate,scale] duration-300 ease-mac sm:origin-bottom-right",

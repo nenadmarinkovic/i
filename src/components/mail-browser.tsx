@@ -300,7 +300,7 @@ function Row({
               {shortDate(message.date)}
             </span>
           </span>
-          <span className={cn("min-w-0 flex-1 truncate text-[0.9375rem]", opening && "shimmer-text [&_*]:text-transparent!")}>
+          <span className={cn("min-w-0 flex-1 truncate text-[0.9375rem]", opening && "shimmer-text **:text-transparent!")}>
             <span className={message.seen ? "text-foreground/80" : "font-medium text-foreground"}>{subject}</span>
             {message.preview && <span className="text-faint"> — {message.preview}</span>}
           </span>
@@ -445,7 +445,7 @@ function Reader({
       aria-label={head.subject || "(no subject)"}
       className="flex min-w-0 flex-col outline-none animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none"
     >
-      <div className="sticky top-[4.75rem] z-10 flex items-center justify-between gap-3 rounded-2xl bg-(--soft-solid) px-1 py-1 sm:top-[5.25rem]">
+      <div className="sticky top-19 z-10 flex items-center justify-between gap-3 rounded-2xl bg-(--soft-solid) px-1 py-1 sm:top-21">
         <div className="flex min-w-0 items-center gap-0.5">
           <Hint label="Back to list" keys={["Esc"]} side="bottom">
             <button

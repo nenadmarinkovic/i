@@ -123,7 +123,7 @@ export function Chat() {
         aria-label={open ? "Close chat" : "Ask"}
         title={open ? "Close" : "Ask"}
         className={cn(
-          "fixed right-4 bottom-4 z-[56] size-12 touch-manipulation rounded-full p-0 sm:right-6 sm:bottom-6",
+          "fixed right-4 bottom-4 z-56 size-12 touch-manipulation rounded-full p-0 sm:right-6 sm:bottom-6",
           "transition-[scale,opacity] duration-200 ease-out hover:bg-primary hover:opacity-90 active:scale-[0.97]",
           open && "max-sm:pointer-events-none max-sm:scale-90 max-sm:opacity-0",
         )}
