@@ -84,6 +84,28 @@ function who(address: Address) {
   return address.name || address.address || "Unknown";
 }
 
+function initials(address: Address | undefined) {
+  const source = (address?.name || address?.address || "?").replace(/["']/g, "").trim();
+  const words = source.includes("@") ? [source] : source.split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? "?").slice(0, 1);
+  return letters.toUpperCase();
+}
+
+function Avatar({ address, size = "sm", strong = false }: { address: Address | undefined; size?: "sm" | "lg"; strong?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full font-medium tracking-tight transition-colors",
+        size === "lg" ? "size-11 text-[0.9375rem]" : "size-8 text-xs",
+        strong ? "bg-live text-white" : "bg-live-soft text-live-ink",
+      )}
+    >
+      {initials(address)}
+    </span>
+  );
+}
+
 function full(address: Address) {
   return address.name ? `${address.name} <${address.address}>` : address.address;
 }
@@ -259,6 +281,7 @@ function Row({
         className={cn(
           "relative flex w-full items-start gap-4 rounded-xl py-3 text-left outline-none transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35 active:bg-tint-strong sm:items-center",
           picking ? "pr-4 pl-13 select-none" : "pr-14 pl-4",
+          "py-2.5",
           picked && "bg-tint-strong hover:bg-tint-strong focus-visible:bg-tint-strong",
           opening && "bg-tint",
         )}
@@ -269,6 +292,7 @@ function Row({
             <span className="sr-only">Unread, </span>
           </>
         )}
+        {!picking && <Avatar address={outgoing ? message.to[0] : message.from} strong={!message.seen} />}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-5">
           <span className="flex min-w-0 items-baseline justify-between gap-3 sm:w-44 sm:shrink-0">
             <span className={cn("truncate text-[0.9375rem]", message.seen ? "text-muted-foreground" : "font-semibold text-foreground")}>{name}</span>
@@ -459,7 +483,8 @@ function Reader({
       </div>
       <div className="flex min-w-0 shrink-0 flex-col gap-2.5 px-4 pt-6 pb-6 sm:px-6">
         <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em] text-pretty wrap-break-word">{head.subject || "(no subject)"}</h2>
-        <div className="flex min-w-0 items-center gap-3 pt-1">
+        <div className="flex min-w-0 items-center gap-3.5 pt-2">
+          <Avatar address={outgoing ? head.to[0] : head.from} size="lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4">
               <p className="group/sender min-w-0 truncate text-[0.9375rem] text-foreground" title={person.address}>

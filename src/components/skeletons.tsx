@@ -209,18 +209,24 @@ export function SitesSkeleton() {
     <Loading label="Loading sites">
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle action="w-28" />
-        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
-          <div className="-mx-4 flex flex-col gap-1">
-            {["w-32", "w-44", "w-28", "w-40", "w-36"].map((width, i) => (
-              <div
-                key={i}
-                className="grid grid-cols-[0.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-4 py-4"
-              >
-                <Skeleton className="size-2 rounded-full" />
-                <Skeleton className={cn("h-4", width)} />
-                <Skeleton className="h-3.5 w-14" />
-                <span />
-                <Skeleton className="h-3.5 w-3/5" />
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] xl:gap-12">
+          <div className="grid gap-3 md:grid-cols-2">
+            {["w-24", "w-20", "w-16", "w-28"].map((width, i) => (
+              <div key={i} className="surface-soft flex flex-col gap-4 p-5">
+                <div className="flex items-start gap-3.5">
+                  <Skeleton className="size-11 rounded-2xl" />
+                  <div className="flex flex-1 flex-col gap-2 pt-1">
+                    <Skeleton className={cn("h-4", width)} />
+                    <Skeleton className="h-3.5 w-40" />
+                  </div>
+                  <Skeleton className="h-5 w-12 rounded-full" />
+                </div>
+                <Skeleton className="h-4 w-4/5" />
+                <div className="flex gap-4">
+                  <Skeleton className="h-3.5 w-14" />
+                  <Skeleton className="h-3.5 w-10" />
+                  <Skeleton className="h-3.5 w-16" />
+                </div>
               </div>
             ))}
           </div>

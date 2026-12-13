@@ -23,12 +23,18 @@ const known = db.prepare(
 
 const pending = new Map<string, Promise<Favicon>>();
 
+const siteHosts: Set<string> = ((globalThis as { __siteHosts?: Set<string> }).__siteHosts ??= new Set());
+
+export function allowSiteHosts(hosts: string[]) {
+  for (const host of hosts) siteHosts.add(host.toLowerCase());
+}
+
 export function isAllowedHost(host: string) {
   if (!/^[a-z0-9.-]+$/i.test(host) || isIP(host) || !host.includes("."))
     return false;
   if (/(^|\.)(localhost|local|internal|lan|home|arpa)$/i.test(host))
     return false;
-  return Boolean(known.get(host, host, host, host));
+  return siteHosts.has(host) || Boolean(known.get(host, host, host, host));
 }
 
 async function readCapped(response: Response, cap: number, truncate = false) {

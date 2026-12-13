@@ -1,21 +1,27 @@
 import {
   Alert02Icon,
   AnalyticsUpIcon,
+  ArrowUpRight01Icon,
   CheckmarkCircle02Icon,
+  Clock01Icon,
   CloudServerIcon,
   Database01Icon,
   GitBranchIcon,
+  GitCommitIcon,
   LinkSquare02Icon,
   Loading03Icon,
   PackageIcon,
+  SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { format } from "date-fns";
+import type { ReactNode } from "react";
 
 import { CommitMessage } from "@/components/commit-message";
 import { Empty, ListPage, Numbers, Panel } from "@/components/item-row";
 import { Badge } from "@/components/ui/badge";
 import { Poll, RefreshButton } from "@/components/refresh-button";
+import { SiteFavicon } from "@/components/site-favicon";
 import {
   fetchDokploySnapshot,
   getDokployConfig,
@@ -23,6 +29,7 @@ import {
   type DokployServiceType,
   type DokployStatus,
 } from "@/lib/dokploy";
+import { allowSiteHosts } from "@/lib/favicons";
 import { certificatesFor, type Certificate } from "@/lib/machine";
 import { certIssue } from "@/lib/ops-findings";
 import { cn } from "@/lib/utils";
@@ -231,71 +238,70 @@ function servicePart(s: DokployService): Part {
   };
 }
 
-function StatusDot({ state, className }: { state: SiteState; className?: string }) {
-  const label = STATE_LABEL[state];
+const STATE_PILL: Record<SiteState, { text: string; variant: "positive" | "live" | "alert" | "caution" | "outline" }> = {
+  healthy: { text: "Live", variant: "positive" },
+  deploying: { text: "Deploying", variant: "live" },
+  failed: { text: "Failed", variant: "alert" },
+  alert: { text: "Domain issue", variant: "alert" },
+  caution: { text: "Renew soon", variant: "caution" },
+  stopped: { text: "Stopped", variant: "outline" },
+};
+
+function StatePill({ state }: { state: SiteState }) {
+  const pill = STATE_PILL[state];
   return (
-    <span title={label} className={cn("relative flex size-2 items-center justify-center", className)}>
-      <span className="sr-only">{label}</span>
-      {state === "deploying" && (
-        <span className="absolute -inset-1 animate-ping rounded-full bg-live/40 motion-reduce:animate-none" />
+    <Badge variant={pill.variant} title={STATE_LABEL[state]} className={cn("shrink-0 gap-1.5", state === "stopped" && "text-muted-foreground")}>
+      {state === "deploying" ? (
+        <HugeiconsIcon icon={Loading03Icon} strokeWidth={2} className="animate-spin motion-reduce:animate-none" />
+      ) : state === "failed" ? (
+        <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} />
+      ) : (
+        <span aria-hidden className="relative flex size-1.5">
+          {state === "healthy" && (
+            <span className="absolute inset-0 animate-ping rounded-full bg-positive/60 [animation-duration:2.4s] motion-reduce:animate-none" />
+          )}
+          <span className="relative size-1.5 rounded-full bg-current" />
+        </span>
       )}
-      <span
-        aria-hidden
-        className={cn(
-          "relative size-2 rounded-full",
-          state === "healthy" && "bg-foreground/25",
-          state === "deploying" && "bg-live",
-          (state === "failed" || state === "alert") && "bg-alert",
-          state === "caution" && "bg-caution",
-          state === "stopped" && "border-[1.5px] border-foreground/25",
-        )}
-      />
-    </span>
+      {pill.text}
+    </Badge>
   );
 }
 
-function StateTags({ state, issues }: { state: SiteState; issues: Issue[] }) {
+const CHIP = "inline-flex max-w-full min-w-0 items-center gap-1.5";
+
+function Chip({
+  icon,
+  children,
+  title,
+  className,
+}: {
+  icon: IconSvgElement;
+  children: ReactNode;
+  title?: string;
+  className?: string;
+}) {
   return (
-    <>
-      {state === "failed" && (
-        <Badge variant="alert" className="gap-1">
-          <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} />
-          Failed
-        </Badge>
-      )}
-      {state === "deploying" && (
-        <Badge variant="live" className="gap-1">
-          <HugeiconsIcon icon={Loading03Icon} strokeWidth={2} className="animate-spin motion-reduce:animate-none" />
-          Deploying
-        </Badge>
-      )}
-      {state === "stopped" && (
-        <Badge variant="outline" className="text-muted-foreground">
-          Stopped
-        </Badge>
-      )}
-      {issues.map((issue) => (
-        <Badge key={issue.text} variant={issue.tone} title={issue.hosts.join(", ")} className="max-w-full">
-          <span className="truncate">{issue.text}</span>
-        </Badge>
-      ))}
-    </>
+    <span title={title} className={cn(CHIP, className)}>
+      <HugeiconsIcon icon={icon} size={13} strokeWidth={1.75} className="shrink-0 opacity-70" />
+      <span className="truncate">{children}</span>
+    </span>
   );
 }
 
 function PartItem({ part }: { part: Part }) {
   const content = (
     <>
-      <HugeiconsIcon icon={part.icon} size={14} strokeWidth={1.75} className="shrink-0 opacity-70" />
+      <HugeiconsIcon icon={part.icon} size={13} strokeWidth={1.75} className="shrink-0 opacity-70" />
       <span className="truncate">{part.text}</span>
       {part.failed && <span className="shrink-0 font-medium">failed</span>}
       {part.deploying && <span className="shrink-0 font-medium">deploying</span>}
     </>
   );
   const className = cn(
-    "inline-flex max-w-full min-w-0 items-center gap-1.5",
+    CHIP,
     part.failed && "text-alert-ink",
-    part.deploying && "text-foreground",
+    part.deploying && "text-live-ink",
   );
   if (part.href)
     return (
@@ -314,6 +320,22 @@ function PartItem({ part }: { part: Part }) {
       {content}
     </span>
   );
+}
+
+function daysLeft(cert: Certificate, now: number) {
+  if (!cert.validTo) return null;
+  const end = Date.parse(cert.validTo);
+  return Number.isFinite(end) ? Math.floor((end - now) / 86_400_000) : null;
+}
+
+function siteCert(group: ProjectGroup, certs: Map<string, Certificate>, now: number) {
+  const days = group.services
+    .flatMap((s) => s.domains)
+    .map((d) => certs.get(d.host))
+    .filter((c): c is Certificate => !!c)
+    .map((c) => daysLeft(c, now))
+    .filter((d): d is number => d !== null);
+  return days.length > 0 ? Math.min(...days) : null;
 }
 
 function siteIssues(group: ProjectGroup, certs: Map<string, Certificate>, now: number): Issue[] {
@@ -336,21 +358,22 @@ function siteId(group: ProjectGroup) {
   return `site-${group.id.replace(/[^\w-]/g, "")}`;
 }
 
-function ProjectRow({
+function SiteCard({
   group,
   dokployUrl,
   now,
   issues,
+  certDays,
 }: {
   group: ProjectGroup;
   dokployUrl: string;
   now: number;
   issues: Issue[];
+  certDays: number | null;
 }) {
   const live = liveSite(group);
   const dokploy = projectUrl(dokployUrl, group);
-  const status = projectStatus(group);
-  const state = siteState(status, issues);
+  const state = siteState(projectStatus(group), issues);
   const primary = primaryService(group);
   const activity = lastActivity(group);
   const commit = primary?.lastDeploy?.title;
@@ -360,22 +383,77 @@ function ProjectRow({
   return (
     <li
       id={siteId(group)}
-      className="group/project relative grid scroll-mt-24 grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 px-4 py-4"
+      className={cn(
+        "group/site surface-soft flex min-w-0 scroll-mt-24 flex-col gap-4 p-5 transition-shadow",
+        state === "failed" && "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--alert)_35%,transparent)]",
+        state === "deploying" && "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--live)_35%,transparent)]",
+      )}
     >
-      <StatusDot state={state} className="-translate-y-px self-center" />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="truncate text-[0.9375rem] font-medium">{group.name}</h2>
-        <StateTags state={state} issues={issues} />
+      <div className="flex items-start gap-3.5">
+        <SiteFavicon host={live?.host ?? null} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+          <h2 className="truncate text-base font-medium">{group.name}</h2>
+          {live ? (
+            <a
+              href={live.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(LINK, "group/host inline-flex min-w-0 items-center gap-1 self-start text-sm text-live-ink hover:text-live-ink")}
+            >
+              <span className="truncate">{live.host}</span>
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                size={14}
+                strokeWidth={2}
+                className="shrink-0 transition-transform group-hover/host:translate-x-0.5 group-hover/host:-translate-y-0.5"
+              />
+            </a>
+          ) : (
+            <span className="text-sm text-faint">No public domain</span>
+          )}
+        </div>
+        <StatePill state={state} />
       </div>
-      <div className="flex items-center gap-2">
+      {commit && commit !== "Manual deployment" ? (
+        <div className="flex min-w-0 items-center gap-2 text-sm">
+          <HugeiconsIcon icon={GitCommitIcon} size={15} strokeWidth={1.75} className="shrink-0 text-faint" />
+          <CommitMessage message={commit} className="min-w-0 text-foreground/80" />
+        </div>
+      ) : null}
+      {issues.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm">
+          {issues.map((issue) => (
+            <li
+              key={issue.text}
+              title={issue.hosts.join(", ")}
+              className={cn("flex items-center gap-2", issue.tone === "alert" ? "text-alert-ink" : "text-caution-ink")}
+            >
+              <HugeiconsIcon icon={Alert02Icon} size={15} strokeWidth={1.75} className="shrink-0" />
+              <span className="truncate">
+                {issue.text} · {issue.hosts.join(", ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-faint">
         {when && (
-          <span
-            className="text-[0.8125rem] text-faint tabular-nums"
-            title={activity ? format(new Date(activity), "d MMM yyyy, HH:mm") : undefined}
-          >
+          <Chip icon={Clock01Icon} title={activity ? `Deployed ${format(new Date(activity), "d MMM yyyy, HH:mm")}` : undefined}>
             {when}
-          </span>
+          </Chip>
         )}
+        {certDays !== null && (
+          <Chip
+            icon={SquareLock02Icon}
+            title="Days until the certificate ends"
+            className={cn(certDays < 14 && "text-caution-ink", certDays < 0 && "text-alert-ink")}
+          >
+            {certDays < 0 ? "Expired" : `${certDays}d`}
+          </Chip>
+        )}
+        {parts.map((part, i) => (
+          <PartItem key={i} part={part} />
+        ))}
         {dokploy && (
           <a
             href={dokploy}
@@ -385,34 +463,61 @@ function ProjectRow({
             title="Open in Dokploy"
             className={cn(
               LINK,
-              "-my-1 -mr-1.5 flex size-7 items-center justify-center text-faint opacity-0 group-hover/project:opacity-100 focus-visible:opacity-100 max-sm:opacity-100",
+              "-my-1.5 ml-auto flex size-7 items-center justify-center rounded-full text-faint opacity-0 group-hover/site:opacity-100 hover:bg-tint focus-visible:opacity-100 max-sm:opacity-100",
             )}
           >
             <HugeiconsIcon icon={LinkSquare02Icon} size={15} strokeWidth={1.75} />
           </a>
         )}
       </div>
-      {commit && commit !== "Manual deployment" && (
-        <div className="col-start-2 col-end-4 min-w-0">
-          <CommitMessage message={commit} className="max-w-full text-sm text-muted-foreground" />
-        </div>
-      )}
-      <div className="col-start-2 col-end-4 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-faint">
-        {parts.map((part, i) => (
-          <PartItem key={i} part={part} />
-        ))}
-      </div>
-      {live && (
-        <a
-          href={live.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(LINK, "col-start-2 col-end-4 justify-self-start truncate text-sm text-muted-foreground")}
-        >
-          {live.host}
-        </a>
-      )}
     </li>
+  );
+}
+
+function CertificatesPanel({ certificates, now }: { certificates: Certificate[]; now: number }) {
+  const rows = certificates
+    .map((c) => ({ host: bareHost(c.host), full: c.host, days: daysLeft(c, now), trusted: c.trusted }))
+    .filter((r, i, all) => all.findIndex((o) => o.host === r.host) === i)
+    .sort((a, b) => (a.days ?? -1) - (b.days ?? -1) || a.host.localeCompare(b.host));
+  return (
+    <Panel title="Certificates" icon={SquareLock02Icon}>
+      <ul className="flex flex-col gap-3.5">
+        {rows.map((r) => {
+          const bad = r.days === null || r.days < 0 || !r.trusted;
+          const warn = !bad && r.days !== null && r.days < 14;
+          const color = bad ? "var(--alert)" : warn ? "var(--caution)" : "var(--live)";
+          const fill = r.days === null ? 0 : Math.max(0.03, Math.min(1, r.days / 90));
+          return (
+            <li key={r.full} className="flex flex-col gap-1.5" title={r.full}>
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="truncate">{r.host}</span>
+                <span
+                  className={cn(
+                    "shrink-0 text-[0.8125rem] text-muted-foreground tabular-nums",
+                    bad && "text-alert-ink",
+                    warn && "text-caution-ink",
+                  )}
+                >
+                  {r.days === null ? "none" : r.days < 0 ? "expired" : `${r.days} days`}
+                </span>
+              </div>
+              <div
+                className="h-1.5 overflow-hidden rounded-full"
+                style={{ backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}
+              >
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${fill * 100}%`,
+                    backgroundImage: `linear-gradient(to right, color-mix(in oklab, ${color} 55%, transparent), ${color})`,
+                  }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
   );
 }
 
@@ -511,6 +616,7 @@ export async function SitesBoard() {
   const deploying = count("running");
   const withIssues = groups.filter((g) => flagged(g) === 0).length;
   const items = attention(groups, issues);
+  allowSiteHosts(groups.flatMap((g) => liveSite(g)?.host ?? []));
 
   const summary = !configured
     ? "Dokploy isn't connected"
@@ -555,6 +661,7 @@ export async function SitesBoard() {
           </>
         )
       }
+      extra={snapshot && certificates.length > 0 && <CertificatesPanel certificates={certificates} now={now} />}
     >
       {!configured ? (
         <Empty icon={CloudServerIcon} title="Dokploy isn't connected">
@@ -569,14 +676,15 @@ export async function SitesBoard() {
           Dokploy is reachable, but no projects came back.
         </Empty>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="mx-4 grid gap-3 md:grid-cols-2">
           {groups.map((group) => (
-            <ProjectRow
+            <SiteCard
               key={group.id}
               group={group}
               dokployUrl={snapshot.dokployUrl}
               now={now}
               issues={issues.get(group.id) ?? []}
+              certDays={siteCert(group, certs, now)}
             />
           ))}
         </ul>
