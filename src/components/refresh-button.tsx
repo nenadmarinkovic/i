@@ -14,15 +14,14 @@ export function RefreshButton() {
   return (
     <Button
       variant="ghost"
-      size="sm"
       disabled={refreshing}
       onClick={() => startRefresh(() => router.refresh())}
+      className="h-11 gap-2 rounded-full bg-(--segment) pr-5 pl-4 text-[0.9375rem] shadow-(--segment-shadow) transition-[background-color,scale] duration-200 hover:bg-hover active:scale-[0.97]"
     >
       <HugeiconsIcon
         icon={RefreshIcon}
-        strokeWidth={2}
-        data-icon="inline-start"
-        className={cn(refreshing && "animate-spin")}
+        strokeWidth={1.75}
+        className={cn("size-4.5", refreshing && "animate-spin")}
       />
       {refreshing ? "Refreshing…" : "Refresh"}
     </Button>

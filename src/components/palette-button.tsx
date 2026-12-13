@@ -12,7 +12,7 @@ export function PaletteButton() {
       variant="ghost"
       onClick={() => window.dispatchEvent(new Event("i:palette"))}
       aria-label="Open command palette"
-      className="gap-2 text-muted-foreground max-sm:size-9 max-sm:px-0"
+      className="gap-2 rounded-full text-muted-foreground hover:text-foreground max-sm:size-9 max-sm:px-0"
     >
       <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.75} />
       <span className="max-sm:hidden">Search</span>

@@ -40,7 +40,7 @@ export function ViewTabs<T extends string>({
       spacing={1}
       aria-label={label}
       disabled={disabled}
-      className={cn("rounded-full bg-muted/80 p-0.5 dark:bg-muted", disabled && "pointer-events-none opacity-50")}
+      className={cn("rounded-full bg-tint-strong p-0.5", disabled && "pointer-events-none opacity-50")}
     >
       {tabs.map((tab) => (
         <ToggleGroupItem

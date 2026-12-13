@@ -5,6 +5,8 @@ import { refresh } from "next/cache";
 import { requireAuth } from "@/lib/auth-server";
 import { DAY, FOCUS_LENGTHS, TIME, UUID } from "@/lib/checks";
 import { queueCommand } from "@/lib/commands";
+import { cleanCategory, cleanUrl } from "@/lib/bookmarks";
+import * as links from "@/lib/links";
 import * as notes from "@/lib/notes";
 import * as tasks from "@/lib/tasks";
 import { isPriority, type Priority } from "@/lib/priority";
@@ -142,6 +144,38 @@ export async function deleteNote(noteId: string) {
   await requireAuth();
   notes.deleteNote(id(noteId));
   refresh();
+}
+
+function linkFields(title: unknown, url: unknown, category: unknown) {
+  const href = cleanUrl(url);
+  if (!href) throw new Error("Invalid link");
+  const name = typeof title === "string" ? title.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+  return { title: name || new URL(href).hostname.replace(/^www\./, ""), url: href, category: cleanCategory(category) };
+}
+
+export async function addLink(title: string, url: string, category: string | null) {
+  await requireAuth();
+  const link = linkFields(title, url, category);
+  links.addLink(link.title, link.url, link.category);
+  refresh();
+}
+
+export async function updateLink(linkId: string, title: string, url: string, category: string | null) {
+  await requireAuth();
+  const link = linkFields(title, url, category);
+  links.updateLink(id(linkId), link.title, link.url, link.category);
+  refresh();
+}
+
+export async function deleteLink(linkId: string) {
+  await requireAuth();
+  links.deleteLink(id(linkId));
+  refresh();
+}
+
+export async function searchableLinks() {
+  await requireAuth();
+  return links.links().map(({ title, url, category }) => ({ title, url, category }));
 }
 
 export async function startFocus(minutes: number) {

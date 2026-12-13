@@ -1,8 +1,10 @@
+import { SmartPhone01Icon, Target02Icon } from "@hugeicons/core-free-icons";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { Countdown } from "@/components/countdown";
 import { FocusControls } from "@/components/focus-controls";
+import { TimeCard } from "@/components/time-card";
 import { Card } from "@/components/section";
 import { TodayNotes, TodayTasks } from "@/components/today-lists";
 import {
@@ -93,11 +95,11 @@ function Meter({
 }
 
 export async function Dashboard({
+  hero,
   transit,
-  links,
 }: {
+  hero: ReactNode;
   transit: ReactNode;
-  links: ReactNode;
 }) {
   await connection();
 
@@ -157,6 +159,7 @@ export async function Dashboard({
         plain
         href="/focus"
         title={<Live title="Focus" on={Boolean(running)} />}
+        icon={Target02Icon}
         subtitle={target.focus ? `Goal ${formatMinutes(target.focus)}` : null}
       >
         <Figure
@@ -183,6 +186,7 @@ export async function Dashboard({
         plain
         href="/focus"
         title={<Live title="Scroll" on={Boolean(live)} tone="caution" />}
+        icon={SmartPhone01Icon}
         subtitle={
           target.scroll !== null
             ? `Budget ${formatMinutes(target.scroll)}`
@@ -216,8 +220,29 @@ export async function Dashboard({
   );
 
   return (
-    <div className="grid gap-x-20 gap-y-16 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
-      <div className="flex min-w-0 flex-col gap-14 2xl:gap-12">
+    <div className="grid items-start gap-x-16 gap-y-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] xl:gap-x-20 2xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="flex min-w-0 flex-col gap-12 lg:col-start-1 lg:row-start-1">{hero}</div>
+      <aside
+        aria-label="Right now"
+        className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+      >
+        <div className="surface-soft p-6">
+          <TimeCard
+            today={today}
+            due={[...new Set(openTasks.flatMap((t) => (t.day ? [t.day] : [])))]}
+          />
+        </div>
+        <div className="surface-soft flex flex-col gap-5 p-6">
+          <div className="grid grid-cols-2 items-start gap-x-6 gap-y-8">{figures}</div>
+          <FocusControls
+            compact
+            running={Boolean(running)}
+            waiting={pendingCommand(now) !== null}
+          />
+        </div>
+        <div className="surface-soft p-6">{transit}</div>
+      </aside>
+      <div className="flex min-w-0 flex-col gap-18 lg:col-start-1 lg:row-start-2">
         <TodayTasks
           projects={projects()}
           items={topTasks}
@@ -227,22 +252,6 @@ export async function Dashboard({
         />
         <TodayNotes items={noteItems} total={allNotes.length} now={nowMs} />
       </div>
-      <aside className="flex min-w-0 flex-col gap-12 2xl:gap-10 [&_[data-heading]]:text-[0.8125rem] [&_[data-heading]]:font-bold [&_[data-heading]]:text-muted-foreground">
-        <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-2 items-start gap-x-8 gap-y-10 lg:gap-x-6">
-            {figures}
-          </div>
-          <FocusControls
-            compact
-            running={Boolean(running)}
-            waiting={pendingCommand(now) !== null}
-          />
-        </div>
-        <div className="grid gap-12 sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-1 2xl:gap-10">
-          {transit}
-          {links}
-        </div>
-      </aside>
     </div>
   );
 }

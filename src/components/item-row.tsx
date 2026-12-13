@@ -41,6 +41,7 @@ export function ListPage({
   action,
   aside,
   side = "right",
+  bare = false,
   children,
 }: {
   title: string;
@@ -48,6 +49,7 @@ export function ListPage({
   action: ReactNode;
   aside: ReactNode;
   side?: "left" | "right";
+  bare?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -55,12 +57,12 @@ export function ListPage({
       <PageHeader title={title} summary={summary} action={action} />
       <div
         className={cn(
-          "grid items-start gap-12 lg:gap-16",
-          side === "left" ? "lg:grid-cols-[18rem_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_18rem]",
+          "grid items-start gap-10 xl:gap-12",
+          side === "left" ? "lg:grid-cols-[16rem_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_20rem]",
         )}
       >
-        <div className="-mx-4 flex min-w-0 flex-col gap-2">{children}</div>
-        <aside className={cn("flex flex-col gap-10", side === "left" && "lg:order-first")}>{aside}</aside>
+        <div className={cn("-mx-4 flex min-w-0 flex-col", bare ? "gap-12" : "gap-2")}>{children}</div>
+        <aside className={cn("surface-soft flex flex-col gap-9 p-5 sm:p-6", side === "left" && "lg:sticky lg:top-24 lg:order-first")}>{aside}</aside>
       </div>
     </div>
   );
@@ -100,7 +102,7 @@ export function Group({
     >
       <AccordionTrigger
         className={cn(
-          "h-10 items-center gap-3.5 rounded-xl border-0 py-0 pr-4 pl-2 text-muted-foreground transition-colors duration-200 hover:bg-muted/60 hover:no-underline",
+          "h-10 items-center gap-3.5 rounded-xl border-0 py-0 pr-4 pl-2 text-muted-foreground transition-colors duration-200 hover:bg-tint hover:no-underline",
           tone === "alert" && "text-alert-ink",
         )}
       >
@@ -213,9 +215,9 @@ function ItemRowView({
         transition={SPRING}
         onClick={selecting ? onSelect : undefined}
         className={cn(
-          "group/row relative flex min-h-13 items-center gap-3.5 rounded-xl pr-4 pl-2 transition-colors hover:bg-muted/60",
+          "group/row relative flex min-h-13 items-center gap-3.5 rounded-xl pr-4 pl-2 transition-colors hover:bg-tint",
           selecting && "cursor-pointer select-none",
-          (selected || drag?.dragging) && "bg-muted hover:bg-muted",
+          (selected || drag?.dragging) && "bg-tint-strong hover:bg-tint-strong",
         )}
       >
         {drag ? (
@@ -261,7 +263,7 @@ function ItemRowView({
                 !done &&
                   (urgent
                     ? "border-alert/70 hover:border-alert hover:bg-alert/10"
-                    : "border-foreground/30 hover:border-foreground/60 hover:bg-foreground/5"),
+                    : "border-foreground/30 hover:border-foreground/60 hover:bg-tint"),
               )}
             />
           )}

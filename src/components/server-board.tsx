@@ -3,17 +3,13 @@ import {
   ArrowUpRight01Icon,
   CheckmarkCircle02Icon,
   ComputerIcon,
-  CpuIcon,
-  CubeIcon,
-  DatabaseRestoreIcon,
-  GlobeIcon,
-  PackageIcon,
 } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { format, formatDistanceStrict } from "date-fns";
 import type { ReactNode } from "react";
 
 import { ListPage, Panel } from "@/components/item-row";
+import { SECTION_TITLE } from "@/components/section";
 import { Poll, RefreshButton } from "@/components/refresh-button";
 import {
   readBackups,
@@ -113,30 +109,22 @@ function Meter({ value, tone }: { value: number; tone: Level }) {
 function Section({
   id,
   title,
-  icon,
   note,
   aside,
   children,
 }: {
   id: ServerSection;
   title: string;
-  icon: IconSvgElement;
   note?: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section id={id} className="flex scroll-mt-24 flex-col gap-4">
-      <h2 className="flex items-baseline gap-2.5 px-4 text-[0.9375rem] font-medium">
-        <HugeiconsIcon
-          icon={icon}
-          size={18}
-          strokeWidth={1.75}
-          className="shrink-0 translate-y-0.75 text-muted-foreground"
-        />
-        {title}
-        {note && <span className="font-normal text-faint">{note}</span>}
-        {aside && <span className="ml-auto text-[0.8125rem] font-normal text-faint">{aside}</span>}
+      <h2 className="flex items-baseline gap-2.5 px-4">
+        <span className={SECTION_TITLE}>{title}</span>
+        {note && <span className="text-sm text-faint">{note}</span>}
+        {aside && <span className="ml-auto text-[0.8125rem] text-faint">{aside}</span>}
       </h2>
       {children}
     </section>
@@ -208,16 +196,16 @@ function Line({
       </span>
     </>
   );
-  if (!href) return <li className={grid}>{cells}</li>;
+  if (!href) return <li className={cn(grid, "relative")}>{cells}</li>;
   return (
-    <li>
+    <li className="relative">
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
           grid,
-          "group/line outline-none transition-colors duration-150 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/35",
+          "group/line outline-none transition-colors duration-150 hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35",
         )}
       >
         {cells}
@@ -227,7 +215,7 @@ function Line({
 }
 
 function Code({ children }: { children: ReactNode }) {
-  return <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.75rem]">{children}</code>;
+  return <code className="rounded-md bg-tint-strong px-1.5 py-0.5 font-mono text-[0.75rem]">{children}</code>;
 }
 
 function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
@@ -300,7 +288,6 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
     <Section
       id="resources"
       title="Resources"
-      icon={CpuIcon}
       note={host.local ? `this ${host.local.kind}` : `up ${formatUptime(host.uptime)}`}
     >
       <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">{gauges}</div>
@@ -313,7 +300,7 @@ function BackupSection({ backups, hetzner, host, now }: { backups: Backups; hetz
   const offsite = offsiteTone(hetzner, host, now);
   const cloud = hetzner?.ok ? hetzner : null;
   return (
-    <Section id="backups" title="Backups" icon={DatabaseRestoreIcon}>
+    <Section id="backups" title="Backups">
       <ul className="flex flex-col">
         <Line
           tone={tone}
@@ -361,14 +348,14 @@ function DockerSection({ docker }: { docker: Docker | null }) {
   if (docker === null) return null;
   if (!docker.ok)
     return (
-      <Section id="docker" title="Docker" icon={CubeIcon}>
+      <Section id="docker" title="Docker">
         <ul className="flex flex-col">
           <Line tone="warn" label="Engine" detail={docker.error} value="Unreachable" />
         </ul>
       </Section>
     );
   return (
-    <Section id="docker" title="Docker" icon={CubeIcon} note={`${docker.running} running`}>
+    <Section id="docker" title="Docker" note={`${docker.running} running`}>
       <ul className="flex flex-col">
         {docker.problems.map((c, i) => (
           <Line key={`${c.name}-${i}`} tone="bad" label={c.name} detail={c.status} value={containerProblem(c)} />
@@ -441,7 +428,6 @@ function DomainSection({ certificates, uptime, now }: { certificates: Certificat
     <Section
       id="certificates"
       title="Domains"
-      icon={GlobeIcon}
       note={[plural(rows.size, "domain"), uptime ? (down ? `${down} down` : "all up") : null].filter(Boolean).join(" · ")}
       aside="Certificate expires in"
     >
@@ -475,7 +461,7 @@ function SystemSection({ check, now }: { check: HostCheck | null; now: number })
   const status = check.status;
   const hours = hostCheckAge(check, now);
   return (
-    <Section id="system" title="System" icon={PackageIcon} note={status ? `Ubuntu on the server · checked ${ago(status.checkedAt, now)}` : undefined}>
+    <Section id="system" title="System" note={status ? `Ubuntu on the server · checked ${ago(status.checkedAt, now)}` : undefined}>
       {status ? (
         <ul className="flex flex-col">
           <Line
@@ -548,7 +534,7 @@ function Attention({ items }: { items: Finding[] }) {
             <li key={i}>
               <a
                 href={`#${f.section}`}
-                className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/35"
+                className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35"
               >
                 <Dot tone={f.tone} />
                 <span className={cn("min-w-0 truncate", f.tone === "bad" && "text-alert-ink")}>{f.text}</span>
@@ -631,6 +617,7 @@ export async function ServerBoard() {
 
   return (
     <ListPage
+      bare
       title="Server"
       summary={summary}
       action={
@@ -646,7 +633,7 @@ export async function ServerBoard() {
         </>
       }
     >
-      <div className="flex flex-col gap-12">
+      <>
         <Resources host={host} hetzner={hetzner} />
         <SystemSection check={check} now={now} />
         <BackupSection backups={backups} hetzner={hetzner} host={host} now={now} />
@@ -658,7 +645,7 @@ export async function ServerBoard() {
             HETZNER_API_TOKEN is set.
           </p>
         )}
-      </div>
+      </>
     </ListPage>
   );
 }

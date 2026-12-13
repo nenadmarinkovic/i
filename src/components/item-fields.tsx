@@ -54,8 +54,8 @@ function Chip({
       className={cn(
         "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/35",
         active
-          ? "bg-foreground/7 font-medium text-foreground hover:bg-foreground/10 dark:bg-foreground/10 dark:hover:bg-foreground/15"
-          : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+          ? "bg-tint-strong font-medium text-foreground"
+          : "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground",
         active && clearable && "pr-8",
         className,
       )}
@@ -89,7 +89,7 @@ function Field({
           type="button"
           onClick={onClear}
           aria-label="Clear"
-          className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-faint outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+          className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-faint outline-none hover:bg-tint-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
         >
           <HugeiconsIcon icon={Cancel01Icon} size={11} strokeWidth={2.25} />
         </button>
@@ -109,7 +109,7 @@ function Option({
       type="button"
       {...props}
       className={cn(
-        "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted",
+        "flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-sm outline-none hover:bg-tint focus-visible:bg-tint",
         selected && "font-medium",
       )}
     >
@@ -257,10 +257,10 @@ export function TimeField({
               type="button"
               onClick={() => pick(slot)}
               className={cn(
-                "h-8 rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/35",
+                "h-8 rounded-full text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/35",
                 value === slot
                   ? "bg-foreground text-background"
-                  : "bg-muted hover:bg-muted/70",
+                  : "bg-tint hover:bg-tint-strong",
               )}
             >
               {slot}
@@ -272,7 +272,7 @@ export function TimeField({
           <button
             type="button"
             onClick={() => pick(inAnHour())}
-            className="h-8 rounded-md bg-muted px-2.5 text-sm whitespace-nowrap hover:bg-muted/70"
+            className="h-8 rounded-full bg-tint px-3 text-sm whitespace-nowrap hover:bg-tint-strong"
           >
             In 1 h
           </button>
@@ -438,7 +438,7 @@ export function ProjectField({
           }}
           placeholder="Find or create a project"
           aria-label="Project"
-          className="h-9 rounded-lg"
+          className="h-9"
         />
         <div className="flex max-h-64 flex-col overflow-y-auto scrollbar-stable pt-1">
           {matches.map((project) => (
@@ -454,7 +454,7 @@ export function ProjectField({
             <button
               type="button"
               onClick={() => pick(name)}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
+              className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-sm outline-none hover:bg-tint focus-visible:bg-tint"
             >
               <HugeiconsIcon
                 icon={PlusSignIcon}
@@ -491,14 +491,14 @@ export function PriorityField({
       }
       spacing={1}
       aria-label="Priority"
-      className="rounded-full bg-muted p-0.5"
+      className="rounded-full bg-tint-strong p-0.5"
     >
       {PRIORITIES.map((p) => (
         <ToggleGroupItem
           key={p.value}
           value={String(p.value)}
           aria-label={`${p.label} priority`}
-          className="h-8 gap-1.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:font-medium aria-pressed:text-foreground dark:hover:bg-card/60 dark:aria-pressed:bg-card"
+          className="h-8 gap-1.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-tint aria-pressed:bg-(--segment) aria-pressed:shadow-(--segment-shadow) aria-pressed:font-medium aria-pressed:text-foreground"
         >
           <HugeiconsIcon
             icon={Flag02Icon}
@@ -619,7 +619,7 @@ export function ItemEditor({
           <button
             type="button"
             aria-label={label}
-            className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+            className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
           >
             <HugeiconsIcon
               icon={MoreHorizontalIcon}

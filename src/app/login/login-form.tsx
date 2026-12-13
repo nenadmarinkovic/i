@@ -68,7 +68,7 @@ export function LoginForm() {
           onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
           onBlur={() => setCapsLock(false)}
           aria-invalid={error ? true : undefined}
-          className="login-input h-12 rounded-xl border-input bg-white px-4 pr-12 text-base shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:bg-card/50 dark:backdrop-blur-md transition-[border-color,box-shadow] duration-200 placeholder:text-faint focus-visible:border-[oklch(0.62_0.14_250)] focus-visible:ring-4 focus-visible:ring-[oklch(0.62_0.14_250/0.2)] md:text-base"
+          className="login-input h-12 rounded-full border-input bg-white px-4 pr-12 pl-5 text-base shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:bg-card/50 dark:backdrop-blur-md transition-[border-color,box-shadow] duration-200 placeholder:text-faint focus-visible:border-[oklch(0.62_0.14_250)] focus-visible:ring-4 focus-visible:ring-[oklch(0.62_0.14_250/0.2)] md:text-base"
         />
         <button
           type="button"
@@ -80,7 +80,7 @@ export function LoginForm() {
           <HugeiconsIcon icon={showPassword ? ViewOffSlashIcon : ViewIcon} strokeWidth={1.75} className="size-4.5" />
         </button>
       </div>
-      <Button type="submit" size="lg" disabled={busy} className="group/submit h-12 w-full justify-between rounded-xl px-4 text-[0.9375rem] font-medium transition-[background-color,scale] duration-200 active:scale-[0.98]">
+      <Button type="submit" size="lg" disabled={busy} className="group/submit h-12 w-full justify-between rounded-full pr-4 pl-5 text-[0.9375rem] font-medium transition-[background-color,scale] duration-200 active:scale-[0.98]">
         {busy ? "Signing in" : "Sign in"}
         {busy ? (
           <Spinner />

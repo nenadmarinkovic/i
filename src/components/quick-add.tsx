@@ -97,7 +97,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
           size="sm"
           onClick={() => show(true)}
           aria-label="New task"
-          className="h-8 gap-1.5 rounded-full bg-muted/70 pr-3.5 pl-3 text-[0.8125rem] text-foreground transition-[background-color,scale] duration-200 hover:bg-muted active:scale-[0.96] dark:bg-muted dark:hover:bg-input"
+          className="h-8 gap-1.5 rounded-full bg-tint pr-3.5 pl-3 text-[0.8125rem] text-foreground transition-[background-color,scale] duration-200 hover:bg-tint-strong active:scale-[0.96]"
         >
           <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.25} className="size-3.5 text-live-ink" />
           Add
@@ -114,7 +114,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
       )}
       <DialogContent
         showCloseButton={false}
-        className="gap-0 overflow-hidden rounded-2xl p-0 sm:top-[22%] sm:max-w-2xl sm:translate-y-0"
+        className="gap-0 overflow-hidden p-0 sm:top-[22%] sm:max-w-2xl sm:translate-y-0"
       >
         <DialogTitle className="sr-only">New task</DialogTitle>
         <DialogDescription className="sr-only">
@@ -173,7 +173,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
           </div>
         </form>
 
-        <div className="flex items-center justify-between gap-4 bg-muted/50 px-6 py-3">
+        <div className="flex items-center justify-between gap-4 border-t px-6 py-3">
           <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
             {added ? (
               <>

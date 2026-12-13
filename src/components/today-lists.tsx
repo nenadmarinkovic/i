@@ -14,7 +14,7 @@ import { SortableSticky } from "@/components/note-board";
 import { NoteDialog } from "@/components/note-dialog";
 import { QuickAdd } from "@/components/quick-add";
 import { SortableList } from "@/components/sortable";
-import { SUBTITLE } from "@/components/section";
+import { SECTION_TITLE, SUBTITLE } from "@/components/section";
 
 import {
   ALL,
@@ -62,7 +62,7 @@ function Block({
         <div className="flex min-w-0 items-baseline gap-3">
           <h2
             id={id}
-            className="text-[1.375rem] leading-none font-bold tracking-[-0.02em] text-foreground"
+            className={SECTION_TITLE}
           >
             <Link
               href={href}
@@ -307,7 +307,7 @@ export function TodayNotes({
           type="button"
           onClick={() => notes.create()}
           aria-label="New note"
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-muted/70 pr-3.5 pl-3 text-[0.8125rem] font-medium text-foreground outline-none transition-[background-color,scale] duration-200 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-[0.96] dark:bg-muted dark:hover:bg-input"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-tint pr-3.5 pl-3 text-[0.8125rem] font-medium text-foreground outline-none transition-[background-color,scale] duration-200 hover:bg-tint-strong focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-[0.96]"
         >
           <HugeiconsIcon
             icon={PlusSignIcon}
@@ -324,7 +324,7 @@ export function TodayNotes({
         <button
           type="button"
           onClick={() => notes.create()}
-          className="flex min-h-32 items-center justify-center rounded-2xl bg-muted/60 p-8 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground"
+          className="flex min-h-32 items-center justify-center rounded-2xl bg-tint p-8 text-sm text-muted-foreground outline-none transition-colors hover:bg-tint-strong hover:text-foreground"
         >
           Jot down anything. It saves as you type.
         </button>

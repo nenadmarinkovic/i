@@ -1,8 +1,11 @@
+import { Clock01Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { FocusRunning } from "@/components/focus-running";
 import { FocusControls } from "@/components/focus-controls";
+import { Panel as RailPanel } from "@/components/item-row";
+import { SECTION_TITLE } from "@/components/section";
 import { ShowMore } from "@/components/show-more";
 import { Badge } from "@/components/ui/badge";
 import { WeekChart, type WeekPoint } from "@/components/week-chart";
@@ -44,7 +47,7 @@ function Panel({
   return (
     <section className={cn("flex min-w-0 flex-col gap-5", className)}>
       <div className="flex min-h-6 items-center justify-between gap-3">
-        <h2 className="text-[0.9375rem] font-medium">{label}</h2>
+        <h2 className={SECTION_TITLE}>{label}</h2>
         {status}
       </div>
       {children}
@@ -241,98 +244,99 @@ export async function FocusBoard() {
           waiting={pendingCommand(now) !== null}
         />
       </header>
-      <div className="flex flex-col gap-14 sm:gap-16">
-        <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
-          <Panel
-            label="Focus today"
-            status={
-              running ? (
-                <FocusRunning end={running.end} />
-              ) : (
-                <Badge variant="secondary">Not focusing</Badge>
-              )
-            }
-          >
-            <Figure
-              value={minutes(focusToday)}
-              meta={
-                todaySessions.length > 0
-                  ? `${todaySessions.length} ${todaySessions.length === 1 ? "session" : "sessions"}, ${completed} completed`
-                  : "No sessions yet"
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] xl:gap-12">
+        <div className="flex min-w-0 flex-col gap-14">
+          <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
+            <Panel
+              label="Focus today"
+              status={
+                running ? (
+                  <FocusRunning end={running.end} />
+                ) : (
+                  <Badge variant="secondary">Not focusing</Badge>
+                )
               }
-            />
-          </Panel>
-          <Panel
-            label="Scroll today"
-            status={
-              live ? (
-                <Badge variant="caution" className="gap-1.5">
-                  <span className="size-1.5 animate-pulse rounded-full bg-caution motion-reduce:animate-none" />
-                  On {SITES[live.site]} now
-                </Badge>
-              ) : (
-                <Badge variant="secondary">
-                  {scrollToday > 0 ? "Not scrolling" : "Clean so far"}
-                </Badge>
-              )
-            }
-          >
-            <Figure
-              value={minutes(scrollToday)}
-              meta={
-                sitesToday.length > 0
-                  ? sitesToday
-                      .map(
-                        (s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`,
-                      )
-                      .join(" · ")
-                  : "Nothing scrolled today"
+            >
+              <Figure
+                value={minutes(focusToday)}
+                meta={
+                  todaySessions.length > 0
+                    ? `${todaySessions.length} ${todaySessions.length === 1 ? "session" : "sessions"}, ${completed} completed`
+                    : "No sessions yet"
+                }
+              />
+            </Panel>
+            <Panel
+              label="Scroll today"
+              status={
+                live ? (
+                  <Badge variant="caution" className="gap-1.5">
+                    <span className="size-1.5 animate-pulse rounded-full bg-caution motion-reduce:animate-none" />
+                    On {SITES[live.site]} now
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary">
+                    {scrollToday > 0 ? "Not scrolling" : "Clean so far"}
+                  </Badge>
+                )
               }
-            />
-          </Panel>
-        </div>
-
-        <section className="flex flex-col gap-6">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-[0.9375rem] font-medium">This week</h2>
-            {ratio !== null && (
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground tabular-nums">
-                  {ratio}%
-                </span>{" "}
-                of tracked time was focus
-              </p>
-            )}
+            >
+              <Figure
+                value={minutes(scrollToday)}
+                meta={
+                  sitesToday.length > 0
+                    ? sitesToday
+                        .map(
+                          (s) => `${SITES[s.site]} ${formatMinutes(s.minutes)}`,
+                        )
+                        .join(" · ")
+                    : "Nothing scrolled today"
+                }
+              />
+            </Panel>
           </div>
-          <WeekChart data={data} max={max} />
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-6 pt-2 sm:grid-cols-3 lg:grid-cols-6">
-            <Stat label="Focus this week" value={minutes(focusWeek)} />
-            <Stat label="Focus a day" value={minutes(average(focusDays))} />
-            <Stat
-              label="Best day"
-              value={best && best.minutes > 0 ? best.name : "None yet"}
-            />
-            <Stat label="Scroll this week" value={minutes(scrollWeek)} />
-            <Stat label="Scroll a day" value={minutes(average(scrollDays))} />
-            <Stat
-              label="Mostly"
-              value={
-                sitesWeek[0] && sitesWeek[0].minutes > 0
-                  ? SITES[sitesWeek[0].site]
-                  : "Nowhere"
-              }
-            />
-          </dl>
-        </section>
 
-        <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
-          <Panel label="Sessions today">
-            <Sessions items={todaySessions} nowMs={nowMs} />
-          </Panel>
-          <Panel label="Scroll by site, this week">
-            <Sites items={sitesWeek.filter((s) => s.minutes > 0)} />
-          </Panel>
+          <section className="flex flex-col gap-6">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className={SECTION_TITLE}>This week</h2>
+              {ratio !== null && (
+                <p className="text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground tabular-nums">
+                    {ratio}%
+                  </span>{" "}
+                  of tracked time was focus
+                </p>
+              )}
+            </div>
+            <WeekChart data={data} max={max} />
+            <dl className="grid grid-cols-2 gap-x-8 gap-y-6 pt-2 sm:grid-cols-3">
+              <Stat label="Focus this week" value={minutes(focusWeek)} />
+              <Stat label="Focus a day" value={minutes(average(focusDays))} />
+              <Stat
+                label="Best day"
+                value={best && best.minutes > 0 ? best.name : "None yet"}
+              />
+              <Stat label="Scroll this week" value={minutes(scrollWeek)} />
+              <Stat label="Scroll a day" value={minutes(average(scrollDays))} />
+              <Stat
+                label="Mostly"
+                value={
+                  sitesWeek[0] && sitesWeek[0].minutes > 0
+                    ? SITES[sitesWeek[0].site]
+                    : "Nowhere"
+                }
+              />
+            </dl>
+          </section>
         </div>
+        <aside className="surface-soft flex min-w-0 flex-col gap-9 p-5 sm:p-6">
+          <RailPanel title="Sessions today" icon={Clock01Icon}>
+            <Sessions items={todaySessions} nowMs={nowMs} />
+          </RailPanel>
+          <RailPanel title="Scroll by site, this week" icon={SmartPhone01Icon}>
+            <Sites items={sitesWeek.filter((s) => s.minutes > 0)} />
+          </RailPanel>
+        </aside>
       </div>
     </div>
   );

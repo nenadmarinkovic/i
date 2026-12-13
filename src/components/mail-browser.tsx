@@ -1,9 +1,7 @@
 "use client";
 
 import {
-  AnalyticsUpIcon,
   FolderLibraryIcon,
-  Idea01Icon,
   ArrowUpRight01Icon,
   PencilEdit02Icon,
   CheckListIcon,
@@ -36,9 +34,10 @@ import { Fragment, useCallback, useEffect, useRef, useState, useTransition, type
 
 import { deleteDraft, markSeen, moveMessage, openDraft, openMessage, saveDraft, sendMail, undoMove } from "@/app/mail/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { HelpButton } from "@/components/help-button";
 import { Hint } from "@/components/hint";
 import { linesToHtml, quoteHtml, RichText } from "@/components/rich-text";
-import { Empty, Keys, ListPage, Numbers, Panel } from "@/components/item-row";
+import { Empty, ListPage, Panel } from "@/components/item-row";
 import { AddButton } from "@/components/page-header";
 import { ALL, FilterSelect, SearchField } from "@/components/task-filters";
 import { Button } from "@/components/ui/button";
@@ -156,7 +155,7 @@ function size(bytes: number) {
 }
 
 const MENU_ITEM =
-  "flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm outline-none select-none transition-colors data-highlighted:bg-foreground/6 dark:data-highlighted:bg-foreground/8 data-disabled:pointer-events-none data-disabled:opacity-50";
+  "flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm outline-none select-none transition-colors data-highlighted:bg-tint data-disabled:pointer-events-none data-disabled:opacity-50";
 
 type RowAction = "open" | "reply" | "forward" | "read" | "unread" | "archive" | "spam" | "inbox" | "trash";
 
@@ -178,13 +177,13 @@ function RowMenu({ message, folder, onAction }: { message: Summary; folder: Fold
     <Menu.Root modal={false}>
       <Menu.Trigger
         aria-label={`More actions for “${message.subject || "(no subject)"}”`}
-        className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 data-popup-open:bg-muted data-popup-open:text-foreground"
+        className="flex size-8 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 data-popup-open:bg-tint-strong data-popup-open:text-foreground"
       >
         <HugeiconsIcon icon={MoreHorizontalIcon} size={17} strokeWidth={2} />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner align="end" sideOffset={4} className="isolate z-50">
-          <Menu.Popup className="flex w-48 origin-(--transform-origin) flex-col rounded-xl bg-popover p-1.5 text-sm text-popover-foreground ring-1 ring-foreground/8 outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
+          <Menu.Popup className="flex w-48 origin-(--transform-origin) flex-col rounded-2xl surface-float p-1.5 text-sm text-popover-foreground outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
             {items.map((item, i) =>
               item === null ? (
                 <Menu.Separator key={i} className="-mx-1.5 my-1.5 h-px bg-border" />
@@ -214,7 +213,7 @@ function QuickAction({ icon, label, onClick, tone }: { icon: IconSvgElement; lab
         onClick={onClick}
         aria-label={label}
         className={cn(
-          "flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35",
+          "flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35",
           tone === "destructive" && "hover:bg-destructive/10 hover:text-destructive",
         )}
       >
@@ -257,10 +256,10 @@ function Row({
         aria-pressed={picking ? picked : undefined}
         aria-busy={opening || undefined}
         className={cn(
-          "relative flex w-full items-start gap-4 rounded-xl py-3 text-left outline-none transition-colors hover:bg-foreground/4 focus-visible:bg-foreground/4 dark:hover:bg-foreground/5 dark:focus-visible:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/35 active:bg-muted sm:items-center",
+          "relative flex w-full items-start gap-4 rounded-xl py-3 text-left outline-none transition-colors hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35 active:bg-tint-strong sm:items-center",
           picking ? "pr-4 pl-13 select-none" : "pr-14 pl-4",
-          picked && "bg-muted hover:bg-muted focus-visible:bg-muted",
-          opening && "bg-foreground/4 dark:bg-foreground/5",
+          picked && "bg-tint-strong hover:bg-tint-strong focus-visible:bg-tint-strong",
+          opening && "bg-tint",
         )}
       >
         {!message.seen && (
@@ -343,7 +342,7 @@ function Tool({ icon, label, hint, onClick, disabled, tone }: { icon: IconSvgEle
         onClick={onClick}
         disabled={disabled}
         aria-label={label}
-        className={cn("size-9 rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted", tone === "destructive" && "hover:bg-destructive/10 hover:text-destructive active:bg-destructive/15")}
+        className={cn("size-9 rounded-full text-muted-foreground hover:bg-tint hover:text-foreground active:bg-tint-strong", tone === "destructive" && "hover:bg-destructive/10 hover:text-destructive active:bg-destructive/15")}
       >
         <HugeiconsIcon icon={icon} size={17} strokeWidth={1.75} />
       </Button>
@@ -472,7 +471,7 @@ function Reader({
           overlay={false}
           showCloseButton={false}
           initialFocus={false}
-          className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_24px_64px_-24px_rgb(11_16_32/0.35)] ring-1 ring-foreground/8 sm:max-w-[54rem] data-pending:invisible dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.7)]"
+          className="flex max-h-[calc(100svh-4rem)] flex-col gap-0 overflow-hidden rounded-3xl surface-float p-0 sm:max-w-[54rem] data-pending:invisible"
         >
           <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-2">
             <div className="flex items-center gap-0.5">
@@ -533,7 +532,7 @@ function Reader({
               <button
                 type="button"
                 onClick={() => setImagesFor(message.uid)}
-                className="inline-flex h-8 items-center gap-2 rounded-full bg-muted px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
+                className="inline-flex h-8 items-center gap-2 rounded-full bg-tint px-3 text-[0.8125rem] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
               >
                 <HugeiconsIcon icon={Image01Icon} size={14} strokeWidth={1.75} />
                 Images blocked · Load
@@ -544,7 +543,7 @@ function Reader({
                 key={file.index}
                 href={`/api/mail/attachment?${new URLSearchParams({ folder: folder.path, uid: String(message.uid), index: String(file.index) })}`}
                 download={file.filename}
-                className="inline-flex h-8 max-w-64 items-center gap-2 rounded-full bg-muted px-3 text-[0.8125rem] outline-none transition-colors hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/35"
+                className="inline-flex h-8 max-w-64 items-center gap-2 rounded-full bg-tint px-3 text-[0.8125rem] outline-none transition-colors hover:bg-tint-strong focus-visible:ring-3 focus-visible:ring-ring/35"
               >
                 <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={1.75} className="shrink-0 text-faint" />
                 <span className="truncate">{file.filename}</span>
@@ -785,7 +784,7 @@ function Composer({
                     setShowCc(false);
                   }}
                   aria-label="Remove Cc"
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/35"
                 >
                   <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2} />
                 </button>
@@ -811,7 +810,7 @@ function Composer({
             areaClassName={inline ? "min-h-56" : "max-h-[50svh] min-h-72 overflow-y-auto sm:min-h-80"}
           />
         </form>
-        <div className={cn("flex items-center justify-between gap-4 bg-muted/50 py-3", inline ? "px-8" : "px-6")}>
+        <div className={cn("flex items-center justify-between gap-4 border-t py-3", inline ? "px-8" : "px-6")}>
           <p className="min-w-0 truncate text-sm" aria-live="polite">
             {error ? (
               <span className="text-alert-ink">{error}</span>
@@ -823,7 +822,7 @@ function Composer({
             )}
           </p>
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" className="h-9 rounded-full hover:bg-foreground/7 aria-expanded:bg-foreground/7 dark:hover:bg-foreground/10" onClick={() => (dirty || saved.current ? setLeaving(true) : leave())} disabled={pending}>
+            <Button variant="ghost" className="h-9 rounded-full hover:bg-tint aria-expanded:bg-tint" onClick={() => (dirty || saved.current ? setLeaving(true) : leave())} disabled={pending}>
               Discard
             </Button>
             <Hint label="Send" keys={["⌘", "Enter"]}>
@@ -882,7 +881,7 @@ function Composer({
         overlay={false}
         showCloseButton={false}
         initialFocus={() => (value.to ? body.current : null)}
-        className="gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_24px_64px_-24px_rgb(11_16_32/0.35)] ring-1 ring-foreground/8 sm:max-w-2xl dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.7)]"
+        className="gap-0 overflow-hidden rounded-3xl surface-float p-0 sm:max-w-2xl"
       >
         <DialogTitle className="sr-only">{value.inReplyTo ? "Reply" : "New email"}</DialogTitle>
         <DialogDescription className="sr-only">Write an email from {from}.</DialogDescription>
@@ -929,7 +928,6 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
     .filter((m) => !hidden.has(m.uid))
     .map((m) => (read.has(m.uid) ? { ...m, seen: read.get(m.uid)! } : m));
   const unread = all.filter((m) => !m.seen).length;
-  const today = all.filter((m) => isToday(new Date(m.date))).length;
   const messages = all.filter(
     (m) => m.uid === selected || ((show === "all" || !m.seen) && matchesFilter(m, filter, outgoing)),
   );
@@ -1211,21 +1209,27 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         side="left"
         summary={summary}
         action={
-          <Hint label="New email" keys={["C"]} side="bottom">
-            <AddButton onClick={() => write({ ...EMPTY_DRAFT })}>New email</AddButton>
-          </Hint>
+          <>
+            <HelpButton
+              title="Shortcuts"
+              items={[
+                ["C", "New email"],
+                ["/", "Search"],
+                ["J K", "Move through the list"],
+                ["X", "Select"],
+                ["R", "Reply"],
+                ["E", "Archive"],
+                ["#", "Delete"],
+                ["⌘ Enter", "Send"],
+              ]}
+            />
+            <Hint label="New email" keys={["C"]} side="bottom">
+              <AddButton onClick={() => write({ ...EMPTY_DRAFT })}>New email</AddButton>
+            </Hint>
+          </>
         }
         aside={
           <>
-            <Panel title="Overview" icon={AnalyticsUpIcon}>
-              <Numbers
-                items={[
-                  { label: "Unread", value: unread, tone: "live" },
-                  { label: "Today", value: today },
-                  { label: "Total", value: folder.total },
-                ]}
-              />
-            </Panel>
             <Panel title="Folders" icon={FolderLibraryIcon}>
               <ul className="-mx-2 flex flex-col gap-1">
                 {folders.map((f) => {
@@ -1244,7 +1248,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                         aria-current={current ? "page" : undefined}
                         className={cn(
                           "group/folder flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-[background-color,color,opacity] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-70",
-                          current ? "bg-muted font-medium text-foreground dark:bg-foreground/10" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:bg-foreground/5 dark:hover:bg-foreground/6",
+                          current ? "bg-tint-strong font-medium text-foreground" : "text-muted-foreground hover:bg-tint hover:text-foreground focus-visible:bg-tint",
                         )}
                       >
                         <HugeiconsIcon icon={f.role ? ICONS[f.role] : Folder01Icon} size={16} strokeWidth={1.75} className={cn("shrink-0 transition-colors", current ? "text-foreground" : "text-faint group-hover/folder:text-foreground")} />
@@ -1264,20 +1268,6 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                   );
                 })}
               </ul>
-            </Panel>
-            <Panel title="Shortcuts" icon={Idea01Icon}>
-              <Keys
-                items={[
-                  ["C", "New email"],
-                  ["/", "Search"],
-                  ["J K", "Move through the list"],
-                  ["X", "Select"],
-                  ["R", "Reply"],
-                  ["E", "Archive"],
-                  ["#", "Delete"],
-                  ["⌘ Enter", "Send"],
-                ]}
-              />
             </Panel>
           </>
         }
@@ -1418,7 +1408,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                   variant="ghost"
                   disabled={loadingMore}
                   onClick={() => startMore(() => router.push(folderHref(folder.path, listing.query, listing.limit + PAGE), { scroll: false }))}
-                  className="h-9 gap-2 rounded-full bg-muted px-4 text-[0.8125rem] text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                  className="h-9 gap-2 rounded-full bg-tint px-4 text-[0.8125rem] text-muted-foreground hover:bg-tint-strong hover:text-foreground"
                 >
                   {loadingMore && <Spinner size={14} />}
                   Show older emails

@@ -1,0 +1,769 @@
+"use client";
+
+import {
+  ArrowRight01Icon,
+  ArrowUpRight01Icon,
+  BookmarkAdd01Icon,
+  ChromeIcon,
+  Folder01Icon,
+  Globe02Icon,
+  Link04Icon,
+  PencilEdit02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+
+import { addLink, deleteLink, updateLink } from "@/app/actions";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { Empty, ListPage, Panel } from "@/components/item-row";
+import { AddButton } from "@/components/page-header";
+import { SearchField } from "@/components/task-filters";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { hostOf } from "@/lib/bookmarks";
+import { cn } from "@/lib/utils";
+
+export type LinkItem = {
+  id: string;
+  title: string;
+  url: string;
+  category: string | null;
+  source: "manual" | "chrome";
+};
+
+type Draft = {
+  id: string | null;
+  title: string;
+  url: string;
+  category: string;
+};
+
+const UNSORTED = "Unsorted";
+
+type Folder = {
+  path: string;
+  name: string;
+  depth: number;
+  own: LinkItem[];
+  total: number;
+  children: Folder[];
+};
+
+function buildTree(list: LinkItem[]) {
+  const roots: Folder[] = [];
+  const byPath = new Map<string, Folder>();
+  function ensure(path: string): Folder {
+    const found = byPath.get(path);
+    if (found) return found;
+    const parts = path.split(" / ");
+    const folder: Folder = {
+      path,
+      name: parts[parts.length - 1],
+      depth: parts.length - 1,
+      own: [],
+      total: 0,
+      children: [],
+    };
+    byPath.set(path, folder);
+    if (parts.length > 1)
+      ensure(parts.slice(0, -1).join(" / ")).children.push(folder);
+    else roots.push(folder);
+    return folder;
+  }
+  for (const link of list) {
+    const folder = ensure(link.category ?? UNSORTED);
+    folder.own.push(link);
+    let path = folder.path;
+    for (;;) {
+      byPath.get(path)!.total += 1;
+      const cut = path.lastIndexOf(" / ");
+      if (cut < 0) break;
+      path = path.slice(0, cut);
+    }
+  }
+  return { roots, byPath };
+}
+
+function flatten(folder: Folder): Folder[] {
+  return [folder, ...folder.children.flatMap(flatten)];
+}
+
+function ancestors(path: string) {
+  const parts = path.split(" / ");
+  return parts.map((_, index) => parts.slice(0, index + 1).join(" / "));
+}
+
+function syncedLabel(value: string | null) {
+  if (!value) return null;
+  return new Date(value).toLocaleString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function SiteIcon({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  let host = "";
+  try {
+    host = new URL(url).hostname;
+  } catch {}
+  return (
+    <span className="flex size-5 shrink-0 items-center justify-center">
+      {failed || !host ? (
+        <HugeiconsIcon
+          icon={Globe02Icon}
+          size={16}
+          strokeWidth={1.75}
+          className="text-faint"
+        />
+      ) : (
+        <Image
+          src={`/api/favicon?host=${encodeURIComponent(host)}`}
+          alt=""
+          width={16}
+          height={16}
+          unoptimized
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="size-4 rounded-[3px] object-contain dark:box-content dark:rounded-[4px] dark:bg-white/90 dark:p-px"
+        />
+      )}
+    </span>
+  );
+}
+
+function Row({
+  link,
+  folder,
+  onEdit,
+}: {
+  link: LinkItem;
+  folder?: string;
+  onEdit: (link: LinkItem) => void;
+}) {
+  const host = hostOf(link.url);
+  return (
+    <li className="group/row relative min-w-0">
+      <a
+        href={link.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={link.url}
+        className="flex h-11 min-w-0 items-center gap-3 rounded-xl px-3 outline-none transition-colors duration-150 hover:bg-tint focus-visible:bg-tint"
+      >
+        <SiteIcon url={link.url} />
+        <span className="flex min-w-0 flex-1 items-baseline gap-2.5 pr-8">
+          <span className="truncate text-[0.9375rem] text-foreground">
+            {link.title}
+          </span>
+          <span className="hidden shrink truncate text-[0.8125rem] text-faint sm:inline">
+            {host}
+          </span>
+        </span>
+        {folder && (
+          <span className="hidden max-w-48 shrink-0 truncate rounded-full bg-tint px-2.5 py-0.5 text-xs text-muted-foreground md:inline">
+            {folder}
+          </span>
+        )}
+        {link.source === "chrome" && (
+          <HugeiconsIcon
+            icon={ArrowUpRight01Icon}
+            size={15}
+            strokeWidth={1.75}
+            className="absolute right-3 text-faint opacity-0 transition-opacity group-hover/row:opacity-100"
+          />
+        )}
+      </a>
+      {link.source === "manual" && (
+        <button
+          type="button"
+          aria-label={`Edit ${link.title}`}
+          onClick={() => onEdit(link)}
+          className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-[opacity,background-color] group-hover/row:opacity-100 hover:bg-tint-strong hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/35"
+        >
+          <HugeiconsIcon icon={PencilEdit02Icon} size={15} strokeWidth={1.75} />
+        </button>
+      )}
+    </li>
+  );
+}
+
+const TREE_ROW =
+  "h-9 min-w-0 justify-start gap-2 rounded-lg px-2 text-sm font-normal text-muted-foreground hover:bg-tint hover:text-foreground active:not-aria-[haspopup]:scale-100";
+const TREE_ACTIVE = "bg-tint-strong text-foreground hover:bg-tint-strong";
+
+function TreeItem({
+  folder,
+  selected,
+  open,
+  onSelect,
+  onToggle,
+}: {
+  folder: Folder;
+  selected: string | null;
+  open: Set<string>;
+  onSelect: (path: string) => void;
+  onToggle: (path: string) => void;
+}) {
+  const expanded = open.has(folder.path);
+  const active = selected === folder.path;
+  const branch = folder.children.length > 0;
+  return (
+    <Collapsible
+      render={<li />}
+      open={branch && expanded}
+      onOpenChange={() => onToggle(folder.path)}
+    >
+      <div
+        className={cn(
+          "flex items-center rounded-lg transition-colors",
+          active
+            ? "bg-tint-strong text-foreground"
+            : "text-muted-foreground hover:bg-tint hover:text-foreground",
+        )}
+        style={{ paddingLeft: `${folder.depth}rem` }}
+      >
+        {branch ? (
+          <CollapsibleTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`${expanded ? "Collapse" : "Expand"} ${folder.name}`}
+                className="shrink-0 rounded-md text-faint hover:bg-transparent hover:text-foreground"
+              />
+            }
+          >
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              size={13}
+              strokeWidth={2}
+              className={cn(
+                "transition-transform duration-150",
+                expanded && "rotate-90",
+              )}
+            />
+          </CollapsibleTrigger>
+        ) : (
+          <span className="size-6 shrink-0" />
+        )}
+        <Button
+          variant="ghost"
+          title={folder.path}
+          aria-current={active ? "true" : undefined}
+          onClick={() => onSelect(folder.path)}
+          className={cn(
+            TREE_ROW,
+            "flex-1 pl-1.5 text-inherit hover:bg-transparent hover:text-inherit",
+          )}
+        >
+          <span className="flex-1 truncate text-left">{folder.name}</span>
+          <span className="text-xs text-faint tabular-nums">
+            {folder.total}
+          </span>
+        </Button>
+      </div>
+      {branch && (
+        <CollapsibleContent render={<ul />} className="flex flex-col">
+          {folder.children.map((child) => (
+            <TreeItem
+              key={child.path}
+              folder={child}
+              selected={selected}
+              open={open}
+              onSelect={onSelect}
+              onToggle={onToggle}
+            />
+          ))}
+        </CollapsibleContent>
+      )}
+    </Collapsible>
+  );
+}
+
+function FolderCard({
+  folder,
+  onSelect,
+}: {
+  folder: Folder;
+  onSelect: (path: string) => void;
+}) {
+  const subfolders = flatten(folder).length - 1;
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(folder.path)}
+      className="flex flex-col rounded-2xl bg-tint p-4 text-left outline-none transition-[background-color,scale] duration-200 hover:bg-tint-strong focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-[0.99]"
+    >
+      <span className="flex items-start justify-between gap-3">
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-[0.9375rem] font-medium">
+            {folder.name}
+          </span>
+          <span className="text-[0.8125rem] text-muted-foreground">
+            {folder.total} {folder.total === 1 ? "link" : "links"}
+            {subfolders > 0 &&
+              ` · ${subfolders} ${subfolders === 1 ? "folder" : "folders"}`}
+          </span>
+        </span>
+        <HugeiconsIcon
+          icon={Folder01Icon}
+          size={18}
+          strokeWidth={1.75}
+          className="shrink-0 text-faint"
+        />
+      </span>
+    </button>
+  );
+}
+
+function Bookmarklet() {
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const target = `${window.location.origin}/links?url=`;
+    ref.current?.setAttribute(
+      "href",
+      `javascript:void(window.open('${target}'+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)))`,
+    );
+  }, []);
+  return (
+    <a
+      ref={ref}
+      onClick={(event) => event.preventDefault()}
+      className="inline-flex h-9 w-fit cursor-grab items-center gap-2 rounded-full bg-tint px-4 text-sm font-medium transition-colors hover:bg-tint-strong active:cursor-grabbing"
+    >
+      <HugeiconsIcon icon={BookmarkAdd01Icon} size={16} strokeWidth={1.75} />
+      Save to i
+    </a>
+  );
+}
+
+function LinkDialog({
+  draft,
+  categories,
+  onClose,
+}: {
+  draft: Draft;
+  categories: string[];
+  onClose: () => void;
+}) {
+  const [values, setValues] = useState<Draft>(draft);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+
+  const field =
+    "h-10 rounded-xl border-transparent bg-tint px-3.5 hover:bg-tint-strong focus-visible:bg-card";
+
+  function save() {
+    setError(null);
+    startTransition(async () => {
+      try {
+        if (values.id) {
+          await updateLink(
+            values.id,
+            values.title,
+            values.url,
+            values.category || null,
+          );
+        } else {
+          await addLink(values.title, values.url, values.category || null);
+        }
+        onClose();
+      } catch {
+        setError("That address doesn't look right.");
+      }
+    });
+  }
+
+  return (
+    <>
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="gap-6 p-6 sm:max-w-md">
+          <DialogTitle className="text-base font-medium">
+            {values.id ? "Edit link" : "New link"}
+          </DialogTitle>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              save();
+            }}
+          >
+            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              Address
+              <Input
+                autoFocus={!values.url}
+                required
+                inputMode="url"
+                placeholder="example.com"
+                value={values.url}
+                aria-invalid={Boolean(error)}
+                onChange={(event) =>
+                  setValues({ ...values, url: event.target.value })
+                }
+                className={field}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              Title
+              <Input
+                autoFocus={Boolean(values.url)}
+                placeholder="Taken from the address if empty"
+                value={values.title}
+                onChange={(event) =>
+                  setValues({ ...values, title: event.target.value })
+                }
+                className={field}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              Category
+              <Input
+                list="link-categories"
+                placeholder={UNSORTED}
+                value={values.category}
+                onChange={(event) =>
+                  setValues({ ...values, category: event.target.value })
+                }
+                className={field}
+              />
+              <datalist id="link-categories">
+                {categories.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </label>
+            {error && <p className="text-sm text-alert-ink">{error}</p>}
+            <div className="flex items-center gap-2 pt-2">
+              {values.id && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() => setConfirming(true)}
+                  className="h-9 px-4 text-alert-ink hover:bg-tint"
+                >
+                  Delete
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={onClose}
+                className="ml-auto h-9 px-4"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={pending} className="h-9 px-4">
+                {values.id ? "Save" : "Add link"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <ConfirmDelete
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Delete ${values.title || "link"}?`}
+        description="It will be removed from your links."
+        onConfirm={() => {
+          const target = values.id;
+          setConfirming(false);
+          onClose();
+          if (target) startTransition(() => deleteLink(target));
+        }}
+      />
+    </>
+  );
+}
+
+const LIMIT = 300;
+
+export function LinksBoard({
+  links,
+  syncedAt,
+  prefill,
+}: {
+  links: LinkItem[];
+  syncedAt: string | null;
+  prefill: { url: string; title: string } | null;
+}) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [draft, setDraft] = useState<Draft | null>(
+    prefill
+      ? { id: null, url: prefill.url, title: prefill.title, category: "" }
+      : null,
+  );
+
+  const { roots, byPath } = useMemo(() => buildTree(links), [links]);
+  const categories = useMemo(
+    () =>
+      [...byPath.values()]
+        .filter((folder) => folder.own.length > 0 && folder.path !== UNSORTED)
+        .map((folder) => folder.path),
+    [byPath],
+  );
+  const current = selected ? (byPath.get(selected) ?? null) : null;
+
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const results = words.length
+    ? links.filter((link) => {
+        const haystack =
+          `${link.title} ${link.url} ${link.category ?? ""}`.toLowerCase();
+        return words.every((word) => haystack.includes(word));
+      })
+    : [];
+
+  function select(path: string | null) {
+    setSelected(path);
+    setQuery("");
+    if (path) setOpen((before) => new Set([...before, ...ancestors(path)]));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function toggle(path: string) {
+    setOpen((before) => {
+      const next = new Set(before);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  }
+
+  function close() {
+    setDraft(null);
+    if (prefill) router.replace("/links");
+  }
+
+  const edit = (item: LinkItem) =>
+    setDraft({
+      id: item.id,
+      title: item.title,
+      url: item.url,
+      category: item.category ?? "",
+    });
+
+  const synced = syncedLabel(syncedAt);
+  const ROWS = "grid gap-x-3 gap-y-px md:grid-cols-2";
+
+  return (
+    <>
+      <ListPage
+        title="Links"
+        side="left"
+        bare
+        summary={
+          links.length === 0
+            ? "Nothing saved yet"
+            : `${links.length} links in ${byPath.size} folders${synced ? ` · Chrome synced ${synced}` : ""}`
+        }
+        action={
+          <>
+            <Bookmarklet />
+            <AddButton
+              onClick={() =>
+                setDraft({
+                  id: null,
+                  title: "",
+                  url: "",
+                  category: selected ?? "",
+                })
+              }
+            >
+              New link
+            </AddButton>
+          </>
+        }
+        aside={
+          <Panel title="Folders" icon={Folder01Icon}>
+            <ScrollArea className="-mx-2 max-h-[calc(100vh-15rem)] [&>[data-slot=scroll-area-viewport]]:max-h-[inherit]">
+              <ul className="flex flex-col pr-2">
+                <li>
+                  <Button
+                    variant="ghost"
+                    onClick={() => select(null)}
+                    className={cn(
+                      TREE_ROW,
+                      "w-full",
+                      selected === null && !words.length && TREE_ACTIVE,
+                    )}
+                  >
+                    <span className="flex-1 text-left">All links</span>
+                    <span className="text-xs text-faint tabular-nums">
+                      {links.length}
+                    </span>
+                  </Button>
+                </li>
+                {roots.map((folder) => (
+                  <TreeItem
+                    key={folder.path}
+                    folder={folder}
+                    selected={words.length ? null : selected}
+                    open={open}
+                    onSelect={select}
+                    onToggle={toggle}
+                  />
+                ))}
+              </ul>
+            </ScrollArea>
+            {!syncedAt && (
+              <p className="flex items-start gap-2 text-[0.8125rem] text-muted-foreground">
+                <HugeiconsIcon
+                  icon={ChromeIcon}
+                  size={15}
+                  strokeWidth={1.75}
+                  className="mt-0.5 shrink-0"
+                />
+                Install the i Links extension to bring in your Chrome bookmarks.
+              </p>
+            )}
+          </Panel>
+        }
+      >
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          shortcut="/"
+          placeholder={`Search ${links.length} links`}
+          className="mx-4 -mb-4 [&_input]:h-10 [&_input]:border-transparent [&_input]:bg-tint [&_input]:pl-10 [&_input]:hover:bg-tint-strong [&_input]:focus-visible:bg-card"
+        />
+        {words.length ? (
+          results.length === 0 ? (
+            <Empty icon={Link04Icon} title="No links match">
+              Try another word.
+            </Empty>
+          ) : (
+            <section className="flex flex-col gap-3">
+              <h2 className="px-4 text-sm text-muted-foreground">
+                {results.length} {results.length === 1 ? "result" : "results"}
+              </h2>
+              <ul className="flex flex-col">
+                {results.slice(0, LIMIT).map((link) => (
+                  <Row
+                    key={link.id}
+                    link={link}
+                    folder={link.category ?? UNSORTED}
+                    onEdit={edit}
+                  />
+                ))}
+              </ul>
+              {results.length > LIMIT && (
+                <p className="px-4 text-sm text-faint">
+                  Showing the first {LIMIT}. Add a word to narrow it down.
+                </p>
+              )}
+            </section>
+          )
+        ) : current ? (
+          <div className="flex flex-col gap-10">
+            <Breadcrumb className="px-4">
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink
+                    render={<button type="button" />}
+                    onClick={() => select(null)}
+                  >
+                    All links
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                {ancestors(current.path).map((path) => (
+                  <Fragment key={path}>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      {path === current.path ? (
+                        <BreadcrumbPage className="font-medium">
+                          {current.name}
+                        </BreadcrumbPage>
+                      ) : (
+                        <BreadcrumbLink
+                          render={<button type="button" />}
+                          onClick={() => select(path)}
+                        >
+                          {byPath.get(path)?.name}
+                        </BreadcrumbLink>
+                      )}
+                    </BreadcrumbItem>
+                  </Fragment>
+                ))}
+              </BreadcrumbList>
+            </Breadcrumb>
+            {flatten(current)
+              .filter((folder) => folder.own.length > 0)
+              .map((folder) => (
+                <section key={folder.path} className="flex flex-col gap-2">
+                  <h2 className="flex items-center gap-2.5 px-4 text-[0.9375rem] font-medium">
+                    <HugeiconsIcon
+                      icon={Folder01Icon}
+                      size={17}
+                      strokeWidth={1.75}
+                      className="text-muted-foreground"
+                    />
+                    {folder === current
+                      ? current.name
+                      : folder.path.slice(current.path.length + 3)}
+                    <span className="font-normal text-faint tabular-nums">
+                      {folder.own.length}
+                    </span>
+                  </h2>
+                  <ul className={ROWS}>
+                    {folder.own.map((link) => (
+                      <Row key={link.id} link={link} onEdit={edit} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+          </div>
+        ) : links.length === 0 ? (
+          <Empty icon={Link04Icon} title="No links yet">
+            Add one, or connect Chrome to bring in your bookmarks.
+          </Empty>
+        ) : (
+          <div className="grid gap-3 px-4 sm:grid-cols-2 xl:grid-cols-3">
+            {roots.map((folder) => (
+              <FolderCard key={folder.path} folder={folder} onSelect={select} />
+            ))}
+          </div>
+        )}
+      </ListPage>
+      {draft && (
+        <LinkDialog
+          key={draft.id ?? "new"}
+          draft={draft}
+          categories={categories}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}

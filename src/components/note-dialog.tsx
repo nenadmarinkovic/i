@@ -24,7 +24,7 @@ import { useMounted } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
 const FOOT_BUTTON =
-  "-mr-2 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm opacity-70 outline-none transition hover:bg-black/5 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current dark:hover:bg-white/10";
+  "-mr-2 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm opacity-70 outline-none transition hover:bg-tint hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current";
 
 function Swatches({
   value,
@@ -155,7 +155,7 @@ function NotePanel({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={shared && hasSticky(note.id) ? undefined : fallback}
         transition={SPRING}
-        style={{ borderRadius: 8 }}
+        style={{ borderRadius: 24 }}
         className={cn(
           "pointer-events-auto w-full max-w-xl overflow-hidden",
           NOTE_COLORS[color].note,
@@ -171,7 +171,7 @@ function NotePanel({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="flex size-8 items-center justify-center rounded-full opacity-60 outline-none transition hover:bg-black/5 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current dark:hover:bg-white/10"
+              className="flex size-8 items-center justify-center rounded-full opacity-60 outline-none transition hover:bg-tint hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current"
             >
               <HugeiconsIcon icon={Cancel01Icon} size={17} strokeWidth={2} />
             </button>

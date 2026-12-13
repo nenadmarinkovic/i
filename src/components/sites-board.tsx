@@ -360,7 +360,7 @@ function ProjectRow({
   return (
     <li
       id={siteId(group)}
-      className="group/project grid scroll-mt-24 grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 px-4 py-4"
+      className="group/project relative grid scroll-mt-24 grid-cols-[0.5rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1.5 px-4 py-4"
     >
       <StatusDot state={state} className="-translate-y-px self-center" />
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -471,7 +471,7 @@ function AttentionPanel({ items }: { items: Attention[] }) {
             <li key={i}>
               <a
                 href={item.href}
-                className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/35"
+                className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35"
               >
                 <span
                   aria-hidden
@@ -569,7 +569,7 @@ export async function SitesBoard() {
           Dokploy is reachable, but no projects came back.
         </Empty>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col">
           {groups.map((group) => (
             <ProjectRow
               key={group.id}

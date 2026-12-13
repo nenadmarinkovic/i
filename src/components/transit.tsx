@@ -1,3 +1,4 @@
+import { TramIcon } from "@hugeicons/core-free-icons";
 import { connection } from "next/server";
 
 import { DepartureBoard } from "@/components/departure-board";
@@ -13,6 +14,7 @@ export async function Transit() {
       plain
       id="transit-heading"
       title="Departures"
+      icon={TramIcon}
       subtitle={`From ${STOP.name}`}
       className="h-full"
     >

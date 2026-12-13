@@ -4,19 +4,21 @@ A personal start page and daily organizer at **i.nenadmarinkovic.com**, for one 
 
 ## Pages
 
-- **Today**: date, a clock, the weather in Vienna, tags for new mail and server problems, a short "Your day" summary, focus and scroll so far, the next tram departures, quick links, the most important open tasks and the first eight notes.
+- **Today**: date, a clock, the weather in Vienna, tags for new mail and server problems, a short "Your day" summary, focus and scroll so far, the next tram departures, the most important open tasks and the first eight notes.
 - **Focus**: focused time per day of the week, the running session, start and stop, a daily focus goal and a scroll budget with a streak.
 - **Tasks**: one list for todos and reminders, grouped by date (Overdue, Today, Tomorrow, Later, Anytime) or by project, with priorities, repeats and plain-language dates ("pay rent fri 9:00 #home !high").
 - **Notes**: sticky notes in six colours; the first line is the title, they save as you type and can be dragged into order.
+- **Links**: saved links grouped by category, with search. Chrome bookmarks arrive through the i Links extension with their folders as categories, and a "Save to i" bookmarklet saves the current page from any browser.
 - **Mail**: a mail client for hello@nenadmarinkovic.com: Inbox, Drafts, Sent, Archive, Spam and Trash, search, filters, select several at once, read, reply, forward and write. It reads and sends through Migadu, so it stays in sync with the webmail and the phone.
 - **Sites**: every project deployed with Dokploy, its domain, last commit, services and databases, and any domain without DNS or with an expiring certificate.
 - **Server**: the Hetzner machine everything runs on: disk, memory, CPU, swap, uptime, database backups, certificates, and, when connected, Docker and Hetzner details such as plan and traffic.
 
-Across every page: **⌘K** to jump anywhere, find a note, add a task or note, start focus or switch theme, and a **chat** (Claude) that knows tasks, notes, focus, scroll, weather and trams, and can add, change and tick off tasks, add notes and start or stop focus.
+Across every page: **⌘K** to jump anywhere, find a note or link, add a task or note, start focus or switch theme, and a **chat** (Claude) that knows tasks, notes, focus, scroll, weather and trams, and can add, change and tick off tasks, add notes and start or stop focus.
 
 ## Around it
 
 - **Focus (Mac)**: starts and stops focus sessions, shows the countdown in the menu bar, blocks sites through a root helper that edits a managed section of `/etc/hosts`, logs sessions and sends them to i. It also measures **Scroll**, time spent on X, Reddit and N1, by checking the front browser window every few seconds while you are active. Due tasks and new mail arrive as macOS notifications through it.
+- **i Links (Chrome extension)**: in `extension/`, sends Chrome bookmarks to i whenever they change, one way, using `LINKS_TOKEN`.
 - **`i` CLI (Go)**: the same tasks, notes and focus from the terminal.
 
 ## How it fits together

@@ -71,7 +71,7 @@ export function Sticky({
       onClick={() => {
         if (!sorting.dropped()) onOpen();
       }}
-      style={{ borderRadius: 6 }}
+      style={{ borderRadius: 18 }}
       className={cn(
         "group/sticky relative flex w-full flex-col overflow-hidden text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         NOTE_COLORS[noteColor(note)][size === "large" ? "note" : "soft"],
@@ -186,7 +186,7 @@ export function NoteBoard({
             <button
               type="button"
               onClick={() => create()}
-              className="group/new flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-md bg-foreground/4 text-muted-foreground outline-none transition-colors duration-150 hover:bg-foreground/7 hover:text-foreground focus-visible:bg-foreground/7 focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 dark:bg-foreground/5 dark:hover:bg-foreground/9 dark:focus-visible:bg-foreground/9"
+              className="group/new flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-2xl bg-tint text-muted-foreground outline-none transition-colors duration-150 hover:bg-tint-strong hover:text-foreground focus-visible:bg-tint focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <span className="flex size-11 items-center justify-center rounded-full bg-card shadow-[0_1px_2px_rgb(11_16_32/0.08)] transition-transform duration-200 ease-mac group-hover/new:scale-105 group-active/new:scale-95 dark:shadow-none">
                 <HugeiconsIcon

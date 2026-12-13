@@ -116,32 +116,32 @@ export function StatementSkeleton() {
 export function TodaySkeleton() {
   return (
     <Loading label="Loading today">
-      <div className="flex flex-col gap-16">
-        <div className="grid gap-x-20 gap-y-16 lg:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_23rem]">
-          <div className="flex flex-col gap-16 2xl:gap-12">
-            <div className="flex flex-col gap-5">
-              <Heading />
-              <ListCard rows={6} />
-            </div>
-            <div className="flex flex-col gap-5">
-              <Heading />
-              <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-                {Array.from({ length: 4 }, (_, i) => (
-                  <Skeleton key={i} className="h-32 rounded-md" />
-                ))}
-              </div>
-            </div>
+      <div className="grid items-start gap-x-16 gap-y-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] xl:gap-x-20 2xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
+          <div className="surface-soft p-6">
+            <Skeleton className="h-80 w-full rounded-2xl" />
           </div>
-          <div className="flex flex-col gap-12">
+          <div className="surface-soft flex flex-col gap-5 p-6">
             <div className="grid grid-cols-2 items-start gap-x-6">
               <Figure />
               <Figure />
             </div>
+            <Skeleton className="h-10 w-full rounded-full" />
+          </div>
+          <div className="surface-soft p-6">
             <DepartureSkeleton />
-            <div className="flex flex-col gap-5">
-              <Heading />
+          </div>
+        </div>
+        <div className="flex flex-col gap-14 lg:col-start-1 lg:row-start-1">
+          <div className="flex flex-col gap-5">
+            <Heading />
+            <ListCard rows={6} />
+          </div>
+          <div className="flex flex-col gap-5">
+            <Heading />
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
               {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="h-6 w-40" />
+                <Skeleton key={i} className="h-32 rounded-2xl" />
               ))}
             </div>
           </div>
@@ -209,7 +209,7 @@ export function SitesSkeleton() {
     <Loading label="Loading sites">
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle action="w-28" />
-        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="-mx-4 flex flex-col gap-1">
             {["w-32", "w-44", "w-28", "w-40", "w-36"].map((width, i) => (
               <div
@@ -263,7 +263,7 @@ export function ListSkeleton({ label }: { label: string }) {
     <Loading label={label}>
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle />
-        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="-mx-4 flex flex-col gap-2">
             {[2, 3].map((rows, i) => (
               <div key={i} className="flex flex-col gap-1 py-2">
@@ -331,7 +331,7 @@ export function ServerSkeleton() {
     <Loading label="Loading server">
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle action="w-28" />
-        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="flex flex-col gap-12">
             <div className="flex flex-col gap-4">
               <Skeleton className="h-4 w-28" />
@@ -384,7 +384,7 @@ export function MailSkeleton() {
     <Loading label="Loading mail">
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle />
-        <div className="grid items-start gap-12 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-16">
+        <div className="grid items-start gap-12 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <div className="flex flex-col gap-3 lg:order-last">
             <Skeleton className="h-11 w-full rounded-full" />
             <div className="flex items-center justify-between gap-3 py-1">

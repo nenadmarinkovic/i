@@ -3,6 +3,7 @@ export const NAV = [
   { href: "/focus", label: "Focus" },
   { href: "/tasks", label: "Tasks" },
   { href: "/notes", label: "Notes" },
+  { href: "/links", label: "Links" },
   { href: "/mail", label: "Mail" },
   { href: "/sites", label: "Sites" },
   { href: "/server", label: "Server" },

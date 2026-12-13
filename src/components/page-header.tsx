@@ -12,7 +12,7 @@ export function PageHeader({
 }: {
   title: string;
   summary: ReactNode;
-  action: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
@@ -22,7 +22,7 @@ export function PageHeader({
         </h1>
         <p className="text-[0.9375rem] text-muted-foreground">{summary}</p>
       </div>
-      {action}
+      {action && <div className="flex items-center gap-2">{action}</div>}
     </header>
   );
 }

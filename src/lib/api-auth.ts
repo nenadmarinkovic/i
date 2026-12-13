@@ -6,7 +6,7 @@ function digest(value: string) {
   return createHash("sha256").update(value).digest();
 }
 
-export function rejectUnauthorized(request: Request, name: "FOCUS_TOKEN" | "CLI_TOKEN" = "FOCUS_TOKEN"): Response | null {
+export function rejectUnauthorized(request: Request, name: "FOCUS_TOKEN" | "CLI_TOKEN" | "LINKS_TOKEN" = "FOCUS_TOKEN"): Response | null {
   const token = process.env[name];
   if (!token) {
     return Response.json(

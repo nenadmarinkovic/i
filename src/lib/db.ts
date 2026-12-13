@@ -106,6 +106,46 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
   (db) => {
     if (hasColumn(db, "notes", "stack")) db.exec("ALTER TABLE notes DROP COLUMN stack");
   },
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS links (
+        id         TEXT PRIMARY KEY,
+        title      TEXT NOT NULL,
+        url        TEXT NOT NULL,
+        category   TEXT,
+        source     TEXT NOT NULL DEFAULT 'manual',
+        position   REAL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS links_source ON links (source, position);
+    `);
+    const seed = db.prepare(
+      "INSERT INTO links (id, title, url, category, source, position, created_at) VALUES (?, ?, ?, 'Everyday', 'manual', ?, ?)",
+    );
+    const now = new Date().toISOString();
+    [
+      ["Mail", "https://mail.proton.me/"],
+      ["Calendar", "https://calendar.google.com/"],
+      ["GitHub", "https://github.com/nenadmarinkovic"],
+      ["CER10", "https://cer10.org/"],
+      ["Monolinie", "https://preview.monolinie.com/"],
+      ["Ops", "https://ops.monolinie.com/"],
+      ["Sprachenwald", "https://preview.sprachenwald.com/"],
+      ["Maps", "https://maps.google.com/"],
+      ["Hetzner", "https://console.hetzner.com/projects"],
+      ["Deutsch", "https://de.nenadmarinkovic.com/"],
+    ].forEach(([title, url], index) => seed.run(crypto.randomUUID(), title, url, index, now));
+  },
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS favicons (
+        host       TEXT PRIMARY KEY,
+        type       TEXT,
+        data       BLOB,
+        fetched_at TEXT NOT NULL
+      );
+    `);
+  },
 ];
 
 function migrate(db: DatabaseSync) {

@@ -2,14 +2,12 @@
 
 import {
   Alert02Icon,
-  AnalyticsUpIcon,
   Calendar03Icon,
   CheckListIcon,
   CheckmarkCircle02Icon,
   Delete02Icon,
   Folder01Icon,
   FolderLibraryIcon,
-  Idea01Icon,
   InfinityIcon,
   Search01Icon,
   Sun03Icon,
@@ -22,11 +20,10 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import {
   Empty,
   Group,
-  Keys,
   ListPage,
-  Numbers,
   Panel,
 } from "@/components/item-row";
+import { HelpButton } from "@/components/help-button";
 import { QuickAdd } from "@/components/quick-add";
 import {
   ALL,
@@ -263,18 +260,28 @@ export function TaskList({
               .filter(Boolean)
               .join(", ")
       }
-      action={<QuickAdd projects={projects} />}
+      action={
+        <>
+          <HelpButton
+            title="Typing a task"
+            items={[
+              ["fri", "Due a weekday"],
+              ["at 15:00", "Today at a time"],
+              ["in 2h", "In a while"],
+              ["24.12 9am", "A date"],
+              ["every mon 9:00", "Repeating"],
+              ["!high", "Priority"],
+              ["#home", "Project"],
+              ["N", "New task"],
+              ["/", "Search"],
+              ["⌘K", "Everything else"],
+            ]}
+          />
+          <QuickAdd projects={projects} />
+        </>
+      }
       aside={
         <>
-          <Panel title="Overview" icon={AnalyticsUpIcon}>
-            <Numbers
-              items={[
-                { label: "Overdue", value: overdue, tone: "alert" },
-                { label: "Today", value: dueToday },
-                { label: "Done", value: done.length },
-              ]}
-            />
-          </Panel>
           {names.length > 0 && (
             <Panel title="Projects" icon={FolderLibraryIcon}>
               <ul className="-mx-2 flex flex-col">
@@ -286,7 +293,7 @@ export function TaskList({
                         clear();
                         show("project", group.key);
                       }}
-                      className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-colors hover:bg-hover focus-visible:bg-hover"
+                      className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-colors hover:bg-tint focus-visible:bg-tint"
                     >
                       <HugeiconsIcon
                         icon={group.icon}
@@ -312,22 +319,6 @@ export function TaskList({
             </Panel>
           )}
           <MacStatus mac={mac} />
-          <Panel title="Tips" icon={Idea01Icon}>
-            <Keys
-              items={[
-                ["fri", "Due a weekday"],
-                ["at 15:00", "Today at a time"],
-                ["in 2h", "In a while"],
-                ["24.12 9am", "A date"],
-                ["every mon 9:00", "Repeating"],
-                ["!high", "Priority"],
-                ["#home", "Project"],
-                ["N", "New task"],
-                ["/", "Search"],
-                ["⌘K", "Everything else"],
-              ]}
-            />
-          </Panel>
         </>
       }
     >
@@ -412,7 +403,7 @@ export function TaskList({
                   onPressedChange={setShowDone}
                   size="sm"
                   aria-label="Show done tasks"
-                  className="h-7 gap-1.5 rounded-full bg-transparent px-3 text-[0.8125rem] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
+                  className="h-7 gap-1.5 rounded-full bg-transparent px-3 text-[0.8125rem] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-tint-strong aria-pressed:text-foreground"
                 >
                   <HugeiconsIcon
                     icon={CheckmarkCircle02Icon}

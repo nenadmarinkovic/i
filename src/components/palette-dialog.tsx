@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   addTask,
   saveNote,
+  searchableLinks,
   searchableNotes,
   startFocus,
   stopFocus,
@@ -44,6 +45,9 @@ export default function PaletteDialog({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [notes, setNotes] = useState<Array<{ id: string; body: string }>>([]);
+  const [links, setLinks] = useState<
+    Array<{ title: string; url: string; category: string | null }>
+  >([]);
   const [, startTransition] = useTransition();
   const listRef = useRef<HTMLUListElement>(null);
   const router = useRouter();
@@ -55,6 +59,9 @@ export default function PaletteDialog({
     let current = true;
     searchableNotes()
       .then((list) => current && setNotes(list))
+      .catch(() => {});
+    searchableLinks()
+      .then((list) => current && setLinks(list))
       .catch(() => {});
     return () => {
       current = false;
@@ -92,8 +99,8 @@ export default function PaletteDialog({
   );
 
   const items: PaletteItem[] = useMemo(
-    () => paletteItems({ query, notes, now: new Date(), dark, actions }),
-    [query, notes, dark, actions],
+    () => paletteItems({ query, notes, links, now: new Date(), dark, actions }),
+    [query, notes, links, dark, actions],
   );
 
   const current = Math.min(active, Math.max(0, items.length - 1));
@@ -168,7 +175,7 @@ export default function PaletteDialog({
           id="command-list"
           ref={listRef}
           role="listbox"
-          className="max-h-[min(26rem,60vh)] overflow-y-auto scrollbar-stable bg-muted/40 px-3 pt-1 pb-3"
+          className="max-h-[min(26rem,60vh)] overflow-y-auto scrollbar-stable border-t px-3 pt-2 pb-3"
         >
           {items.length === 0 && (
             <li className="px-3 py-10 text-center text-sm text-faint">
@@ -195,14 +202,14 @@ export default function PaletteDialog({
                   onClick={() => choose(item)}
                   className={cn(
                     "flex h-12 w-full items-center gap-3.5 rounded-xl px-2.5 text-left text-[0.9375rem] outline-none transition-colors",
-                    index === current && "bg-background dark:bg-card",
+                    index === current && "bg-tint-strong",
                   )}
                 >
                   <span
                     className={cn(
                       "flex size-8 shrink-0 items-center justify-center rounded-lg",
                       index === current
-                        ? "bg-muted text-foreground"
+                        ? "bg-(--segment) text-foreground shadow-(--segment-shadow)"
                         : "text-muted-foreground",
                     )}
                   >
@@ -223,7 +230,7 @@ export default function PaletteDialog({
             );
           })}
         </ul>
-        <div className="hidden items-center gap-5 bg-muted/40 px-6 pt-1 pb-4 text-xs text-muted-foreground sm:flex">
+        <div className="hidden items-center gap-5 border-t px-6 py-3 text-xs text-muted-foreground sm:flex">
           <span className="inline-flex items-center gap-1.5">
             <Kbd>
               <HugeiconsIcon icon={ArrowUp01Icon} size={12} strokeWidth={2} />

@@ -1,5 +1,5 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
@@ -73,6 +73,7 @@ export function Stats({
 
 export const HEADING = "text-[0.9375rem] font-medium text-foreground";
 export const SUBTITLE = "text-sm text-muted-foreground";
+export const SECTION_TITLE = "text-[1.1875rem] leading-tight font-medium tracking-[-0.015em] text-foreground";
 
 export function BlockHeading({
   id,
@@ -98,6 +99,7 @@ export function BlockHeading({
 export function Card({
   id,
   title,
+  icon,
   subtitle,
   href,
   plain,
@@ -106,6 +108,7 @@ export function Card({
 }: {
   id?: string;
   title?: ReactNode;
+  icon?: IconSvgElement;
   subtitle?: ReactNode;
   href?: string;
   plain?: boolean;
@@ -114,12 +117,20 @@ export function Card({
 }) {
   const classes = cn(
     "flex min-w-0 flex-col gap-5",
-    !plain && "rounded-2xl bg-card p-5 sm:p-6",
-    href && !plain && "group/card outline-none transition-colors duration-150 hover:bg-hover focus-visible:bg-hover",
+    !plain && "surface-card p-5 sm:p-6",
+    href && !plain && "group/card outline-none transition-[background-color,scale] duration-200 hover:bg-hover focus-visible:bg-hover active:scale-[0.99]",
     href && plain && "group/card outline-none",
     className,
   );
-  const header = title ? <BlockHeading id={id} as={href ? "p" : "h2"} title={title} subtitle={subtitle} /> : null;
+  const heading = icon ? (
+    <span className="flex items-center gap-2.5">
+      <HugeiconsIcon icon={icon} size={18} strokeWidth={1.75} className="shrink-0 text-muted-foreground" />
+      {title}
+    </span>
+  ) : (
+    title
+  );
+  const header = title ? <BlockHeading id={id} as={href ? "p" : "h2"} title={heading} subtitle={subtitle} /> : null;
   if (href)
     return (
       <Link href={href} className={classes}>

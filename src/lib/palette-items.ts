@@ -11,8 +11,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 
+import { hostOf } from "@/lib/bookmarks";
 import { localDay } from "@/lib/dates";
-import { LINKS } from "@/lib/links";
 import { noteParts } from "@/lib/note-text";
 import { parseProject } from "@/lib/project";
 import { parseWhen, repeatLabel, whenLabel, type Repeat } from "@/lib/when";
@@ -49,6 +49,7 @@ const PAGES = [
   { href: "/focus", label: "Focus" },
   { href: "/tasks", label: "Tasks" },
   { href: "/notes", label: "Notes" },
+  { href: "/links", label: "Links" },
   { href: "/mail", label: "Mail" },
   { href: "/sites", label: "Sites" },
   { href: "/server", label: "Server" },
@@ -57,12 +58,14 @@ const PAGES = [
 export function paletteItems({
   query,
   notes,
+  links = [],
   now,
   dark,
   actions,
 }: {
   query: string;
   notes: Array<{ id: string; body: string }>;
+  links?: Array<{ title: string; url: string; category: string | null }>;
   now: Date;
   dark: boolean;
   actions: PaletteActions;
@@ -146,15 +149,6 @@ export function paletteItems({
       keywords: "focus stop end",
       run: () => actions.stopFocus(),
     },
-    ...LINKS.map((link) => ({
-      id: `link:${link.href}`,
-      group: "Links",
-      label: link.label,
-      hint: new URL(link.href).hostname,
-      icon: Link04Icon,
-      keywords: "link open",
-      run: () => actions.openLink(link.href),
-    })),
     {
       id: "theme",
       group: "Settings",
@@ -190,9 +184,25 @@ export function paletteItems({
           };
         })
     : [];
+  const linked: PaletteItem[] = words.length
+    ? links
+        .filter((link) => {
+          const haystack = `${link.title} ${link.url} ${link.category ?? ""}`.toLowerCase();
+          return words.every((word) => haystack.includes(word));
+        })
+        .slice(0, 6)
+        .map((link) => ({
+          id: `link:${link.url}`,
+          group: "Links",
+          label: link.title,
+          hint: hostOf(link.url),
+          icon: Link04Icon,
+          run: () => actions.openLink(link.url),
+        }))
+    : [];
   const timed = Boolean(when && (when.day || when.time || when.repeat));
   const ordered = timed
     ? [dynamic[1], dynamic[0], dynamic[2]].filter(Boolean)
     : dynamic;
-  return [...matching, ...found, ...ordered];
+  return [...matching, ...linked, ...found, ...ordered];
 }

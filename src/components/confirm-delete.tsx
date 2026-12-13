@@ -40,7 +40,7 @@ export function ConfirmDelete({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       {trigger && <AlertDialogTrigger render={trigger} />}
-      <AlertDialogContent className="gap-6 rounded-2xl p-6 ring-1 ring-foreground/10 sm:max-w-sm">
+      <AlertDialogContent className="gap-6 p-6 sm:max-w-sm">
         <AlertDialogHeader className="place-items-start gap-2 text-left">
           <AlertDialogTitle className="text-base font-medium text-pretty">
             {title}
@@ -50,7 +50,7 @@ export function ConfirmDelete({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="mx-0 mb-0 flex-row justify-end gap-1 rounded-none bg-transparent p-0">
-          <AlertDialogCancel variant="ghost" className="h-9 rounded-full bg-muted px-4 hover:bg-foreground/10 dark:bg-muted dark:hover:bg-foreground/10">
+          <AlertDialogCancel variant="ghost" className="h-9 rounded-full bg-tint px-4 hover:bg-tint-strong">
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction

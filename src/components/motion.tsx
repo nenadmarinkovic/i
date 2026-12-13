@@ -21,7 +21,7 @@ export function TabPill({
       className={
         raised
           ? "absolute inset-0 -z-10 bg-(--segment) shadow-(--segment-shadow)"
-          : "absolute inset-0 -z-10 bg-muted"
+          : "absolute inset-0 -z-10 bg-tint-strong"
       }
     />
   );

@@ -111,7 +111,7 @@ export default function ChatPanel({
       aria-hidden={!open}
       inert={!open}
       className={cn(
-        "fixed z-[55] flex flex-col overflow-hidden bg-popover text-popover-foreground shadow-[0_24px_64px_-24px_rgb(11_16_32/0.35)] ring-1 ring-foreground/6 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.7)] dark:ring-foreground/8",
+        "fixed z-[55] flex flex-col overflow-hidden surface-float text-popover-foreground",
         "inset-x-0 bottom-0 h-[min(38rem,85svh)] rounded-t-3xl",
         "sm:inset-x-auto sm:right-6 sm:bottom-22 sm:h-[min(36rem,calc(100svh-8rem))] sm:w-104 sm:rounded-3xl",
         "origin-bottom transition-[opacity,translate,scale] duration-300 ease-mac sm:origin-bottom-right",
@@ -120,7 +120,7 @@ export default function ChatPanel({
           : "pointer-events-none translate-y-full opacity-0 sm:translate-y-3 sm:scale-95",
       )}
     >
-      <header className="flex h-15 shrink-0 items-center gap-1 bg-muted/40 pr-3 pl-5.5">
+      <header className="flex h-15 shrink-0 items-center gap-1 border-b pr-3 pl-5.5">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <HugeiconsIcon icon={AiMagicIcon} size={18} strokeWidth={1.75} className="shrink-0 text-live-ink" />
           <p className="text-[0.9375rem] font-medium">Ask</p>
@@ -136,7 +136,7 @@ export default function ChatPanel({
             }}
             aria-label="New chat"
             title="New chat"
-            className="rounded-lg text-muted-foreground hover:bg-background dark:hover:bg-card"
+            className="rounded-full text-muted-foreground hover:bg-tint"
           >
             <HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={1.75} />
           </Button>
@@ -147,7 +147,7 @@ export default function ChatPanel({
           onClick={onClose}
           aria-label="Close"
           title="Close"
-          className="rounded-lg text-muted-foreground hover:bg-background dark:hover:bg-card"
+          className="rounded-full text-muted-foreground hover:bg-tint"
         >
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.75} />
         </Button>
@@ -155,7 +155,7 @@ export default function ChatPanel({
 
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto scrollbar-stable overscroll-contain bg-muted/40 px-3 pb-3"
+        className="flex-1 overflow-y-auto scrollbar-stable overscroll-contain px-3 pb-3"
       >
         {hasMessages ? (
           <div className="flex flex-col gap-4 px-3 pt-1 pb-2">
@@ -163,7 +163,7 @@ export default function ChatPanel({
               m.role === "user" ? (
                 <p
                   key={i}
-                  className="max-w-[85%] animate-in self-end rounded-2xl rounded-br-md bg-background px-3.5 py-2 text-[0.9375rem] leading-snug whitespace-pre-wrap duration-200 fade-in slide-in-from-bottom-1 dark:bg-card"
+                  className="max-w-[85%] animate-in self-end rounded-2xl rounded-br-md bg-primary text-primary-foreground px-3.5 py-2 text-[0.9375rem] leading-snug whitespace-pre-wrap duration-200 fade-in slide-in-from-bottom-1 "
                 >
                   {m.content}
                 </p>
@@ -191,7 +191,7 @@ export default function ChatPanel({
                   <button
                     type="button"
                     onClick={() => submit(suggestion.text)}
-                    className="group/suggest flex h-12 w-full items-center gap-3.5 rounded-xl px-2.5 text-left text-[0.9375rem] outline-none transition-colors duration-150 hover:bg-foreground/7 focus-visible:bg-foreground/7 dark:hover:bg-foreground/9 dark:focus-visible:bg-foreground/9"
+                    className="group/suggest flex h-12 w-full items-center gap-3.5 rounded-xl px-2.5 text-left text-[0.9375rem] outline-none transition-colors duration-150 hover:bg-tint focus-visible:bg-tint"
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground transition-colors group-hover/suggest:text-foreground group-focus-visible/suggest:text-foreground">
                       <HugeiconsIcon icon={suggestion.icon} size={18} strokeWidth={1.75} />

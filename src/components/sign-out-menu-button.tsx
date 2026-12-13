@@ -21,9 +21,9 @@ export function SignOutMenuButton() {
       variant="ghost"
       onClick={signOut}
       disabled={pending}
-      className="h-9 rounded-full px-3 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+      className="h-9 rounded-full px-3.5 text-[0.875rem] font-normal text-muted-foreground hover:text-foreground"
     >
-      {pending ? "Signing out…" : "Sign out"}
+      {pending ? "Logging out…" : "Log out"}
     </Button>
   );
 }

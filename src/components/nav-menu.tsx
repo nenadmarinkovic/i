@@ -17,7 +17,7 @@ export function NavMenu({
   return (
     <nav
       aria-label="Sections"
-      className="-mx-2 overflow-x-auto scrollbar-none sm:mx-0"
+      className="min-w-0 overflow-x-auto scrollbar-none"
     >
       <ul className="flex items-center gap-0.5">
         {NAV.map((item) => {
@@ -32,7 +32,7 @@ export function NavMenu({
                   "group/link relative isolate flex h-8 items-center gap-2 rounded-full px-3 text-sm whitespace-nowrap outline-none transition-[background-color,color,opacity] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-70",
                   current
                     ? "font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                    : "text-muted-foreground hover:bg-tint hover:text-foreground",
                 )}
               >
                 {current && <TabPill id="nav-pill" />}

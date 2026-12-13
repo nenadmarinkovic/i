@@ -138,8 +138,8 @@ function Tool({ icon, label, keys, active, onRun }: { icon: IconSvgElement; labe
         onMouseDown={(event) => event.preventDefault()}
         onClick={onRun}
         className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35",
-          active && "bg-foreground/8 text-foreground",
+          "flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35",
+          active && "bg-tint-strong text-foreground",
         )}
       >
         <HugeiconsIcon icon={icon} size={16} strokeWidth={1.75} />

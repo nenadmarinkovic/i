@@ -156,7 +156,7 @@ export function SearchField({
         placeholder={placeholder}
         aria-label={placeholder}
         className={cn(
-          "rounded-full border-border bg-card pr-10 pl-10 shadow-none focus-visible:ring-3 focus-visible:ring-ring/30 dark:bg-card [&::-webkit-search-cancel-button]:hidden",
+          "rounded-full border-transparent bg-tint pr-10 pl-10 shadow-none hover:bg-tint-strong focus-visible:border-ring focus-visible:bg-card focus-visible:ring-3 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:hidden",
           compact ? "h-8 text-[0.8125rem]" : "h-10 text-[0.9375rem]",
         )}
       />
@@ -169,12 +169,12 @@ export function SearchField({
               input.current?.focus();
             }}
             aria-label="Clear search"
-            className="flex size-7 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:bg-background"
+            className="flex size-7 items-center justify-center rounded-full text-faint outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:bg-tint"
           >
             <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2} />
           </button>
         ) : (
-          shortcut && <Kbd className="mr-1 bg-background">{shortcut}</Kbd>
+          shortcut && <Kbd className="mr-1">{shortcut}</Kbd>
         )}
       </span>
     </div>
@@ -214,12 +214,12 @@ export function FilterSelect({
         />
         <SelectValue>{(current: string) => display(current)}</SelectValue>
       </SelectTrigger>
-      <SelectContent align="end" className="w-48 bg-white dark:bg-black">
+      <SelectContent align="end" className="w-48">
         {options.map((option) => (
           <SelectItem
             key={option.value}
             value={option.value}
-            className="hover:bg-muted focus:bg-muted"
+            className="hover:bg-tint focus:bg-tint"
           >
             {option.label}
           </SelectItem>
