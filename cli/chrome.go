@@ -45,7 +45,14 @@ func fit(s string, width int) string {
 	if lipgloss.Width(s) > width {
 		s = ansi.Truncate(s, width, "…")
 	}
-	return s + strings.Repeat(" ", max(0, width-lipgloss.Width(s)))
+	return s + pad(width-lipgloss.Width(s))
+}
+
+func pad(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return strings.Repeat("\u00a0", n)
 }
 
 func highlight(s string, width int, bg color.Color) string {

@@ -209,7 +209,7 @@ func (p *sitesPage) view(a *app, width, height int) string {
 	if len(p.d.Sites) == 0 {
 		return "\n" + faintStyle.Render("Nothing deployed.")
 	}
-	cols := flex(width-4, col{width: 12})
+	cols := flex(width-4, col{width: 16})
 	lines := []string{"", " " + p.summary(), "", "  " + thead(cols, "Site", "Status")}
 	for i, s := range p.d.Sites {
 		sel := i == p.l.sel
