@@ -180,7 +180,7 @@ function Resources({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null
     );
   }
   return (
-    <section id="resources" aria-label="Resources" className="mx-4 grid scroll-mt-24 gap-3 sm:grid-cols-2">
+    <section id="resources" aria-label="Resources" className="mx-4 grid scroll-mt-24 grid-cols-1 gap-3 sm:grid-cols-2">
       {gauges}
     </section>
   );

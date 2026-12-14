@@ -729,7 +729,7 @@ export async function SitesBoard() {
           Dokploy is reachable, but no projects came back.
         </Empty>
       ) : (
-        <ul className="mx-4 grid gap-3 md:grid-cols-2">
+        <ul className="mx-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           {groups.map((group) => (
             <SiteCard
               key={group.id}

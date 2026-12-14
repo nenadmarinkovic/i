@@ -202,29 +202,31 @@ export function TodayTasks({
               className="flex-1 animate-in fade-in slide-in-from-left-2 duration-200 motion-reduce:animate-none"
             />
           ) : (
-            <div className="flex min-w-0 items-center gap-1 animate-in fade-in duration-200 motion-reduce:animate-none">
-              <ViewTabs
-                id="today-tab"
-                label="Show tasks"
-                value={view}
-                onChange={setView}
-                dense
-                tabs={VIEWS.map((v) => ({
-                  ...v,
-                  extra: (
-                    <span
-                      className={cn(
-                        "tabular-nums",
-                        v.value === "today" && overdue > 0
-                          ? "text-alert-ink"
-                          : "text-faint",
-                      )}
-                    >
-                      {count(v.value)}
-                    </span>
-                  ),
-                }))}
-              />
+            <div className="flex min-w-0 max-w-full items-center gap-1 animate-in fade-in duration-200 motion-reduce:animate-none">
+              <div className="-my-1 min-w-0 overflow-x-auto py-1 scrollbar-none">
+                <ViewTabs
+                  id="today-tab"
+                  label="Show tasks"
+                  value={view}
+                  onChange={setView}
+                  dense
+                  tabs={VIEWS.map((v) => ({
+                    ...v,
+                    extra: (
+                      <span
+                        className={cn(
+                          "tabular-nums",
+                          v.value === "today" && overdue > 0
+                            ? "text-alert-ink"
+                            : "text-faint",
+                        )}
+                      >
+                        {count(v.value)}
+                      </span>
+                    ),
+                  }))}
+                />
+              </div>
               <Button
                 variant="ghost"
                 size="icon-sm"

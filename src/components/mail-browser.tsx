@@ -1212,12 +1212,50 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
         .join(" · ");
 
 
+  const openFolder = (event: MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    if (path !== folder.path || listing.query || selected !== null) go(folderHref(path), path);
+  };
+
   return (
     <>
       <ListPage
         title="Mail"
         side="left"
         card
+        asideOnlyWide
+        bar={
+          <nav aria-label="Folders" className="-mx-4 -my-1 overflow-x-auto px-4 py-1 scrollbar-none sm:-mx-6 sm:px-6 lg:hidden">
+            <ul className="flex w-max gap-1.5">
+              {folders.map((f) => {
+                const current = f.path === (navigating && target ? target : folder.path);
+                const fresh = f.role !== "sent" && f.role !== "drafts" && f.role !== "trash" && f.unread > 0;
+                return (
+                  <li key={f.path}>
+                    <Link
+                      href={folderHref(f.path)}
+                      onClick={(event) => openFolder(event, f.path)}
+                      aria-current={current ? "page" : undefined}
+                      className={cn(
+                        "flex h-9 items-center gap-2 rounded-full px-3.5 text-sm whitespace-nowrap outline-none transition-[background-color,color,scale] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:scale-[0.97]",
+                        current ? "bg-foreground font-medium text-background" : "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground",
+                      )}
+                    >
+                      <HugeiconsIcon icon={f.role ? ICONS[f.role] : Folder01Icon} size={15} strokeWidth={1.75} className="shrink-0" />
+                      {f.name}
+                      {(fresh || f.total > 0) && (
+                        <span className={cn("text-[0.8125rem] tabular-nums", current ? "text-background/70" : fresh ? "font-medium text-live-ink" : "text-faint")}>
+                          {fresh ? f.unread : f.total}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        }
         summary={summary}
         action={
           <>
@@ -1238,11 +1276,7 @@ export function MailBrowser({ folders, listing, address }: { folders: Folder[]; 
                     <li key={f.path}>
                       <Link
                         href={folderHref(f.path)}
-                        onClick={(event) => {
-                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-                          event.preventDefault();
-                          if (f.path !== folder.path || listing.query || selected !== null) go(folderHref(f.path), f.path);
-                        }}
+                        onClick={(event) => openFolder(event, f.path)}
                         aria-current={current ? "page" : undefined}
                         className={cn(
                           "group/folder flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-[background-color,color,opacity] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-70",

@@ -224,15 +224,15 @@ export async function Dashboard({
       <div className="flex min-w-0 flex-col gap-12 lg:col-start-1 lg:row-start-1">{hero}</div>
       <aside
         aria-label="Right now"
-        className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-9"
+        className="flex min-w-0 flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-9"
       >
-        <div className="surface-soft p-6">
+        <div className="surface-soft p-6 md:max-lg:row-span-2 md:max-lg:flex md:max-lg:flex-col md:max-lg:justify-center">
           <TimeCard
             today={today}
             due={[...new Set(openTasks.flatMap((t) => (t.day ? [t.day] : [])))]}
           />
         </div>
-        <div className="surface-soft flex flex-col gap-5 p-6">
+        <div className="surface-soft flex flex-col gap-5 p-6 md:max-lg:justify-between">
           <div className="grid grid-cols-2 items-start gap-x-6 gap-y-8">{figures}</div>
           <FocusControls
             compact

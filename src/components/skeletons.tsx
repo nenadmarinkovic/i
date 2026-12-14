@@ -117,8 +117,8 @@ export function TodaySkeleton() {
   return (
     <Loading label="Loading today">
       <div className="grid items-start gap-x-16 gap-y-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] xl:gap-x-20 2xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
-          <div className="surface-soft p-6">
+        <div className="flex flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-2 lg:col-start-2 lg:row-start-1">
+          <div className="surface-soft p-6 md:max-lg:row-span-2">
             <Skeleton className="h-80 w-full rounded-2xl" />
           </div>
           <div className="surface-soft flex flex-col gap-5 p-6">

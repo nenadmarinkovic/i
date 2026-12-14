@@ -127,7 +127,7 @@ function ClaudeSection({ read, now }: { read: Read<ClaudeUsage> | null; now: Dat
       note={format(now, "MMMM")}
       aside={usage.refreshedAt ? `Data until ${format(new Date(usage.refreshedAt), "d MMM, HH:mm")}` : "No data yet"}
     >
-      <div className="mx-4 grid gap-3 sm:grid-cols-2">
+      <div className="mx-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Gauge
           label="Spent this month"
           icon={Dollar02Icon}
@@ -456,7 +456,7 @@ function HetznerSection({
   const total = items.reduce((sum, item) => sum + item.amount, 0);
   return (
     <Section id="hetzner" title="Hetzner" note={total > 0 ? `${eur(total)} a month` : undefined}>
-      <div className="mx-4 grid gap-3 sm:grid-cols-2">
+      <div className="mx-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {hetzner && <ServerCard hetzner={hetzner} />}
         <span id="storage-box" className="sr-only" />
         {storage && <StorageBoxCards read={storage} />}
@@ -578,7 +578,7 @@ function CreditsSection({ report }: { report: UsageReport }) {
       <span id="elevenlabs" className="-mt-4 scroll-mt-24" />
       <span id="deepgram" className="-mt-4 scroll-mt-24" />
       <span id="brevo" className="-mt-4 scroll-mt-24" />
-      <div className="mx-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mx-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <VoiceCard read={report.voice} />
         <SpeechCard read={report.speech} />
         <MailCard read={report.mail} />
@@ -608,7 +608,7 @@ function RevenueSection({ read }: { read: Read<Revenue> | null }) {
         : { label: "Payouts", value: "None yet" };
   return (
     <Section id="stripe" title="Stripe" note={r.test ? "Test mode · sandbox data" : "sprachenwald · income"}>
-      <div className="mx-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mx-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <CostCard
           icon={Dollar02Icon}
           title="This month"

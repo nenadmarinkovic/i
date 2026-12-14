@@ -111,24 +111,24 @@ async function Shell({ children }: { children: ReactNode }) {
       <ActionNotice />
 
       <header className="pointer-events-none sticky top-0 z-30 flex justify-center px-3 pt-3 sm:px-6 sm:pt-4">
-        <div className="pointer-events-auto flex w-full max-w-fit min-w-0 flex-wrap items-center gap-x-1 gap-y-1.5 rounded-[1.375rem] sm:h-13 sm:flex-nowrap sm:rounded-full surface-float py-1.5 pr-1.5 pl-4">
+        <div className="pointer-events-auto flex h-13 w-full min-w-0 items-center gap-1 rounded-full surface-float py-1.5 pr-1.5 pl-4 lg:max-w-fit">
           <Link
             href="/"
             aria-label="i, home"
-            className="mr-2 shrink-0 text-foreground transition-opacity duration-200 hover:opacity-70"
+            className="mr-1.5 shrink-0 text-foreground transition-opacity duration-200 hover:opacity-70 lg:mr-2"
           >
             <Logo className="h-4.5 w-auto" />
           </Link>
-          <div className="order-last -ml-2.5 flex w-[calc(100%+0.625rem)] min-w-0 sm:order-0 sm:ml-0 sm:w-auto">
+          <div className="flex min-w-0">
             <Suspense fallback={<NavMenu />}>
               <Overview />
             </Suspense>
           </div>
-          <span aria-hidden className="mx-1.5 h-5 w-px shrink-0 bg-border max-sm:hidden" />
-          <div className="ml-auto flex shrink-0 items-center sm:ml-0">
+          <span aria-hidden className="mx-1.5 h-5 w-px shrink-0 bg-border max-lg:hidden" />
+          <div className="ml-auto flex shrink-0 items-center lg:ml-0">
             <PaletteButton />
             <ThemeToggle className="rounded-full" />
-            <SignOutMenuButton />
+            <SignOutMenuButton className="max-lg:hidden" />
           </div>
         </div>
       </header>

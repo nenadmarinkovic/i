@@ -46,6 +46,7 @@ export function ListPage({
   card = false,
   bar,
   extra,
+  asideOnlyWide = false,
   children,
 }: {
   title: string;
@@ -54,6 +55,7 @@ export function ListPage({
   aside?: ReactNode;
   bar?: ReactNode;
   extra?: ReactNode;
+  asideOnlyWide?: boolean;
   side?: "left" | "right";
   bare?: boolean;
   card?: boolean;
@@ -67,13 +69,21 @@ export function ListPage({
       </div>
       <div
         className={cn(
-          "grid items-start gap-10 xl:gap-12",
+          "grid grid-cols-1 items-start gap-10 xl:gap-12",
           aside ? (side === "left" ? "lg:grid-cols-[19rem_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_20rem]") : null,
         )}
       >
         <div className={cn("flex min-w-0 flex-col", card ? "surface-soft p-2 sm:p-3" : "-mx-4", bare ? "gap-12" : "gap-2")}>{children}</div>
         {aside && (
-          <aside className={cn("flex min-w-0 flex-col gap-4", side === "left" && "lg:order-first")}>
+          <aside
+            className={cn(
+              "flex min-w-0 flex-col gap-4",
+              asideOnlyWide
+                ? "max-lg:hidden"
+                : extra && "md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start",
+              side === "left" && "lg:order-first",
+            )}
+          >
             <div className="surface-soft flex flex-col gap-9 p-5 sm:p-6">{aside}</div>
             {extra && <div className="surface-soft flex flex-col gap-9 p-5 sm:p-6">{extra}</div>}
           </aside>
