@@ -147,3 +147,7 @@ i keeps scroll sessions for 90 days and deletes older ones as new sessions come 
 - The Mac app sends each finished focus session to i, and retries any that didn't get through.
 - It keeps a connection open to i, so Focus and Stop clicked on the site, in ⌘K or in the chat reach the Mac within a second. Requests older than 2 minutes are dropped.
 - Due tasks arrive as macOS notifications with a Done button. Tasks with a date but no time notify at 09:00.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
