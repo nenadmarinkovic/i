@@ -112,7 +112,6 @@ func kv(label, value string, width int) string {
 
 type list struct {
 	sel int
-	top int
 }
 
 func (l *list) key(k string, n, page int) bool {
