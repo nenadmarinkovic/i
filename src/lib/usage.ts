@@ -471,11 +471,11 @@ export const DASHBOARDS = [
     url: "https://dash.bunny.net/account/billing",
   },
   {
-    name: "Google Maps",
-    what: "Places API",
-    uses: "place details",
+    name: "Google Cloud",
+    what: "Billing",
+    uses: "Maps Places API, place details",
     projects: "flickschuh.wien",
-    url: "https://console.cloud.google.com/google/maps-apis/metrics",
+    url: "https://console.cloud.google.com/billing",
   },
   {
     name: "Mapbox",

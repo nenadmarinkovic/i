@@ -102,7 +102,7 @@ function ClaudeSection({ read, now }: { read: Read<ClaudeUsage> | null; now: Dat
         spending per project and model. It needs an Admin API key from the Claude Console, not a normal one
       </Missing>
     );
-  if (!read.ok) return <Failed id="anthropic" title="Claude API" error={read.error} href="https://platform.claude.com" />;
+  if (!read.ok) return <Failed id="anthropic" title="Claude API" error={read.error} href="https://platform.claude.com/spending/cost" />;
   const usage = read.data;
   const tone = claudeTone(usage);
   const fraction = usage.budget ? usage.month / usage.budget : 0;
@@ -160,6 +160,10 @@ function ClaudeSection({ read, now }: { read: Read<ClaudeUsage> | null; now: Dat
           <p className="px-4 text-[0.8125rem] text-faint">One row per API key. Name keys after the project in the Console to tell them apart.</p>
         </>
       )}
+      <div className="flex flex-wrap gap-x-5 gap-y-1 px-4">
+        <CardLink href="https://platform.claude.com/spending/cost" label="Cost and billing in the Claude Console" />
+        <CardLink href="https://claude.ai/settings/usage" label="Claude Code limits on claude.ai" />
+      </div>
     </Section>
   );
 }
@@ -173,8 +177,6 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const HEAD_LINK = "-m-2 rounded-xl p-2 outline-none transition-colors hover:bg-tint/60 focus-visible:ring-2 focus-visible:ring-ring/35";
-
 type CostRow = { label: ReactNode; value: ReactNode; tone?: Level };
 
 function CostCard({
@@ -184,7 +186,7 @@ function CostCard({
   figure,
   unit,
   tone = "ok",
-  href,
+  link,
   meter,
   rows,
 }: {
@@ -194,7 +196,7 @@ function CostCard({
   figure: string;
   unit?: string;
   tone?: Level;
-  href?: string;
+  link?: { href: string; label: string };
   meter?: { fraction: number; tone: Level; caption: ReactNode };
   rows: CostRow[];
 }) {
@@ -215,17 +217,7 @@ function CostCard({
   );
   return (
     <div className="surface-soft flex flex-col gap-4 p-5">
-      {href?.startsWith("/") ? (
-        <Link href={href} className={HEAD_LINK}>
-          {head}
-        </Link>
-      ) : href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={HEAD_LINK}>
-          {head}
-        </a>
-      ) : (
-        head
-      )}
+      {head}
       {meter && (
         <div className="flex flex-col gap-2">
           <Meter value={meter.fraction} color={toneColor(meter.tone)} />
@@ -256,7 +248,23 @@ function CostCard({
           </div>
         ))}
       </dl>
+      {link && <CardLink {...link} />}
     </div>
+  );
+}
+
+function CardLink({ href, label }: { href: string; label: string }) {
+  const className = "mt-auto self-start text-[0.8125rem] text-faint transition-colors hover:text-foreground";
+  if (href.startsWith("/"))
+    return (
+      <Link href={href} className={className}>
+        {label}
+      </Link>
+    );
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      {label}
+    </a>
   );
 }
 
@@ -288,7 +296,7 @@ function ServerCard({ hetzner }: { hetzner: Hetzner }) {
       subtitle={[type ? `${type.cores} vCPU · ${type.memory} GB · ${type.disk} GB` : null, hetzner.location?.split(",")[0]].filter(Boolean).join(" · ")}
       figure={hetzner.monthly ? eur(hetzner.monthly) : "—"}
       unit="/mo"
-      href="/server"
+      link={{ href: "/server", label: "Traffic and details on Server" }}
       meter={
         traffic
           ? { fraction: traffic.outgoing / traffic.included, tone, caption: `${formatBytes(traffic.outgoing)} of ${formatBytes(traffic.included)} traffic out this month` }
@@ -309,7 +317,7 @@ function StorageBoxCards({ read }: { read: Read<StorageBoxes> }) {
       subtitle={[box.type, formatBytes(box.size), box.location].filter(Boolean).join(" · ")}
       figure={box.monthly ? eur(box.monthly) : "—"}
       unit="/mo"
-      href="https://console.hetzner.com"
+      link={{ href: "https://console.hetzner.com", label: "Hetzner console" }}
       meter={{
         fraction: box.size ? box.used / box.size : 0,
         tone: fillTone(box.used, box.size),
@@ -343,7 +351,7 @@ function BucketCard({ read }: { read: Read<BucketUsage> | null }) {
       subtitle={[usage.bucket, usage.location].filter(Boolean).join(" · ")}
       figure={eur(bucketCost(usage.bytes, usage.included))}
       unit="/mo"
-      href="https://console.hetzner.com"
+      link={{ href: "https://console.hetzner.com", label: "Hetzner console" }}
       meter={{
         fraction: usage.bytes / usage.included,
         tone: fillTone(usage.bytes, usage.included),
@@ -383,14 +391,7 @@ function TotalCard({ items }: { items: Array<{ label: string; amount: number }> 
           </div>
         ))}
       </dl>
-      <a
-        href="https://console.hetzner.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-auto text-[0.8125rem] text-faint transition-colors hover:text-foreground"
-      >
-        Invoices in the Hetzner console
-      </a>
+      <CardLink href="https://console.hetzner.com" label="Invoices in the Hetzner console" />
     </div>
   );
 }
@@ -443,7 +444,7 @@ function VoiceCard({ read }: { read: Read<VoiceUsage> | null }) {
       figure={formatCount(Math.max(0, usage.limit - usage.used))}
       unit="left"
       tone={voiceTone(usage)}
-      href="https://elevenlabs.io/app/subscription"
+      link={{ href: "https://elevenlabs.io/app/subscription", label: "Subscription in ElevenLabs" }}
       meter={{
         fraction,
         tone: voiceTone(usage),
@@ -481,7 +482,7 @@ function SpeechCard({ read }: { read: Read<SpeechUsage> | null }) {
       figure={formatMoney(total, currency)}
       unit="left"
       tone={tone}
-      href="https://console.deepgram.com"
+      link={{ href: "https://console.deepgram.com", label: "Billing in Deepgram" }}
       rows={[
         ...(usage.balances.length > 1
           ? usage.balances.map((b) => ({ label: b.project, value: formatMoney(b.amount, b.units.length === 3 ? b.units : "USD") }))
@@ -515,7 +516,7 @@ function MailCard({ read }: { read: Read<MailCredits> | null }) {
       figure={formatCount(email.reduce((sum, p) => sum + p.credits, 0))}
       unit={daily ? "a day" : "left"}
       tone={tone}
-      href="https://app.brevo.com/billing/account/plans"
+      link={{ href: "https://app.brevo.com/billing/account/plans", label: "Plan in Brevo" }}
       rows={[
         ...usage.plans.map((p) => ({
           label: p.type === "sms" ? "SMS credits" : p.kind === "sendLimit" ? "Emails a day" : "Email credits",
@@ -571,7 +572,7 @@ function RevenueSection({ read }: { read: Read<Revenue> | null }) {
           subtitle={`${r.month.payments} payment${r.month.payments === 1 ? "" : "s"}`}
           figure={money(r.month.net)}
           unit="net"
-          href={`${base}/payments`}
+          link={{ href: `${base}/payments`, label: "Payments in Stripe" }}
           rows={[
             { label: "Paid in", value: money(r.month.gross) },
             { label: "Stripe fees", value: money(r.month.fees.map((m) => ({ ...m, amount: -m.amount }))) },
@@ -586,7 +587,7 @@ function RevenueSection({ read }: { read: Read<Revenue> | null }) {
           figure={String(r.active)}
           unit="active"
           tone={r.pastDue ? "warn" : "ok"}
-          href={`${base}/subscriptions`}
+          link={{ href: `${base}/subscriptions`, label: "Subscriptions in Stripe" }}
           rows={[
             { label: "New this month", value: String(r.started) },
             { label: "Canceled this month", value: String(r.canceled) },
@@ -600,7 +601,7 @@ function RevenueSection({ read }: { read: Read<Revenue> | null }) {
           title="Balance"
           subtitle="Ready to pay out"
           figure={money(r.available)}
-          href={`${base}/balance`}
+          link={{ href: `${base}/balance`, label: "Balance in Stripe" }}
           rows={[{ label: "On the way", value: money(r.pending) }, payout]}
         />
       </div>
