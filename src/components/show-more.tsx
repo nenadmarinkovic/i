@@ -6,7 +6,13 @@ import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
-export function ShowMore({ items, step = 5 }: { items: ReactNode[]; step?: number }) {
+export function ShowMore({
+  items,
+  step = 5,
+}: {
+  items: ReactNode[];
+  step?: number;
+}) {
   const [shown, setShown] = useState(step);
   const rest = items.length - shown;
   const expanded = rest <= 0 && items.length > step;
@@ -20,7 +26,11 @@ export function ShowMore({ items, step = 5 }: { items: ReactNode[]; step?: numbe
         onClick={() => setShown(expanded ? step : (n) => n + step)}
         className="-ml-2.5 gap-1.5 self-start rounded-full text-muted-foreground hover:text-foreground"
       >
-        <HugeiconsIcon icon={expanded ? ArrowUp01Icon : ArrowDown01Icon} size={16} strokeWidth={2} />
+        <HugeiconsIcon
+          icon={expanded ? ArrowUp01Icon : ArrowDown01Icon}
+          size={16}
+          strokeWidth={2}
+        />
         {expanded ? "Hide" : `${Math.min(step, rest)} more`}
       </Button>
     </div>

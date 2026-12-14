@@ -43,7 +43,10 @@ import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Toggle } from "@/components/ui/toggle";
-import { verticalListSortingStrategy, type SortingStrategy } from "@dnd-kit/sortable";
+import {
+  verticalListSortingStrategy,
+  type SortingStrategy,
+} from "@dnd-kit/sortable";
 import { SortableList } from "@/components/sortable";
 import { useTaskRows, type Task } from "@/components/use-task-rows";
 import { ViewTabs } from "@/components/view-tabs";
@@ -254,7 +257,8 @@ export function TaskList({
   const movable = byProject
     .filter((g) => !collapsed.has(g.key))
     .flatMap((g) => g.items.filter((t) => !t.done).map((t) => t.id));
-  const original = (id: string) => tasks.find((t) => t.id === id)?.project ?? null;
+  const original = (id: string) =>
+    tasks.find((t) => t.id === id)?.project ?? null;
   const settle = () => startTransition(() => setPreview(null));
   const commit = (active: string, ids: string[]) => {
     const target = projectOfKey(keyOf.get(active));
@@ -397,7 +401,8 @@ export function TaskList({
       }
       extra={
         <Panel title="Typing a task" icon={KeyboardIcon}>
-              <Keys items={[
+          <Keys
+            items={[
               ["fri", "Due a weekday"],
               ["at 15:00", "Today at a time"],
               ["in 2h", "In a while"],
@@ -408,8 +413,9 @@ export function TaskList({
               ["N", "New task"],
               ["/", "Search"],
               ["⌘K", "Everything else"],
-            ]} />
-            </Panel>
+            ]}
+          />
+        </Panel>
       }
     >
       {sorted.length > 0 && (
@@ -535,14 +541,18 @@ export function TaskList({
             onStay={(active) => preview && commit(active, preview.ids)}
             overlay={(id) => {
               const task = tasks.find((t) => t.id === id);
-              return task ? <DragGhost text={task.text} urgent={late(task)} /> : null;
+              return task ? (
+                <DragGhost text={task.text} urgent={late(task)} />
+              ) : null;
             }}
             strategy={strategy}
             disabled={!across}
           >
             <Accordion
               multiple
-              value={shown.map((g) => g.key).filter((key) => !collapsed.has(key))}
+              value={shown
+                .map((g) => g.key)
+                .filter((key) => !collapsed.has(key))}
               onValueChange={(open) =>
                 setOpen(
                   shown.map((g) => g.key),

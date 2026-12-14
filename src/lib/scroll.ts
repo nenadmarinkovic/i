@@ -51,8 +51,16 @@ const upsert = db.prepare(`
     running = excluded.running
 `);
 
+export const SCROLL_KEEP_DAYS = 90;
+
+const KEEP_MS = SCROLL_KEEP_DAYS * 24 * 60 * 60 * 1000;
+
+const prune = db.prepare("DELETE FROM scroll_sessions WHERE end < ?");
+
 export function saveScroll(session: ScrollSession) {
-  upsert.run({ ...session, running: session.running ? 1 : 0, receivedAt: new Date().toISOString() });
+  const now = Date.now();
+  upsert.run({ ...session, running: session.running ? 1 : 0, receivedAt: new Date(now).toISOString() });
+  prune.run(new Date(now - KEEP_MS).toISOString());
 }
 
 const since = db.prepare(`

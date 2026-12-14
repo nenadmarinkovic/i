@@ -27,11 +27,7 @@ import {
   type Host,
   type HostCheck,
 } from "@/lib/machine";
-import {
-  formatBytes,
-  formatUptime,
-  worst,
-} from "@/lib/machine-parse";
+import { formatBytes, formatUptime, worst } from "@/lib/machine-parse";
 import {
   backupTone,
   byTone,
@@ -73,7 +69,15 @@ function loadTrend(host: Host) {
   return "steady";
 }
 
-function Resources({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null; now: number }) {
+function Resources({
+  host,
+  hetzner,
+  now,
+}: {
+  host: Host;
+  hetzner: Hetzner | null;
+  now: number;
+}) {
   const mem = 1 - host.memory.available / host.memory.total;
   const dataDisk = host.disks.find((d) => d.label === "Data") ?? host.disks[0];
   const gauges = [
@@ -88,14 +92,37 @@ function Resources({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null
           value={percent(used)}
           fraction={used}
           tone={diskTone(used)}
-          detail={[`${formatBytes(d.free)} free`, d.path, host.pressure.io !== null ? `waiting on I/O ${Math.round(host.pressure.io)}%` : null]
+          detail={[
+            `${formatBytes(d.free)} free`,
+            d.path,
+            host.pressure.io !== null
+              ? `waiting on I/O ${Math.round(host.pressure.io)}%`
+              : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
           stats={[
-            { label: "Used", hint: "taken by files", value: formatBytes(d.total - d.free) },
-            { label: "Free", hint: "room left to write", value: formatBytes(d.free), tone: diskTone(used) },
+            {
+              label: "Used",
+              hint: "taken by files",
+              value: formatBytes(d.total - d.free),
+            },
+            {
+              label: "Free",
+              hint: "room left to write",
+              value: formatBytes(d.free),
+              tone: diskTone(used),
+            },
             { label: "Size", hint: "whole disk", value: formatBytes(d.total) },
-            ...(holdsDatabase ? [{ label: "Database", hint: "this app's data", value: formatBytes(host.database ?? 0) }] : []),
+            ...(holdsDatabase
+              ? [
+                  {
+                    label: "Database",
+                    hint: "this app's data",
+                    value: formatBytes(host.database ?? 0),
+                  },
+                ]
+              : []),
           ]}
         />
       );
@@ -113,9 +140,22 @@ function Resources({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null
           : `${formatBytes(host.memory.available)} ready for new work`
       }
       stats={[
-        { label: "Used", hint: "held by running apps", value: formatBytes(host.memory.total - host.memory.available), tone: memTone(mem) },
-        { label: "Available", hint: "free or quickly freed", value: formatBytes(host.memory.available) },
-        { label: "Total", hint: "installed RAM", value: formatBytes(host.memory.total) },
+        {
+          label: "Used",
+          hint: "held by running apps",
+          value: formatBytes(host.memory.total - host.memory.available),
+          tone: memTone(mem),
+        },
+        {
+          label: "Available",
+          hint: "free or quickly freed",
+          value: formatBytes(host.memory.available),
+        },
+        {
+          label: "Total",
+          hint: "installed RAM",
+          value: formatBytes(host.memory.total),
+        },
       ]}
     />,
     <Gauge
@@ -127,9 +167,18 @@ function Resources({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null
       tone={loadTone(host)}
       detail={`Load ${loadTrend(host)} · ${percent(host.load[0] / host.cores)} of ${host.cores} cores`}
       stats={[
-        { label: "1 min", hint: "tasks running or waiting now", value: host.load[0].toFixed(2), tone: loadTone(host) },
+        {
+          label: "1 min",
+          hint: "tasks running or waiting now",
+          value: host.load[0].toFixed(2),
+          tone: loadTone(host),
+        },
         { label: "5 min", hint: "average", value: host.load[1].toFixed(2) },
-        { label: "15 min", hint: "longer average", value: host.load[2].toFixed(2) },
+        {
+          label: "15 min",
+          hint: "longer average",
+          value: host.load[2].toFixed(2),
+        },
       ]}
     />,
   ];
@@ -144,12 +193,31 @@ function Resources({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null
         fraction={used}
         tone={swapTone(host)}
         detail={
-          swapTone(host) !== "ok" ? "Memory is tight too" : used >= 0.9 ? "Full, but memory is fine" : used < 0.01 ? "Not in use" : "In use, memory is fine"
+          swapTone(host) !== "ok"
+            ? "Memory is tight too"
+            : used >= 0.9
+              ? "Full, but memory is fine"
+              : used < 0.01
+                ? "Not in use"
+                : "In use, memory is fine"
         }
         stats={[
-          { label: "Used", hint: "memory moved to disk", value: formatBytes(host.swap.total - host.swap.free), tone: swapTone(host) },
-          { label: "Free", hint: "spare overflow room", value: formatBytes(host.swap.free) },
-          { label: "Size", hint: "disk set aside for memory", value: formatBytes(host.swap.total) },
+          {
+            label: "Used",
+            hint: "memory moved to disk",
+            value: formatBytes(host.swap.total - host.swap.free),
+            tone: swapTone(host),
+          },
+          {
+            label: "Free",
+            hint: "spare overflow room",
+            value: formatBytes(host.swap.free),
+          },
+          {
+            label: "Size",
+            hint: "disk set aside for memory",
+            value: formatBytes(host.swap.total),
+          },
         ]}
       />,
     );
@@ -172,21 +240,44 @@ function Resources({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null
             : `On pace for ${formatBytes(pace)} by the end of the month`
         }
         stats={[
-          { label: "Out", hint: "sent to visitors, counts to the limit", value: formatBytes(outgoing), tone: trafficTone(hetzner) },
+          {
+            label: "Out",
+            hint: "sent to visitors, counts to the limit",
+            value: formatBytes(outgoing),
+            tone: trafficTone(hetzner),
+          },
           { label: "In", hint: "received, free", value: formatBytes(incoming) },
-          { label: "Included", hint: "monthly allowance", value: formatBytes(included) },
+          {
+            label: "Included",
+            hint: "monthly allowance",
+            value: formatBytes(included),
+          },
         ]}
       />,
     );
   }
   return (
-    <section id="resources" aria-label="Resources" className="mx-4 grid scroll-mt-24 grid-cols-1 gap-3 sm:grid-cols-2">
+    <section
+      id="resources"
+      aria-label="Resources"
+      className="mx-4 grid scroll-mt-24 grid-cols-1 gap-3 sm:grid-cols-2"
+    >
       {gauges}
     </section>
   );
 }
 
-function BackupSection({ backups, hetzner, host, now }: { backups: Backups; hetzner: Hetzner | null; host: Host; now: number }) {
+function BackupSection({
+  backups,
+  hetzner,
+  host,
+  now,
+}: {
+  backups: Backups;
+  hetzner: Hetzner | null;
+  host: Host;
+  now: number;
+}) {
   const tone = backupTone(backups, now);
   const offsite = offsiteTone(hetzner, host, now);
   const cloud = hetzner?.ok ? hetzner : null;
@@ -216,25 +307,40 @@ function BackupSection({ backups, hetzner, host, now }: { backups: Backups; hetz
                     ? `Hetzner ${cloud.latestImage.kind} · ${format(new Date(cloud.latestImage.created), "d MMM, HH:mm")}`
                     : "Hetzner backups are on, none made yet"
             }
-            value={cloud?.latestImage ? ago(cloud.latestImage.created, now) : cloud?.backups ? "Waiting" : "None"}
+            value={
+              cloud?.latestImage
+                ? ago(cloud.latestImage.created, now)
+                : cloud?.backups
+                  ? "Waiting"
+                  : "None"
+            }
           />
         )}
       </ul>
       {cloud?.backups && cloud.cost?.backups ? (
-        <Link href="/usage#hetzner" className="self-start px-4 text-[0.8125rem] text-faint transition-colors hover:text-foreground">
-          Hetzner backups cost {formatMoney(cloud.cost.backups, "EUR")} a month · on Usage
+        <Link
+          href="/usage#hetzner"
+          className="self-start px-4 text-[0.8125rem] text-faint transition-colors hover:text-foreground"
+        >
+          Hetzner backups cost {formatMoney(cloud.cost.backups, "EUR")} a month
+          · on Usage
         </Link>
       ) : null}
       {!backups.latest && (
         <p className="px-4 text-[0.8125rem] text-faint">
-          Run <Code>npm run backup</Code> nightly from cron, or point BACKUP_DIR at where they are.
+          Run <Code>npm run backup</Code> nightly from cron, or point BACKUP_DIR
+          at where they are.
         </p>
       )}
     </Section>
   );
 }
 
-function containerProblem(c: { state: string; status: string; exit: number | null }) {
+function containerProblem(c: {
+  state: string;
+  status: string;
+  exit: number | null;
+}) {
   if (c.state === "restarting") return "Restarting";
   if (c.status.includes("(unhealthy)")) return "Unhealthy";
   return `Exit ${c.exit}`;
@@ -246,7 +352,12 @@ function DockerSection({ docker }: { docker: Docker | null }) {
     return (
       <Section id="docker" title="Docker">
         <ul className="flex flex-col">
-          <Line tone="warn" label="Engine" detail={docker.error} value="Unreachable" />
+          <Line
+            tone="warn"
+            label="Engine"
+            detail={docker.error}
+            value="Unreachable"
+          />
         </ul>
       </Section>
     );
@@ -254,10 +365,20 @@ function DockerSection({ docker }: { docker: Docker | null }) {
     <Section id="docker" title="Docker" note={`${docker.running} running`}>
       <ul className="flex flex-col">
         {docker.problems.map((c, i) => (
-          <Line key={`${c.name}-${i}`} tone="bad" label={c.name} detail={c.status} value={containerProblem(c)} />
+          <Line
+            key={`${c.name}-${i}`}
+            tone="bad"
+            label={c.name}
+            detail={c.status}
+            value={containerProblem(c)}
+          />
         ))}
         {docker.problems.length === 0 && (
-          <Line label="Containers" detail="None restarting, unhealthy or crashed today" value={`${docker.running} running`} />
+          <Line
+            label="Containers"
+            detail="None restarting, unhealthy or crashed today"
+            value={`${docker.running} running`}
+          />
         )}
         {docker.images && (
           <Line
@@ -266,7 +387,8 @@ function DockerSection({ docker }: { docker: Docker | null }) {
             detail={
               docker.images.reclaimable >= PRUNE_HINT ? (
                 <>
-                  {formatBytes(unusedDocker(docker))} unused · <Code>docker image prune -a</Code>
+                  {formatBytes(unusedDocker(docker))} unused ·{" "}
+                  <Code>docker image prune -a</Code>
                 </>
               ) : (
                 plural(docker.images.count, "image")
@@ -281,7 +403,8 @@ function DockerSection({ docker }: { docker: Docker | null }) {
             detail={
               docker.buildCache.reclaimable >= PRUNE_HINT ? (
                 <>
-                  {formatBytes(docker.buildCache.reclaimable)} can go · <Code>docker builder prune</Code>
+                  {formatBytes(docker.buildCache.reclaimable)} can go ·{" "}
+                  <Code>docker builder prune</Code>
                 </>
               ) : undefined
             }
@@ -293,12 +416,26 @@ function DockerSection({ docker }: { docker: Docker | null }) {
   );
 }
 
-function SystemSection({ check, now }: { check: HostCheck | null; now: number }) {
+function SystemSection({
+  check,
+  now,
+}: {
+  check: HostCheck | null;
+  now: number;
+}) {
   if (!check) return null;
   const status = check.status;
   const hours = hostCheckAge(check, now);
   return (
-    <Section id="system" title="System" note={status ? `Ubuntu on the server · checked ${ago(status.checkedAt, now)}` : undefined}>
+    <Section
+      id="system"
+      title="System"
+      note={
+        status
+          ? `Ubuntu on the server · checked ${ago(status.checkedAt, now)}`
+          : undefined
+      }
+    >
       {status ? (
         <ul className="flex flex-col">
           <Line
@@ -319,12 +456,16 @@ function SystemSection({ check, now }: { check: HostCheck | null; now: number })
                 "Ubuntu and its programs are on the latest versions"
               ) : (
                 <>
-                  {status.security > 0 ? `${status.security} of them ${status.security === 1 ? "fixes a security issue" : "fix security issues"} · ` : ""}
+                  {status.security > 0
+                    ? `${status.security} of them ${status.security === 1 ? "fixes a security issue" : "fix security issues"} · `
+                    : ""}
                   Install with <Code>apt upgrade</Code>
                 </>
               )
             }
-            value={status.updates === 0 ? "Up to date" : `${status.updates} waiting`}
+            value={
+              status.updates === 0 ? "Up to date" : `${status.updates} waiting`
+            }
           />
           {status.journalBytes !== null && (
             <Line
@@ -333,7 +474,8 @@ function SystemSection({ check, now }: { check: HostCheck | null; now: number })
               detail={
                 status.journalBytes >= JOURNAL_WARN ? (
                   <>
-                    Ubuntu&apos;s own logs are taking a lot of disk · <Code>journalctl --vacuum-size=500M</Code>
+                    Ubuntu&apos;s own logs are taking a lot of disk ·{" "}
+                    <Code>journalctl --vacuum-size=500M</Code>
                   </>
                 ) : (
                   "Disk space used by Ubuntu's own logs, warns past 2 GB"
@@ -343,16 +485,28 @@ function SystemSection({ check, now }: { check: HostCheck | null; now: number })
             />
           )}
           {hours !== null && hours > 48 && (
-            <Line tone="warn" label="Host check" detail={check.path} value={`${Math.round(hours / 24)} days old`} />
+            <Line
+              tone="warn"
+              label="Host check"
+              detail={check.path}
+              value={`${Math.round(hours / 24)} days old`}
+            />
           )}
         </ul>
       ) : (
         <>
           <ul className="flex flex-col">
-            <Line tone={check.error === "Not set up" ? "ok" : "warn"} label="Host check" detail={check.path} value={check.error ?? "Unknown"} />
+            <Line
+              tone={check.error === "Not set up" ? "ok" : "warn"}
+              label="Host check"
+              detail={check.path}
+              value={check.error ?? "Unknown"}
+            />
           </ul>
           <p className="px-4 text-[0.8125rem] text-faint">
-            Restarts, updates and log size come from <Code>scripts/host-status.sh</Code> running on the server. The README explains the setup.
+            Restarts, updates and log size come from{" "}
+            <Code>scripts/host-status.sh</Code> running on the server. The
+            README explains the setup.
           </p>
         </>
       )}
@@ -362,9 +516,21 @@ function SystemSection({ check, now }: { check: HostCheck | null; now: number })
 
 function Attention({ items }: { items: Finding[] }) {
   return (
-    <Panel title="Needs attention" icon={items.length ? Alert02Icon : CheckmarkCircle02Icon} tone={items.length === 0 ? "positive" : items.some((i) => i.tone === "bad") ? "alert" : "caution"}>
+    <Panel
+      title="Needs attention"
+      icon={items.length ? Alert02Icon : CheckmarkCircle02Icon}
+      tone={
+        items.length === 0
+          ? "positive"
+          : items.some((i) => i.tone === "bad")
+            ? "alert"
+            : "caution"
+      }
+    >
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing. Everything is within limits.</p>
+        <p className="text-sm text-muted-foreground">
+          Nothing. Everything is within limits.
+        </p>
       ) : (
         <ul className="-mx-2 flex flex-col">
           {items.map((f, i) => (
@@ -374,7 +540,14 @@ function Attention({ items }: { items: Finding[] }) {
                 className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35"
               >
                 <Dot tone={f.tone} />
-                <span className={cn("min-w-0 truncate", f.tone === "bad" && "text-alert-ink")}>{f.text}</span>
+                <span
+                  className={cn(
+                    "min-w-0 truncate",
+                    f.tone === "bad" && "text-alert-ink",
+                  )}
+                >
+                  {f.text}
+                </span>
               </a>
             </li>
           ))}
@@ -384,38 +557,90 @@ function Attention({ items }: { items: Finding[] }) {
   );
 }
 
-function MachinePanel({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null; now: number }) {
+function MachinePanel({
+  host,
+  hetzner,
+  now,
+}: {
+  host: Host;
+  hetzner: Hetzner | null;
+  now: number;
+}) {
   const cloud = hetzner?.ok ? hetzner : null;
-  const items: Array<[string, ReactNode]> = [["Name", <span key="name" title={cloud?.name ?? host.hostname}>{cloud?.name ?? host.hostname}</span>]];
+  const items: Array<[string, ReactNode]> = [
+    [
+      "Name",
+      <span key="name" title={cloud?.name ?? host.hostname}>
+        {cloud?.name ?? host.hostname}
+      </span>,
+    ],
+  ];
   if (cloud?.type)
-    items.push(["Plan", `${cloud.type.name.toUpperCase()} · ${cloud.type.cores} vCPU · ${cloud.type.memory} GB`]);
+    items.push([
+      "Plan",
+      `${cloud.type.name.toUpperCase()} · ${cloud.type.cores} vCPU · ${cloud.type.memory} GB`,
+    ]);
   if (cloud?.location) items.push(["Location", cloud.location]);
   if (cloud?.ipv4) items.push(["IPv4", cloud.ipv4]);
   if (cloud && cloud.status !== "running")
-    items.push(["Status", <span key="status" className="font-medium text-alert-ink">{cloud.status}</span>]);
+    items.push([
+      "Status",
+      <span key="status" className="font-medium text-alert-ink">
+        {cloud.status}
+      </span>,
+    ]);
   items.push(["Up", formatUptime(host.uptime)]);
   items.push(["Kernel", host.kernel]);
-  if (host.cpuModel) items.push(["CPU", <span key="cpu" title={host.cpuModel}>{host.cpuModel}</span>]);
+  if (host.cpuModel)
+    items.push([
+      "CPU",
+      <span key="cpu" title={host.cpuModel}>
+        {host.cpuModel}
+      </span>,
+    ]);
   if (cloud) {
-    items.push(["Backups", cloud.backups ? "On" : <span key="b" className="font-medium text-alert-ink">Off</span>]);
-    if (cloud.latestImage) items.push([`Last ${cloud.latestImage.kind}`, ago(cloud.latestImage.created, now)]);
+    items.push([
+      "Backups",
+      cloud.backups ? (
+        "On"
+      ) : (
+        <span key="b" className="font-medium text-alert-ink">
+          Off
+        </span>
+      ),
+    ]);
+    if (cloud.latestImage)
+      items.push([
+        `Last ${cloud.latestImage.kind}`,
+        ago(cloud.latestImage.created, now),
+      ]);
     if (cloud.monthly)
       items.push([
         "Cost",
-        <Link key="cost" href="/usage#hetzner" className="underline decoration-foreground/20 underline-offset-4 transition-colors hover:decoration-foreground/60">
+        <Link
+          key="cost"
+          href="/usage#hetzner"
+          className="underline decoration-foreground/20 underline-offset-4 transition-colors hover:decoration-foreground/60"
+        >
           {formatMoney(cloud.monthly, "EUR")} a month
         </Link>,
       ]);
   }
   return (
-    <Panel title={host.local ? `This ${host.local.kind}` : "Machine"} icon={ComputerIcon}>
+    <Panel
+      title={host.local ? `This ${host.local.kind}` : "Machine"}
+      icon={ComputerIcon}
+    >
       <Facts items={items} />
       {host.local && (
         <p className="text-[0.8125rem] text-faint">
-          Running in dev, so these are this {host.local.kind}&apos;s numbers. In production they&apos;re the server&apos;s.
+          Running in dev, so these are this {host.local.kind}&apos;s numbers. In
+          production they&apos;re the server&apos;s.
         </p>
       )}
-      {hetzner && !hetzner.ok && <p className="text-[0.8125rem] text-faint">Hetzner: {hetzner.error}</p>}
+      {hetzner && !hetzner.ok && (
+        <p className="text-[0.8125rem] text-faint">Hetzner: {hetzner.error}</p>
+      )}
     </Panel>
   );
 }
@@ -429,11 +654,15 @@ export async function ServerBoard() {
     readHostStatus(),
   ]);
   const now = host.checkedAt;
-  const issues = byTone(machineFindings(host, docker, hetzner, backups, now, check));
+  const issues = byTone(
+    machineFindings(host, docker, hetzner, backups, now, check),
+  );
 
   const summary = [
     host.local ? `Dev on this ${host.local.kind}` : null,
-    issues.length === 0 ? "All fine" : `${plural(issues.length, "thing")} to look at`,
+    issues.length === 0
+      ? "All fine"
+      : `${plural(issues.length, "thing")} to look at`,
     `up ${formatUptime(host.uptime)}`,
     `checked ${format(now, "HH:mm")}`,
   ]
@@ -461,11 +690,17 @@ export async function ServerBoard() {
       <>
         <Resources host={host} hetzner={hetzner} now={now} />
         <SystemSection check={check} now={now} />
-        <BackupSection backups={backups} hetzner={hetzner} host={host} now={now} />
+        <BackupSection
+          backups={backups}
+          hetzner={hetzner}
+          host={host}
+          now={now}
+        />
         <DockerSection docker={docker} />
         {docker === null && !hetzner && (
           <p className="px-4 text-[0.8125rem] text-faint">
-            More appears when Docker is reachable (mount /var/run/docker.sock) or HETZNER_API_TOKEN is set.
+            More appears when Docker is reachable (mount /var/run/docker.sock)
+            or HETZNER_API_TOKEN is set.
           </p>
         )}
       </>

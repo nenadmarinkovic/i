@@ -99,21 +99,51 @@ func alias(use, short string, commands ...*cobra.Command) *cobra.Command {
 
 func root() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:           "i",
-		Short:         "Your tasks, notes and focus from i, in the terminal",
-		Args:          cobra.NoArgs,
-		RunE:          runToday,
+		Use:   "i",
+		Short: "Your dashboard in the terminal: run plain `i` for the full-screen app",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if interactive && !jsonOutput {
+				return runApp(pToday)
+			}
+			return runToday(cmd, args)
+		},
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
 	cmd.PersistentFlags().BoolVar(&jsonOutput, "json", false, "print raw JSON")
 	cmd.AddCommand(todayCmd(), tasksCmd(), notesCmd(), focusCmd(), loginCmd())
+	cmd.AddCommand(
+		sectionCmd("links", "Your saved links", pLinks, "/links"),
+		sectionCmd("mail", "Your inbox", pMail, "/mail"),
+		sectionCmd("sites", "Sites deployed with Dokploy", pSites, "/sites"),
+		sectionCmd("server", "Server health, backups and Docker", pServer, "/server"),
+		sectionCmd("usage", "API spend, hosting costs and credits", pUsage, "/usage"),
+	)
 
 	cmd.AddCommand(alias("get", "Same as the plain commands: i get tasks, i get notes, i get focus", todayCmd(), tasksCmd(), notesCmd(), focusCmd()))
 	setFocus := focusCmd()
 	setFocus.Args = cobra.ExactArgs(1)
 	cmd.AddCommand(alias("set", "Change things: i set focus 25", setFocus))
 	return cmd
+}
+
+func sectionCmd(use, short string, start int, path string) *cobra.Command {
+	return &cobra.Command{
+		Use:   use,
+		Short: short + " (opens the app there; --json prints the data)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if jsonOutput || !interactive {
+				c, err := newClient()
+				if err != nil {
+					return err
+				}
+				return printRaw(c, path)
+			}
+			return runApp(start)
+		},
+	}
 }
 
 func main() {

@@ -4,12 +4,13 @@ import type { ReactNode } from "react";
 
 import { FocusRunning } from "@/components/focus-running";
 import { FocusControls } from "@/components/focus-controls";
+import { FocusHistory, type HistoryPoint } from "@/components/focus-history";
 import { Panel as RailPanel } from "@/components/item-row";
 import { SECTION_TITLE } from "@/components/section";
 import { ShowMore } from "@/components/show-more";
 import { Badge } from "@/components/ui/badge";
-import { WeekChart, type WeekPoint } from "@/components/week-chart";
 import {
+  addDays,
   capitalize,
   formatMinutes,
   startOfDay,
@@ -18,9 +19,9 @@ import {
 import { pendingCommand } from "@/lib/commands";
 import { sessionsSince, type FocusSession } from "@/lib/focus";
 import { focusStreak, goals } from "@/lib/goals";
-import { SITES, scrollSince, type Site } from "@/lib/scroll";
+import { SCROLL_KEEP_DAYS, SITES, scrollSince, type Site } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
-import { chartMax, minutesWithin, week, type Day } from "@/lib/week";
+import { lastDays, minutesWithin, week } from "@/lib/week";
 
 const LIVE_WINDOW_MS = 6 * 60 * 1000;
 
@@ -60,17 +61,6 @@ function Figure({ value, meta }: { value: string; meta: ReactNode }) {
     <div className="flex flex-col gap-2">
       <p className="figure text-[2.5rem]">{value}</p>
       <p className="text-[0.9375rem] text-muted-foreground">{meta}</p>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="truncate text-[0.9375rem] font-medium tabular-nums">
-        {value}
-      </dd>
     </div>
   );
 }
@@ -179,13 +169,6 @@ function Sites({ items }: { items: Array<{ site: Site; minutes: number }> }) {
   );
 }
 
-function average(days: Day[]) {
-  const elapsed = days.filter((d) => !d.isFuture);
-  return (
-    days.reduce((sum, d) => sum + d.minutes, 0) / Math.max(1, elapsed.length)
-  );
-}
-
 export async function FocusBoard() {
   await connection();
 
@@ -194,16 +177,20 @@ export async function FocusBoard() {
   const monday = startOfWeek(now);
   const dayStart = startOfDay(now).getTime();
 
-  const focusSessions = sessionsSince(monday);
-  const scrollSessions = scrollSince(monday);
+  const historyStart = addDays(startOfDay(now), 1 - SCROLL_KEEP_DAYS);
+  const focusHistory = sessionsSince(historyStart);
+  const scrollHistory = scrollSince(historyStart);
+  const focusSessions = focusHistory.filter(
+    (s) => Date.parse(s.end) >= monday.getTime(),
+  );
+  const scrollSessions = scrollHistory.filter(
+    (s) => Date.parse(s.end) >= monday.getTime(),
+  );
   const focusDays = week(now, focusSessions);
   const scrollDays = week(now, scrollSessions);
-  const max = chartMax(focusDays, scrollDays);
 
   const focusToday = focusDays.find((d) => d.isToday)?.minutes ?? 0;
   const scrollToday = scrollDays.find((d) => d.isToday)?.minutes ?? 0;
-  const focusWeek = focusDays.reduce((sum, d) => sum + d.minutes, 0);
-  const scrollWeek = scrollDays.reduce((sum, d) => sum + d.minutes, 0);
 
   const running = focusSessions.findLast(
     (s) => s.running && Date.parse(s.end) > nowMs,
@@ -231,24 +218,61 @@ export async function FocusBoard() {
   const sitesToday = bySite(dayStart).filter((s) => s.minutes > 0);
   const sitesWeek = bySite(monday.getTime());
 
-  const best = focusDays
-    .filter((d) => !d.isFuture)
-    .reduce((top, d) => (d.minutes > top.minutes ? d : top), focusDays[0]);
-  const ratio =
-    focusWeek + scrollWeek > 0
-      ? Math.round((focusWeek / (focusWeek + scrollWeek)) * 100)
-      : null;
+  const siteMinutes = (from: number, to: number) =>
+    Object.fromEntries(
+      (Object.keys(SITES) as Site[]).map((site) => [
+        SITES[site],
+        minutesWithin(
+          scrollHistory.filter((s) => s.site === site),
+          from,
+          to,
+          nowMs,
+        ),
+      ]),
+    );
+  const round = (value: number) => Math.round(value * 10) / 10;
+  const firstTracked = [focusHistory[0], scrollHistory[0]]
+    .filter(Boolean)
+    .map((s) => startOfDay(new Date(s.start)).getTime())
+    .reduce<number | null>((a, b) => (a === null ? b : Math.min(a, b)), null);
+
+  const weekData: HistoryPoint[] = focusDays.map((day, index) => {
+    const from = Date.parse(day.key);
+    return {
+      day: day.name.slice(0, 3),
+      name: day.name,
+      focus: round(day.minutes),
+      scroll: round(scrollDays[index].minutes),
+      isToday: day.isToday,
+      sites: siteMinutes(from, addDays(new Date(from), 1).getTime()),
+      counts: !day.isFuture,
+    };
+  });
+  const scrollLast = lastDays(now, SCROLL_KEEP_DAYS, scrollHistory);
+  const historyData: HistoryPoint[] = lastDays(
+    now,
+    SCROLL_KEEP_DAYS,
+    focusHistory,
+  ).map((day, index) => {
+    const date = new Date(day.key);
+    const from = date.getTime();
+    return {
+      day: date.toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+      name: date.toLocaleDateString("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      }),
+      focus: round(day.minutes),
+      scroll: round(scrollLast[index].minutes),
+      isToday: day.isToday,
+      sites: siteMinutes(from, addDays(date, 1).getTime()),
+      counts: firstTracked !== null && from >= firstTracked,
+    };
+  });
 
   const target = goals();
   const streak = target.focus ? focusStreak(target.focus, now) : 0;
-
-  const data: WeekPoint[] = focusDays.map((day, index) => ({
-    day: day.name.slice(0, 3),
-    name: day.name,
-    focus: Math.round(day.minutes * 10) / 10,
-    scroll: Math.round(scrollDays[index].minutes * 10) / 10,
-    isToday: day.isToday,
-  }));
 
   return (
     <div className="flex flex-col gap-10 sm:gap-12">
@@ -322,38 +346,7 @@ export async function FocusBoard() {
             </Panel>
           </div>
 
-          <section className="flex flex-col gap-6">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className={SECTION_TITLE}>This week</h2>
-              {ratio !== null && (
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground tabular-nums">
-                    {ratio}%
-                  </span>{" "}
-                  of tracked time was focus
-                </p>
-              )}
-            </div>
-            <WeekChart data={data} max={max} />
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-6 pt-2 sm:grid-cols-3">
-              <Stat label="Focus this week" value={minutes(focusWeek)} />
-              <Stat label="Focus a day" value={minutes(average(focusDays))} />
-              <Stat
-                label="Best day"
-                value={best && best.minutes > 0 ? best.name : "None yet"}
-              />
-              <Stat label="Scroll this week" value={minutes(scrollWeek)} />
-              <Stat label="Scroll a day" value={minutes(average(scrollDays))} />
-              <Stat
-                label="Mostly"
-                value={
-                  sitesWeek[0] && sitesWeek[0].minutes > 0
-                    ? SITES[sitesWeek[0].site]
-                    : "Nowhere"
-                }
-              />
-            </dl>
-          </section>
+          <FocusHistory week={weekData} history={historyData} />
         </div>
         <aside className="surface-soft flex min-w-0 flex-col gap-9 p-5 sm:p-6">
           <RailPanel title="Sessions today" icon={Clock01Icon}>

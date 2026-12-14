@@ -36,6 +36,7 @@ function ticks(max: number) {
 }
 
 export function WeekChart({ data, max }: { data: WeekPoint[]; max: number }) {
+  const dense = data.length > 7;
   return (
     <div className="flex flex-col gap-5">
       <ul className="flex items-center gap-5 text-sm text-muted-foreground">
@@ -53,14 +54,14 @@ export function WeekChart({ data, max }: { data: WeekPoint[]; max: number }) {
       <ChartContainer
         config={config}
         className="aspect-auto h-60 w-full"
-        aria-label="Focus and scroll time this week"
+        aria-label={dense ? `Focus and scroll time over the last ${data.length} days` : "Focus and scroll time this week"}
       >
         <BarChart
           data={data}
           accessibilityLayer
           margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
-          barCategoryGap="24%"
-          barGap={2}
+          barCategoryGap={dense ? "12%" : "24%"}
+          barGap={dense ? 0 : 2}
         >
           <CartesianGrid vertical={false} />
           <XAxis
@@ -68,6 +69,8 @@ export function WeekChart({ data, max }: { data: WeekPoint[]; max: number }) {
             tickLine={false}
             axisLine={false}
             tickMargin={10}
+            interval={dense ? "preserveStartEnd" : 0}
+            minTickGap={dense ? 24 : 0}
             tick={({ x, y, payload, index }) => (
               <text
                 x={x}
@@ -120,7 +123,7 @@ export function WeekChart({ data, max }: { data: WeekPoint[]; max: number }) {
               key={key}
               dataKey={key}
               fill={`var(--color-${key})`}
-              radius={[4, 4, 1, 1]}
+              radius={dense ? [2, 2, 0, 0] : [4, 4, 1, 1]}
               minPointSize={2}
               animationDuration={550}
               animationEasing="ease-out"

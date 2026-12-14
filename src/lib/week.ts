@@ -33,6 +33,20 @@ export function week(now: Date, intervals: Interval[]): Day[] {
   });
 }
 
+export function lastDays(now: Date, count: number, intervals: Interval[]): Day[] {
+  const today = startOfDay(now);
+  return Array.from({ length: count }, (_, i) => {
+    const from = addDays(today, i - count + 1);
+    return {
+      key: from.toISOString(),
+      name: from.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
+      minutes: minutesWithin(intervals, from.getTime(), addDays(from, 1).getTime(), now.getTime()),
+      isToday: i === count - 1,
+      isFuture: false,
+    };
+  });
+}
+
 export function chartMax(...weeks: Day[][]) {
   const top = Math.max(60, ...weeks.flat().map((d) => d.minutes));
   return Math.ceil(top / 30) * 30;

@@ -27,7 +27,15 @@ import { clockNow } from "@/lib/when";
 
 const LIVE_WINDOW_MS = 6 * 60 * 1000;
 
-function Live({ title, on, tone = "live" }: { title: string; on: boolean; tone?: "live" | "caution" }) {
+function Live({
+  title,
+  on,
+  tone = "live",
+}: {
+  title: string;
+  on: boolean;
+  tone?: "live" | "caution";
+}) {
   return (
     <span className="inline-flex items-center gap-2">
       {title}
@@ -39,7 +47,12 @@ function Live({ title, on, tone = "live" }: { title: string; on: boolean; tone?:
               tone === "live" ? "bg-live/60" : "bg-caution/70",
             )}
           />
-          <span className={cn("relative size-1.5 rounded-full", tone === "live" ? "bg-live" : "bg-caution")} />
+          <span
+            className={cn(
+              "relative size-1.5 rounded-full",
+              tone === "live" ? "bg-live" : "bg-caution",
+            )}
+          />
         </span>
       )}
     </span>
@@ -221,7 +234,9 @@ export async function Dashboard({
 
   return (
     <div className="grid items-start gap-x-16 gap-y-16 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] xl:gap-x-20 2xl:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="flex min-w-0 flex-col gap-12 lg:col-start-1 lg:row-start-1">{hero}</div>
+      <div className="flex min-w-0 flex-col gap-12 lg:col-start-1 lg:row-start-1">
+        {hero}
+      </div>
       <aside
         aria-label="Right now"
         className="flex min-w-0 flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-9"
@@ -233,7 +248,9 @@ export async function Dashboard({
           />
         </div>
         <div className="surface-soft flex flex-col gap-5 p-6 md:max-lg:justify-between">
-          <div className="grid grid-cols-2 items-start gap-x-6 gap-y-8">{figures}</div>
+          <div className="grid grid-cols-2 items-start gap-x-6 gap-y-8">
+            {figures}
+          </div>
           <FocusControls
             compact
             running={Boolean(running)}
