@@ -1,17 +1,21 @@
 import {
   Alert02Icon,
-  ArrowDataTransferVerticalIcon,
   CheckmarkCircle02Icon,
   Dollar02Icon,
+  CloudServerIcon,
+  HardDriveIcon,
   Link04Icon,
+  ServerStack01Icon,
   VoiceIcon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { format } from "date-fns";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { refreshUsage } from "@/app/actions";
 import { ListPage, Panel } from "@/components/item-row";
-import { Code, Dot, Gauge, Line, Section } from "@/components/ops-ui";
+import { Code, Dot, Gauge, Line, Meter, Section, toneColor } from "@/components/ops-ui";
 import { Poll, RefreshButton } from "@/components/refresh-button";
 import { SpendChart, type SpendPoint } from "@/components/spend-chart";
 import { readHetzner, type Hetzner } from "@/lib/machine";
@@ -20,6 +24,7 @@ import { trafficTone } from "@/lib/ops-findings";
 import { DASHBOARDS, readUsage } from "@/lib/usage";
 import {
   claudeTone,
+  fillTone,
   formatCount,
   formatMoney,
   mailPlans,
@@ -27,12 +32,16 @@ import {
   speechTone,
   usageFindings,
   voiceTone,
+  bucketCost,
+  OBJECT_STORAGE,
+  type BucketUsage,
   type ClaudeUsage,
   type MailCredits,
   type Money,
   type Read,
   type Revenue,
   type SpeechUsage,
+  type StorageBoxes,
   type UsageFinding,
   type VoiceUsage,
 } from "@/lib/usage-parse";
@@ -162,13 +171,13 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
 function VoiceGauge({ read }: { read: Read<VoiceUsage> | null }) {
   if (!read)
     return (
-      <Note title="ElevenLabs">
+      <Note title="Characters">
         Set <Code>ELEVENLABS_API_KEY</Code> to show characters left this period.
       </Note>
     );
   if (!read.ok)
     return (
-      <Note title="ElevenLabs">
+      <Note title="Characters">
         <span className="font-medium text-caution-ink">{read.error}</span>
       </Note>
     );
@@ -176,7 +185,7 @@ function VoiceGauge({ read }: { read: Read<VoiceUsage> | null }) {
   const fraction = usage.limit ? usage.used / usage.limit : 0;
   return (
     <Gauge
-      label="ElevenLabs"
+      label="Characters"
       icon={VoiceIcon}
       value={percent(fraction)}
       fraction={fraction}
@@ -184,7 +193,6 @@ function VoiceGauge({ read }: { read: Read<VoiceUsage> | null }) {
       detail={[
         `${formatCount(usage.used)} of ${formatCount(usage.limit)} characters`,
         usage.resetsAt ? `resets ${format(new Date(usage.resetsAt), "d MMM")}` : null,
-        usage.tier,
       ]
         .filter(Boolean)
         .join(" · ")}
@@ -192,27 +200,239 @@ function VoiceGauge({ read }: { read: Read<VoiceUsage> | null }) {
   );
 }
 
-function TrafficGauge({ hetzner }: { hetzner: Hetzner | null }) {
-  if (!hetzner) return null;
-  if (!hetzner.ok)
+type CostRow = { label: ReactNode; value: ReactNode; tone?: Level };
+
+function CostCard({
+  icon,
+  title,
+  subtitle,
+  price,
+  href,
+  meter,
+  rows,
+}: {
+  icon: IconSvgElement;
+  title: string;
+  subtitle?: string | null;
+  price: number | null;
+  href?: string;
+  meter?: { fraction: number; tone: Level; caption: ReactNode };
+  rows: CostRow[];
+}) {
+  const head = (
+    <div className="flex items-center gap-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint text-muted-foreground">
+        <HugeiconsIcon icon={icon} size={18} strokeWidth={1.8} aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-[0.9375rem] font-medium">{title}</span>
+        {subtitle && <span className="truncate text-[0.8125rem] text-faint">{subtitle}</span>}
+      </span>
+      <span className="ml-auto flex shrink-0 items-baseline gap-1">
+        <span className="figure text-2xl">{price === null ? "—" : formatMoney(price, "EUR")}</span>
+        {price !== null && <span className="text-[0.8125rem] text-faint">/mo</span>}
+      </span>
+    </div>
+  );
+  return (
+    <div className="surface-soft flex flex-col gap-4 p-5">
+      {href ? (
+        <Link href={href} className="-m-2 rounded-xl p-2 outline-none transition-colors hover:bg-tint/60 focus-visible:ring-2 focus-visible:ring-ring/35">
+          {head}
+        </Link>
+      ) : (
+        head
+      )}
+      {meter && (
+        <div className="flex flex-col gap-2">
+          <Meter value={meter.fraction} color={toneColor(meter.tone)} />
+          <span
+            className={cn(
+              "text-[0.8125rem] text-faint",
+              meter.tone === "warn" && "font-medium text-caution-ink",
+              meter.tone === "bad" && "font-medium text-alert-ink",
+            )}
+          >
+            {meter.caption}
+          </span>
+        </div>
+      )}
+      <dl className="flex flex-col gap-1.5 text-[0.8125rem]">
+        {rows.map((row, i) => (
+          <div key={i} className="flex items-baseline justify-between gap-4">
+            <dt className="min-w-0 truncate text-faint">{row.label}</dt>
+            <dd
+              className={cn(
+                "shrink-0 tabular-nums",
+                row.tone === "warn" && "text-caution-ink",
+                row.tone === "bad" && "text-alert-ink",
+              )}
+            >
+              {row.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function Problem({ title, error }: { title: string; error: string }) {
+  return (
+    <Note title={title}>
+      <span className="font-medium text-caution-ink">{error}</span>
+    </Note>
+  );
+}
+
+const eur = (n: number) => formatMoney(n, "EUR");
+
+function ServerCard({ hetzner }: { hetzner: Hetzner }) {
+  if (!hetzner.ok) return <Problem title="Server" error={hetzner.error} />;
+  const { cost, traffic, type } = hetzner;
+  const tone = trafficTone(hetzner);
+  const rows: CostRow[] = [];
+  if (cost) {
+    rows.push({ label: `Plan ${type?.name ?? ""}`.trim(), value: eur(cost.plan) });
+    if (cost.backups) rows.push({ label: "Backups, +20%", value: eur(cost.backups) });
+    if (cost.ipv4) rows.push({ label: "IPv4 address", value: eur(cost.ipv4) });
+  }
+  if (cost?.perTb) rows.push({ label: "Traffic over the limit", value: `${eur(cost.perTb)} per TB` });
+  return (
+    <CostCard
+      icon={ServerStack01Icon}
+      title="Server"
+      subtitle={[type ? `${type.cores} vCPU · ${type.memory} GB · ${type.disk} GB` : null, hetzner.location?.split(",")[0]].filter(Boolean).join(" · ")}
+      price={hetzner.monthly}
+      href="/server"
+      meter={
+        traffic
+          ? { fraction: traffic.outgoing / traffic.included, tone, caption: `${formatBytes(traffic.outgoing)} of ${formatBytes(traffic.included)} traffic out this month` }
+          : undefined
+      }
+      rows={rows}
+    />
+  );
+}
+
+function StorageBoxCards({ read }: { read: Read<StorageBoxes> }) {
+  if (!read.ok) return <Problem title="Storage Box" error={read.error} />;
+  return read.data.map((box) => (
+    <CostCard
+      key={box.name}
+      icon={HardDriveIcon}
+      title="Storage Box"
+      subtitle={[box.type, formatBytes(box.size), box.location].filter(Boolean).join(" · ")}
+      price={box.monthly}
+      meter={{
+        fraction: box.size ? box.used / box.size : 0,
+        tone: fillTone(box.used, box.size),
+        caption: `${formatBytes(box.used)} of ${formatBytes(box.size)} used · ${percent(box.size ? box.used / box.size : 0)}`,
+      }}
+      rows={[
+        { label: "Files", value: formatBytes(Math.max(0, box.used - box.snapshots)) },
+        { label: "Snapshots", value: formatBytes(box.snapshots) },
+        { label: "Free", value: formatBytes(Math.max(0, box.size - box.used)) },
+        ...(box.monthly ? [{ label: `Plan ${box.type}`, value: eur(box.monthly) }] : []),
+      ]}
+    />
+  ));
+}
+
+function BucketCard({ read }: { read: Read<BucketUsage> | null }) {
+  if (!read)
     return (
-      <Note title="Hetzner">
-        <span className="font-medium text-caution-ink">{hetzner.error}</span>
+      <Note title="Object Storage">
+        Set <Code>OBJECT_STORAGE_ENDPOINT</Code>, <Code>OBJECT_STORAGE_BUCKET</Code>, <Code>OBJECT_STORAGE_ACCESS_KEY</Code> and{" "}
+        <Code>OBJECT_STORAGE_SECRET_KEY</Code> to see how much the bucket holds.
       </Note>
     );
-  if (!hetzner.traffic) return null;
-  const { included, outgoing } = hetzner.traffic;
+  if (!read.ok) return <Problem title="Object Storage" error={read.error} />;
+  const usage = read.data;
+  const extra = Math.max(0, usage.bytes - usage.included);
   return (
-    <Gauge
-      label="Hetzner traffic"
-      icon={ArrowDataTransferVerticalIcon}
-      value={percent(outgoing / included)}
-      fraction={outgoing / included}
-      tone={trafficTone(hetzner)}
-      detail={[`${formatBytes(outgoing)} of ${formatBytes(included)} out`, hetzner.monthly ? `server ${formatMoney(hetzner.monthly, "EUR")} a month` : null]
-        .filter(Boolean)
-        .join(" · ")}
+    <CostCard
+      icon={CloudServerIcon}
+      title="Object Storage"
+      subtitle={[usage.bucket, usage.location].filter(Boolean).join(" · ")}
+      price={bucketCost(usage.bytes, usage.included)}
+      meter={{
+        fraction: usage.bytes / usage.included,
+        tone: fillTone(usage.bytes, usage.included),
+        caption: `${formatBytes(usage.bytes)} of ${formatBytes(usage.included)} included · ${usage.partial ? "over " : ""}${formatCount(usage.objects)} files`,
+      }}
+      rows={[
+        { label: "Base, 1 TB stored and 1 TB out", value: eur(OBJECT_STORAGE.base) },
+        { label: "Over 1 TB stored", value: extra > 0 ? eur((extra / 1024 ** 4) * OBJECT_STORAGE.perTb) : `${eur(OBJECT_STORAGE.perTb)} per TB` },
+        { label: "Over 1 TB out", value: `${eur(OBJECT_STORAGE.egressPerTb)} per TB` },
+      ]}
     />
+  );
+}
+
+function TotalCard({ items }: { items: Array<{ label: string; amount: number }> }) {
+  const total = items.reduce((sum, item) => sum + item.amount, 0);
+  return (
+    <div className="surface-soft flex flex-col gap-4 p-5">
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint text-muted-foreground">
+          <HugeiconsIcon icon={Dollar02Icon} size={18} strokeWidth={1.8} aria-hidden />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-[0.9375rem] font-medium">Total</span>
+          <span className="truncate text-[0.8125rem] text-faint">excl. VAT · about {eur(total * 12)} a year</span>
+        </span>
+        <span className="ml-auto flex shrink-0 items-baseline gap-1">
+          <span className="figure text-2xl">{eur(total)}</span>
+          <span className="text-[0.8125rem] text-faint">/mo</span>
+        </span>
+      </div>
+      <dl className="flex flex-col gap-1.5 text-[0.8125rem]">
+        {items.map((item) => (
+          <div key={item.label} className="flex items-baseline justify-between gap-4">
+            <dt className="truncate text-faint">{item.label}</dt>
+            <dd className="shrink-0 tabular-nums">{eur(item.amount)}</dd>
+          </div>
+        ))}
+      </dl>
+      <a
+        href="https://console.hetzner.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-auto text-[0.8125rem] text-faint transition-colors hover:text-foreground"
+      >
+        Invoices in the Hetzner console
+      </a>
+    </div>
+  );
+}
+
+function HetznerSection({
+  hetzner,
+  storage,
+  bucket,
+}: {
+  hetzner: Hetzner | null;
+  storage: Read<StorageBoxes> | null;
+  bucket: Read<BucketUsage> | null;
+}) {
+  if (!hetzner && !storage) return null;
+  const items: Array<{ label: string; amount: number }> = [];
+  if (hetzner?.ok && hetzner.monthly) items.push({ label: "Server", amount: hetzner.monthly });
+  if (storage?.ok) for (const box of storage.data) if (box.monthly) items.push({ label: `Storage Box ${box.type}`, amount: box.monthly });
+  if (bucket?.ok) items.push({ label: "Object Storage", amount: bucketCost(bucket.data.bytes, bucket.data.included) });
+  const total = items.reduce((sum, item) => sum + item.amount, 0);
+  return (
+    <Section id="hetzner" title="Hetzner" note={total > 0 ? `${eur(total)} a month` : undefined}>
+      <div className="mx-4 grid gap-3 sm:grid-cols-2">
+        {hetzner && <ServerCard hetzner={hetzner} />}
+        <span id="storage-box" className="sr-only" />
+        {storage && <StorageBoxCards read={storage} />}
+        <span id="object-storage" className="sr-only" />
+        <BucketCard read={bucket} />
+        {items.length > 1 && <TotalCard items={items} />}
+      </div>
+    </Section>
   );
 }
 
@@ -317,7 +537,7 @@ function Attention({ items }: { items: UsageFinding[] }) {
 
 function Dashboards() {
   return (
-    <Panel title="No usage API" icon={Link04Icon}>
+    <Panel title="Check on their site" icon={Link04Icon}>
       <ul className="-mx-2 flex flex-col">
         {DASHBOARDS.map((d) => (
           <li key={d.name}>
@@ -325,10 +545,14 @@ function Dashboards() {
               href={d.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-baseline justify-between gap-4 rounded-lg px-2 py-1.5 text-sm outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35"
+              className="group flex flex-col gap-0.5 rounded-lg px-2 py-2 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35"
             >
-              <span className="shrink-0">{d.name}</span>
-              <span className="min-w-0 truncate text-[0.8125rem] text-faint">{d.projects}</span>
+              <span className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="shrink-0 font-medium">{d.name}</span>
+                <span className="min-w-0 truncate text-[0.8125rem] text-faint">{d.what}</span>
+              </span>
+              <span className="truncate text-[0.8125rem] text-faint">{d.projects}</span>
+              <span className="truncate text-xs text-faint/80">{d.uses}</span>
             </a>
           </li>
         ))}
@@ -373,11 +597,12 @@ export async function UsageBoard() {
     >
       <>
         <ClaudeSection read={report.claude} now={now} />
-        <section id="elevenlabs" aria-label="Limits" className="mx-4 grid scroll-mt-24 gap-3 sm:grid-cols-2">
-          <span id="hetzner" className="sr-only" />
-          <VoiceGauge read={report.voice} />
-          <TrafficGauge hetzner={hetzner} />
-        </section>
+        <Section id="elevenlabs" title="ElevenLabs" note={report.voice?.ok && report.voice.data.tier ? `${report.voice.data.tier} plan` : undefined}>
+          <div className="mx-4 grid gap-3 sm:grid-cols-2">
+            <VoiceGauge read={report.voice} />
+          </div>
+        </Section>
+        <HetznerSection hetzner={hetzner} storage={report.storage} bucket={report.bucket} />
         <CreditsSection speech={report.speech} mail={report.mail} />
         <RevenueSection read={report.revenue} />
       </>

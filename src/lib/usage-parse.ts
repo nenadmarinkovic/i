@@ -1,6 +1,6 @@
 import { level, type Level } from "@/lib/machine-parse";
 
-export type UsageService = "anthropic" | "elevenlabs" | "deepgram" | "brevo" | "stripe" | "hetzner";
+export type UsageService = "anthropic" | "elevenlabs" | "deepgram" | "brevo" | "stripe" | "hetzner" | "storage-box" | "object-storage";
 
 export type Money = { amount: number; currency: string };
 
@@ -112,12 +112,36 @@ export function envNumber(value: string | undefined, fallback: number | null) {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+export type StorageBoxes = Array<{
+  name: string;
+  type: string;
+  used: number;
+  snapshots: number;
+  size: number;
+  monthly: number | null;
+  location: string | null;
+}>;
+
+export type BucketUsage = { bucket: string; bytes: number; objects: number; partial: boolean; included: number; location: string | null };
+
+export const OBJECT_STORAGE = { base: 6.49, perTb: 6.47, egressPerTb: 1 };
+
+export function bucketCost(bytes: number, included: number) {
+  return OBJECT_STORAGE.base + (Math.max(0, bytes - included) / 1024 ** 4) * OBJECT_STORAGE.perTb;
+}
+
+export function fillTone(used: number, size: number): Level {
+  return size > 0 ? level(used / size, 0.8, 0.95) : "ok";
+}
+
 export type UsageReport = {
   claude: Read<ClaudeUsage> | null;
   voice: Read<VoiceUsage> | null;
   speech: Read<SpeechUsage> | null;
   mail: Read<MailCredits> | null;
   revenue: Read<Revenue> | null;
+  storage: Read<StorageBoxes> | null;
+  bucket: Read<BucketUsage> | null;
 };
 
 export type UsageFinding = { tone: Exclude<Level, "ok">; text: string; service: UsageService };
@@ -160,6 +184,19 @@ export function usageFindings(report: UsageReport): UsageFinding[] {
     const tone = mailTone(mail);
     const credits = mailPlans(mail.plans).reduce((sum, p) => sum + p.credits, 0);
     if (tone !== "ok") found.push({ tone, text: `Brevo email credits low: ${formatCount(credits)} left`, service: "brevo" });
+  }
+
+  const boxes = unreachable("storage-box", "Storage Box", report.storage) as StorageBoxes | null;
+  for (const box of boxes ?? []) {
+    const tone = fillTone(box.used, box.size);
+    if (tone !== "ok") found.push({ tone, text: `Storage Box ${box.name} ${Math.round((box.used / box.size) * 100)}% full`, service: "storage-box" });
+  }
+
+  const bucket = unreachable("object-storage", "Object Storage", report.bucket) as BucketUsage | null;
+  if (bucket) {
+    const tone = fillTone(bucket.bytes, bucket.included);
+    if (tone !== "ok")
+      found.push({ tone, text: `Object Storage ${bucket.bucket} at ${Math.round((bucket.bytes / bucket.included) * 100)}% of the included space`, service: "object-storage" });
   }
 
   unreachable("stripe", "Stripe", report.revenue);

@@ -85,6 +85,7 @@ export type Hetzner =
       backups: boolean;
       latestImage: { kind: "backup" | "snapshot"; created: string } | null;
       monthly: number | null;
+      cost: { plan: number; backups: number; ipv4: number; perTb: number | null } | null;
     }
   | { ok: false; error: string };
 
@@ -358,7 +359,7 @@ type RawServer = {
     cores?: number;
     memory?: number;
     disk?: number;
-    prices?: Array<{ location?: string; price_monthly?: { gross?: string } }>;
+    prices?: Array<{ location?: string; price_monthly?: { gross?: string }; price_per_tb_traffic?: { gross?: string } }>;
   };
   location?: { name?: string; city?: string; country?: string };
   datacenter?: { location?: { name?: string; city?: string; country?: string } };
@@ -396,11 +397,26 @@ async function findServer(token: string): Promise<RawServer> {
   );
 }
 
-function monthlyPrice(prices: NonNullable<RawServer["server_type"]>["prices"], location: string | undefined, backups: boolean) {
+type RawPricing = { pricing?: { primary_ips?: Array<{ type?: string; prices?: Array<{ location?: string; price_monthly?: { gross?: string } }> }> } };
+
+function euros(value: string | undefined) {
+  const n = Number.parseFloat(value ?? "");
+  return Number.isFinite(n) ? n : null;
+}
+
+function serverCost(server: RawServer, location: string | undefined, pricing: RawPricing) {
+  const prices = server.server_type?.prices;
   const entry = prices?.find((p) => p.location === location) ?? prices?.[0];
-  const gross = Number.parseFloat(entry?.price_monthly?.gross ?? "");
-  if (!Number.isFinite(gross)) return null;
-  return backups ? gross * 1.2 : gross;
+  const plan = euros(entry?.price_monthly?.gross);
+  if (plan === null) return null;
+  const ipPrices = pricing.pricing?.primary_ips?.find((p) => p.type === "ipv4")?.prices;
+  const ip = ipPrices?.find((p) => p.location === location) ?? ipPrices?.[0];
+  return {
+    plan,
+    backups: server.backup_window ? plan * 0.2 : 0,
+    ipv4: server.public_net?.ipv4?.ip ? (euros(ip?.price_monthly?.gross) ?? 0) : 0,
+    perTb: euros(entry?.price_per_tb_traffic?.gross),
+  };
 }
 
 export async function readHetzner(): Promise<Hetzner | null> {
@@ -408,13 +424,16 @@ export async function readHetzner(): Promise<Hetzner | null> {
   if (!token) return null;
   try {
     const server = await findServer(token);
-    const { images } = await hetznerGet<{ images: RawImage[] }>(
-      token,
-      "/images?type=backup&type=snapshot&sort=created:desc&per_page=50",
-    ).catch(() => ({ images: [] as RawImage[] }));
+    const [{ images }, pricing] = await Promise.all([
+      hetznerGet<{ images: RawImage[] }>(token, "/images?type=backup&type=snapshot&sort=created:desc&per_page=50").catch(() => ({
+        images: [] as RawImage[],
+      })),
+      hetznerGet<RawPricing>(token, "/pricing").catch(() => ({}) as RawPricing),
+    ]);
     const latest = images.find((i) => i.created_from?.id === server.id && i.created);
     const place = server.location ?? server.datacenter?.location;
     const type = server.server_type;
+    const cost = serverCost(server, place?.name, pricing);
     return {
       ok: true,
       name: server.name ?? String(server.id),
@@ -435,7 +454,8 @@ export async function readHetzner(): Promise<Hetzner | null> {
       latestImage: latest?.created
         ? { kind: latest.type === "backup" ? "backup" : "snapshot", created: latest.created }
         : null,
-      monthly: monthlyPrice(type?.prices, place?.name, Boolean(server.backup_window)),
+      monthly: cost ? cost.plan + cost.backups + cost.ipv4 : null,
+      cost,
     };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Couldn't reach Hetzner" };

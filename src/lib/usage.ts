@@ -1,6 +1,8 @@
 import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
+import { createHash, createHmac } from "node:crypto";
+
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
@@ -10,12 +12,14 @@ import {
   forecastMonth,
   monthlyAmount,
   monthStart,
+  type BucketUsage,
   type ClaudeUsage,
   type MailCredits,
   type Money,
   type Read,
   type Revenue,
   type SpeechUsage,
+  type StorageBoxes,
   type UsageReport,
   type VoiceUsage,
 } from "@/lib/usage-parse";
@@ -204,29 +208,172 @@ async function fetchRevenue(apiKey: string): Promise<Revenue> {
   return { available: toMoney(balance.available), pending: toMoney(balance.pending), active, monthly };
 }
 
+type RawBox = {
+  name?: string;
+  location?: { name?: string; city?: string } | null;
+  stats?: { size?: number; size_snapshots?: number };
+  storage_box_type?: { name?: string; size?: number; prices?: Array<{ location?: string; price_monthly?: { gross?: string } }> };
+};
+
+async function fetchStorageBoxes(token: string): Promise<StorageBoxes> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
+  cacheTag(USAGE_TAG);
+
+  const data = await getJson<{ storage_boxes?: RawBox[] }>("Hetzner", "https://api.hetzner.com/v1/storage_boxes", { authorization: `Bearer ${token}` });
+  return (data.storage_boxes ?? []).map((box) => {
+    const prices = box.storage_box_type?.prices ?? [];
+    const price = prices.find((p) => p.location === box.location?.name) ?? prices[0];
+    const monthly = Number.parseFloat(price?.price_monthly?.gross ?? "");
+    return {
+      name: box.name || "Storage Box",
+      type: (box.storage_box_type?.name ?? "").toUpperCase(),
+      used: box.stats?.size ?? 0,
+      snapshots: box.stats?.size_snapshots ?? 0,
+      size: box.storage_box_type?.size ?? 0,
+      monthly: Number.isFinite(monthly) ? monthly : null,
+      location: box.location?.city ?? null,
+    };
+  });
+}
+
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+const hmac = (secret: string | Buffer, value: string) => createHmac("sha256", secret).update(value).digest();
+
+async function listPage(host: string, bucket: string, access: string, secret: string, token: string | undefined) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const day = stamp.slice(0, 8);
+  const region = host.split(".")[0];
+  const params: Record<string, string> = { "list-type": "2", "max-keys": "1000", ...(token ? { "continuation-token": token } : {}) };
+  const query = Object.keys(params)
+    .sort()
+    .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`)
+    .join("&");
+  const path = `/${encodeURIComponent(bucket)}`;
+  const payload = sha256("");
+  const signed = "host;x-amz-content-sha256;x-amz-date";
+  const request = ["GET", path, query, `host:${host}\nx-amz-content-sha256:${payload}\nx-amz-date:${stamp}\n`, signed, payload].join("\n");
+  const scope = `${day}/${region}/s3/aws4_request`;
+  const key = hmac(hmac(hmac(hmac(`AWS4${secret}`, day), region), "s3"), "aws4_request");
+  const signature = createHmac("sha256", key).update(["AWS4-HMAC-SHA256", stamp, scope, sha256(request)].join("\n")).digest("hex");
+  const response = await fetch(`https://${host}${path}?${query}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+    headers: {
+      "x-amz-date": stamp,
+      "x-amz-content-sha256": payload,
+      authorization: `AWS4-HMAC-SHA256 Credential=${access}/${scope}, SignedHeaders=${signed}, Signature=${signature}`,
+    },
+  });
+  if (response.status === 401 || response.status === 403) throw new Error("Object Storage refused the key");
+  if (!response.ok) throw new Error(`Object Storage answered ${response.status}`);
+  return response.text();
+}
+
+async function fetchBucket(host: string, bucket: string, access: string, secret: string): Promise<BucketUsage> {
+  "use cache";
+  cacheLife({ stale: 900, revalidate: 6 * 3600, expire: 86_400 });
+  cacheTag(USAGE_TAG);
+
+  let token: string | undefined;
+  let bytes = 0;
+  let objects = 0;
+  let pages = 0;
+  do {
+    const xml = await listPage(host, bucket, access, secret, token);
+    for (const match of xml.matchAll(/<Size>(\d+)<\/Size>/g)) {
+      bytes += Number(match[1]);
+      objects += 1;
+    }
+    pages += 1;
+    token = xml.includes("<IsTruncated>true</IsTruncated>") ? xml.match(/<NextContinuationToken>([^<]+)</)?.[1] : undefined;
+  } while (token && pages < 100);
+  const places: Record<string, string> = { nbg1: "Nuremberg", fsn1: "Falkenstein", hel1: "Helsinki" };
+  return { bucket, bytes, objects, partial: Boolean(token), included: 1024 ** 4, location: places[host.split(".")[0]] ?? null };
+}
+
+function readBucket(): Promise<Read<BucketUsage> | null> {
+  const host = key("OBJECT_STORAGE_ENDPOINT")?.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  const bucket = key("OBJECT_STORAGE_BUCKET");
+  const access = key("OBJECT_STORAGE_ACCESS_KEY");
+  const secret = key("OBJECT_STORAGE_SECRET_KEY");
+  if (!host || !bucket || !access || !secret) return Promise.resolve(null);
+  return settle(() => fetchBucket(host, bucket, access, secret));
+}
+
 function maybe<T>(name: string, run: (apiKey: string) => Promise<T>): Promise<Read<T> | null> {
   const value = key(name);
   return value ? settle(() => run(value)) : Promise.resolve(null);
 }
 
 export async function readUsage(): Promise<UsageReport> {
-  const [claude, voice, speech, mail, revenue] = await Promise.all([
+  const [claude, voice, speech, mail, revenue, storage, bucket] = await Promise.all([
     maybe("ANTHROPIC_ADMIN_KEY", fetchClaude),
     maybe("ELEVENLABS_API_KEY", fetchVoice),
     maybe("DEEPGRAM_API_KEY", fetchSpeech),
     maybe("BREVO_API_KEY", fetchMail),
     maybe("STRIPE_API_KEY", fetchRevenue),
+    maybe("HETZNER_API_TOKEN", fetchStorageBoxes),
+    readBucket(),
   ]);
-  return { claude, voice, speech, mail, revenue };
+  return { claude, voice, speech, mail, revenue, storage, bucket };
 }
 
 export const DASHBOARDS = [
-  { name: "Mistral", url: "https://console.mistral.ai", projects: "bim, hof, home, nomos" },
-  { name: "Groq", url: "https://console.groq.com", projects: "audio, interviews, lessons" },
-  { name: "Gladia", url: "https://app.gladia.io", projects: "audio, interviews, lessons" },
-  { name: "fal", url: "https://fal.ai/dashboard", projects: "lessons" },
-  { name: "Bunny Stream", url: "https://dash.bunny.net", projects: "sprachenwald" },
-  { name: "Google Maps", url: "https://console.cloud.google.com/billing", projects: "flickschuh.wien" },
-  { name: "Mapbox", url: "https://console.mapbox.com", projects: "bim, hof" },
-  { name: "Migadu", url: "https://admin.migadu.com/billing", projects: "mail · nenadmarinkovic.com" },
+  {
+    name: "Mistral",
+    what: "Text and speech models",
+    uses: "mistral-small, mistral-large, voxtral",
+    projects: "home, bim, hof, nomos",
+    url: "https://admin.mistral.ai/organization/usage",
+  },
+  {
+    name: "Groq",
+    what: "Transcription",
+    uses: "whisper-large-v3",
+    projects: "audio, lessons, interviews",
+    url: "https://console.groq.com/dashboard/usage",
+  },
+  {
+    name: "Gladia",
+    what: "Transcription",
+    uses: "pre-recorded audio",
+    projects: "audio, lessons, interviews",
+    url: "https://app.gladia.io",
+  },
+  {
+    name: "fal",
+    what: "Generative media",
+    uses: "key set, not called in code",
+    projects: "lessons",
+    url: "https://fal.ai/dashboard/usage-billing",
+  },
+  {
+    name: "Bunny Stream",
+    what: "Video hosting",
+    uses: "storage and streaming",
+    projects: "sprachenwald",
+    url: "https://dash.bunny.net/account/billing",
+  },
+  {
+    name: "Google Maps",
+    what: "Places API",
+    uses: "place details",
+    projects: "flickschuh.wien",
+    url: "https://console.cloud.google.com/google/maps-apis/metrics",
+  },
+  {
+    name: "Mapbox",
+    what: "Maps and search",
+    uses: "map loads, search",
+    projects: "bim, hof",
+    url: "https://console.mapbox.com/account/statistics/",
+  },
+  {
+    name: "Migadu",
+    what: "Email hosting",
+    uses: "plan and daily limits",
+    projects: "nenadmarinkovic.com",
+    url: "https://admin.migadu.com/billing",
+  },
 ] as const;

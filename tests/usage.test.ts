@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   cents,
+  fillTone,
   claudeTone,
   forecastMonth,
   mailTone,
@@ -67,6 +68,15 @@ describe("tones", () => {
   });
 });
 
+describe("fillTone", () => {
+  it("warns at 80% and flags at 95%", () => {
+    assert.equal(fillTone(50, 100), "ok");
+    assert.equal(fillTone(80, 100), "warn");
+    assert.equal(fillTone(96, 100), "bad");
+    assert.equal(fillTone(5, 0), "ok");
+  });
+});
+
 describe("monthlyAmount", () => {
   it("normalises intervals to a month", () => {
     assert.equal(monthlyAmount(120, 1, "year", 1), 10);
@@ -84,6 +94,8 @@ describe("usageFindings", () => {
       speech: { ok: false, error: "Deepgram refused the key" },
       mail: null,
       revenue: null,
+      storage: { ok: true, data: [{ name: "box", type: "BX21", used: 90, snapshots: 0, size: 100, monthly: 10.9, location: null }] },
+      bucket: { ok: true, data: { bucket: "b", bytes: 10, objects: 1, partial: false, included: 100, location: null } },
     });
     assert.deepEqual(
       found.map((f) => [f.service, f.tone]),
@@ -91,11 +103,12 @@ describe("usageFindings", () => {
         ["anthropic", "bad"],
         ["elevenlabs", "warn"],
         ["deepgram", "warn"],
+        ["storage-box", "warn"],
       ],
     );
   });
 
   it("is empty when nothing is set", () => {
-    assert.deepEqual(usageFindings({ claude: null, voice: null, speech: null, mail: null, revenue: null }), []);
+    assert.deepEqual(usageFindings({ claude: null, voice: null, speech: null, mail: null, revenue: null, storage: null, bucket: null }), []);
   });
 });
