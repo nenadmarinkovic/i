@@ -1,6 +1,6 @@
 import { level, type Level } from "@/lib/machine-parse";
 
-export type UsageService = "anthropic" | "elevenlabs" | "deepgram" | "brevo" | "stripe" | "hetzner" | "migadu";
+export type UsageService = "anthropic" | "elevenlabs" | "deepgram" | "brevo" | "stripe" | "hetzner";
 
 export type Money = { amount: number; currency: string };
 
@@ -21,12 +21,6 @@ export type SpeechUsage = { balances: Array<{ project: string; amount: number; u
 export type MailCredits = { plans: Array<{ type: string; credits: number; endsAt: string | null }>; low: number };
 
 export type Revenue = { available: Money[]; pending: Money[]; active: number; monthly: Money[] };
-
-export type MailboxUsage = {
-  domains: Array<{ domain: string; incoming: number; outgoing: number; storage: number }>;
-  outLimit: number | null;
-  inLimit: number | null;
-};
 
 export type Read<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -68,22 +62,6 @@ export function speechTone(usage: SpeechUsage): Level {
   if (total <= usage.low / 5) return "bad";
   if (total < usage.low) return "warn";
   return "ok";
-}
-
-export function mailboxTotals(usage: MailboxUsage) {
-  return usage.domains.reduce(
-    (sum, d) => ({ incoming: sum.incoming + d.incoming, outgoing: sum.outgoing + d.outgoing, storage: sum.storage + d.storage }),
-    { incoming: 0, outgoing: 0, storage: 0 },
-  );
-}
-
-export function mailboxTone(usage: MailboxUsage): Level {
-  const total = mailboxTotals(usage);
-  const levels: Level[] = [
-    usage.outLimit ? level(total.outgoing / usage.outLimit, 0.8, 1) : "ok",
-    usage.inLimit ? level(total.incoming / usage.inLimit, 0.8, 1) : "ok",
-  ];
-  return levels.includes("bad") ? "bad" : levels.includes("warn") ? "warn" : "ok";
 }
 
 export function mailPlans(plans: MailCredits["plans"]) {
@@ -140,7 +118,6 @@ export type UsageReport = {
   speech: Read<SpeechUsage> | null;
   mail: Read<MailCredits> | null;
   revenue: Read<Revenue> | null;
-  mailbox: Read<MailboxUsage> | null;
 };
 
 export type UsageFinding = { tone: Exclude<Level, "ok">; text: string; service: UsageService };
@@ -183,19 +160,6 @@ export function usageFindings(report: UsageReport): UsageFinding[] {
     const tone = mailTone(mail);
     const credits = mailPlans(mail.plans).reduce((sum, p) => sum + p.credits, 0);
     if (tone !== "ok") found.push({ tone, text: `Brevo email credits low: ${formatCount(credits)} left`, service: "brevo" });
-  }
-
-  const mailbox = unreachable("migadu", "Migadu", report.mailbox) as MailboxUsage | null;
-  if (mailbox) {
-    const tone = mailboxTone(mailbox);
-    const total = mailboxTotals(mailbox);
-    if (tone !== "ok") {
-      const parts = [
-        mailbox.outLimit ? `${total.outgoing} of ${mailbox.outLimit} sent` : null,
-        mailbox.inLimit ? `${total.incoming} of ${mailbox.inLimit} received` : null,
-      ].filter(Boolean);
-      found.push({ tone, text: `Migadu today: ${parts.join(", ")}`, service: "migadu" });
-    }
   }
 
   unreachable("stripe", "Stripe", report.revenue);

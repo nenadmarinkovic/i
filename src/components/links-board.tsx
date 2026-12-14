@@ -306,6 +306,70 @@ function TreeItem({
   );
 }
 
+function flip(set: Set<string>, path: string) {
+  const next = new Set(set);
+  if (next.has(path)) next.delete(path);
+  else next.add(path);
+  return next;
+}
+
+function FolderSection({
+  folder,
+  open,
+  onToggle,
+  onEdit,
+}: {
+  folder: Folder;
+  open: Set<string>;
+  onToggle: (path: string) => void;
+  onEdit: (link: LinkItem) => void;
+}) {
+  const expanded = open.has(folder.path);
+  return (
+    <Collapsible render={<li />} open={expanded} onOpenChange={() => onToggle(folder.path)}>
+      <CollapsibleTrigger
+        render={
+          <button
+            type="button"
+            className="group/section flex h-11 w-full min-w-0 items-center gap-2.5 rounded-xl px-3 text-left outline-none transition-colors duration-150 hover:bg-tint focus-visible:bg-tint focus-visible:ring-3 focus-visible:ring-ring/35"
+          />
+        }
+      >
+        <HugeiconsIcon
+          icon={ArrowRight01Icon}
+          size={14}
+          strokeWidth={2}
+          className={cn("shrink-0 text-faint transition-transform duration-150", expanded && "rotate-90")}
+        />
+        <HugeiconsIcon
+          icon={Folder01Icon}
+          size={17}
+          strokeWidth={1.75}
+          className="shrink-0 text-muted-foreground transition-colors group-hover/section:text-foreground"
+        />
+        <span className="truncate text-[0.9375rem] font-medium">{folder.name}</span>
+        <span className="text-[0.8125rem] text-faint tabular-nums">{folder.total}</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="flex flex-col gap-1 pt-1 pb-3 pl-6">
+        {folder.own.length > 0 && (
+          <ul className="grid gap-x-3 gap-y-px md:grid-cols-2">
+            {folder.own.map((link) => (
+              <Row key={link.id} link={link} onEdit={onEdit} />
+            ))}
+          </ul>
+        )}
+        {folder.children.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {folder.children.map((child) => (
+              <FolderSection key={child.path} folder={child} open={open} onToggle={onToggle} onEdit={onEdit} />
+            ))}
+          </ul>
+        )}
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 function FolderCard({
   folder,
   onSelect,
@@ -528,6 +592,7 @@ export function LinksBoard({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [shown, setShown] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<Draft | null>(
     prefill
       ? { id: null, url: prefill.url, title: prefill.title, category: "" }
@@ -543,6 +608,8 @@ export function LinksBoard({
     [byPath],
   );
   const current = selected ? (byPath.get(selected) ?? null) : null;
+  const nested = current ? flatten(current).slice(1).map((folder) => folder.path) : [];
+  const allOpen = nested.length > 0 && nested.every((path) => shown.has(path));
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const results = words.length
@@ -561,12 +628,7 @@ export function LinksBoard({
   }
 
   function toggle(path: string) {
-    setOpen((before) => {
-      const next = new Set(before);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-      return next;
-    });
+    setOpen((before) => flip(before, path));
   }
 
   function close() {
@@ -712,32 +774,51 @@ export function LinksBoard({
               </button>
               <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
               <span className="truncate px-2 text-[0.9375rem] font-medium">{current.name}</span>
+              {nested.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShown((before) => {
+                      const next = new Set(before);
+                      for (const path of nested) {
+                        if (allOpen) next.delete(path);
+                        else next.add(path);
+                      }
+                      return next;
+                    })
+                  }
+                  className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.875rem] text-muted-foreground outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
+                >
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    size={14}
+                    strokeWidth={2}
+                    className={cn("transition-transform duration-150", allOpen ? "-rotate-90" : "rotate-90")}
+                  />
+                  {allOpen ? "Collapse all" : "Open all"}
+                </button>
+              )}
             </div>
-            {flatten(current)
-              .filter((folder) => folder.own.length > 0)
-              .map((folder) => (
-                <section key={folder.path} className="flex flex-col gap-2">
-                  <h2 className="flex items-center gap-2.5 px-4 text-[0.9375rem] font-medium">
-                    <HugeiconsIcon
-                      icon={Folder01Icon}
-                      size={17}
-                      strokeWidth={1.75}
-                      className="text-muted-foreground"
-                    />
-                    {folder === current
-                      ? current.name
-                      : folder.path.slice(current.path.length + 3)}
-                    <span className="font-normal text-faint tabular-nums">
-                      {folder.own.length}
-                    </span>
-                  </h2>
-                  <ul className={ROWS}>
-                    {folder.own.map((link) => (
-                      <Row key={link.id} link={link} onEdit={edit} />
-                    ))}
-                  </ul>
-                </section>
-              ))}
+            {current.own.length > 0 && (
+              <ul className={ROWS}>
+                {current.own.map((link) => (
+                  <Row key={link.id} link={link} onEdit={edit} />
+                ))}
+              </ul>
+            )}
+            {current.children.length > 0 && (
+              <ul className="flex flex-col gap-1">
+                {current.children.map((child) => (
+                  <FolderSection
+                    key={child.path}
+                    folder={child}
+                    open={shown}
+                    onToggle={(path) => setShown((before) => flip(before, path))}
+                    onEdit={edit}
+                  />
+                ))}
+              </ul>
+            )}
           </div>
         ) : links.length === 0 ? (
           <Empty icon={Link04Icon} title="No links yet">

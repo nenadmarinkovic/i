@@ -11,7 +11,6 @@ import {
   monthlyAmount,
   monthStart,
   type ClaudeUsage,
-  type MailboxUsage,
   type MailCredits,
   type Money,
   type Read,
@@ -110,7 +109,7 @@ async function fetchVoice(apiKey: string): Promise<VoiceUsage> {
   return {
     used: raw.character_count ?? 0,
     limit: raw.character_limit ?? 0,
-    resetsAt: raw.next_character_count_reset_unix ? new Date(raw.next_character_count_reset_unix * 1000).toISOString() : null,
+    resetsAt: raw.next_character_count_reset_unix && raw.next_character_count_reset_unix * 1000 > Date.now() ? new Date(raw.next_character_count_reset_unix * 1000).toISOString() : null,
     tier: raw.tier ?? null,
   };
 }
@@ -210,54 +209,15 @@ function maybe<T>(name: string, run: (apiKey: string) => Promise<T>): Promise<Re
   return value ? settle(() => run(value)) : Promise.resolve(null);
 }
 
-type RawDomainUsage = { incoming?: number; outgoing?: number; storage?: number };
-
-async function fetchMailbox(user: string, apiKey: string, domains: string[]): Promise<MailboxUsage> {
-  "use cache";
-  cacheLife({ stale: 60, revalidate: 900, expire: 86_400 });
-  cacheTag(USAGE_TAG);
-
-  const headers = { authorization: `Basic ${Buffer.from(`${user}:${apiKey}`).toString("base64")}` };
-  const base = "https://api.migadu.com/v1/domains";
-  let names = domains;
-  if (names.length === 0) {
-    const list = await getJson<{ domains?: Array<{ name?: string }> } | Array<{ name?: string }>>("Migadu", `${base}/`, headers);
-    names = (Array.isArray(list) ? list : (list.domains ?? [])).map((d) => d.name).filter((n): n is string => Boolean(n));
-  }
-  const usage = await Promise.all(
-    names.slice(0, 20).map(async (domain) => {
-      const raw = await getJson<RawDomainUsage>("Migadu", `${base}/${encodeURIComponent(domain)}/usage`, headers);
-      return { domain, incoming: raw.incoming ?? 0, outgoing: raw.outgoing ?? 0, storage: raw.storage ?? 0 };
-    }),
-  );
-  return {
-    domains: usage,
-    outLimit: envNumber(process.env.MIGADU_DAILY_OUT, null),
-    inLimit: envNumber(process.env.MIGADU_DAILY_IN, null),
-  };
-}
-
-function readMailbox(): Promise<Read<MailboxUsage> | null> {
-  const apiKey = key("MIGADU_API_KEY");
-  const user = key("MIGADU_USER") ?? key("MAIL_USER");
-  if (!apiKey || !user) return Promise.resolve(null);
-  const domains = (process.env.MIGADU_DOMAINS ?? "")
-    .split(",")
-    .map((d) => d.trim().toLowerCase())
-    .filter(Boolean);
-  return settle(() => fetchMailbox(user, apiKey, domains));
-}
-
 export async function readUsage(): Promise<UsageReport> {
-  const [claude, voice, speech, mail, revenue, mailbox] = await Promise.all([
+  const [claude, voice, speech, mail, revenue] = await Promise.all([
     maybe("ANTHROPIC_ADMIN_KEY", fetchClaude),
     maybe("ELEVENLABS_API_KEY", fetchVoice),
     maybe("DEEPGRAM_API_KEY", fetchSpeech),
     maybe("BREVO_API_KEY", fetchMail),
     maybe("STRIPE_API_KEY", fetchRevenue),
-    readMailbox(),
   ]);
-  return { claude, voice, speech, mail, revenue, mailbox };
+  return { claude, voice, speech, mail, revenue };
 }
 
 export const DASHBOARDS = [
@@ -268,4 +228,5 @@ export const DASHBOARDS = [
   { name: "Bunny Stream", url: "https://dash.bunny.net", projects: "sprachenwald" },
   { name: "Google Maps", url: "https://console.cloud.google.com/billing", projects: "flickschuh.wien" },
   { name: "Mapbox", url: "https://console.mapbox.com", projects: "bim, hof" },
+  { name: "Migadu", url: "https://admin.migadu.com/billing", projects: "mail · nenadmarinkovic.com" },
 ] as const;

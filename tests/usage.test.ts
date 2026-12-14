@@ -5,7 +5,6 @@ import {
   cents,
   claudeTone,
   forecastMonth,
-  mailboxTone,
   mailTone,
   monthlyAmount,
   speechTone,
@@ -68,27 +67,6 @@ describe("tones", () => {
   });
 });
 
-describe("mailboxTone", () => {
-  const usage = (outgoing: number, outLimit: number | null) => ({
-    domains: [
-      { domain: "a.org", incoming: 5, outgoing, storage: 1 },
-      { domain: "b.org", incoming: 5, outgoing: 0, storage: 1 },
-    ],
-    outLimit,
-    inLimit: null,
-  });
-
-  it("adds up domains against the daily limit", () => {
-    assert.equal(mailboxTone(usage(50, 100)), "ok");
-    assert.equal(mailboxTone(usage(85, 100)), "warn");
-    assert.equal(mailboxTone(usage(100, 100)), "bad");
-  });
-
-  it("is ok without a limit", () => {
-    assert.equal(mailboxTone(usage(1000, null)), "ok");
-  });
-});
-
 describe("monthlyAmount", () => {
   it("normalises intervals to a month", () => {
     assert.equal(monthlyAmount(120, 1, "year", 1), 10);
@@ -106,7 +84,6 @@ describe("usageFindings", () => {
       speech: { ok: false, error: "Deepgram refused the key" },
       mail: null,
       revenue: null,
-      mailbox: { ok: true, data: { domains: [{ domain: "a.org", incoming: 10, outgoing: 90, storage: 1 }], outLimit: 100, inLimit: null } },
     });
     assert.deepEqual(
       found.map((f) => [f.service, f.tone]),
@@ -114,12 +91,11 @@ describe("usageFindings", () => {
         ["anthropic", "bad"],
         ["elevenlabs", "warn"],
         ["deepgram", "warn"],
-        ["migadu", "warn"],
       ],
     );
   });
 
   it("is empty when nothing is set", () => {
-    assert.deepEqual(usageFindings({ claude: null, voice: null, speech: null, mail: null, revenue: null, mailbox: null }), []);
+    assert.deepEqual(usageFindings({ claude: null, voice: null, speech: null, mail: null, revenue: null }), []);
   });
 });

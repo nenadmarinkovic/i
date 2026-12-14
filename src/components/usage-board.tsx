@@ -22,15 +22,12 @@ import {
   claudeTone,
   formatCount,
   formatMoney,
-  mailboxTone,
-  mailboxTotals,
   mailPlans,
   mailTone,
   speechTone,
   usageFindings,
   voiceTone,
   type ClaudeUsage,
-  type MailboxUsage,
   type MailCredits,
   type Money,
   type Read,
@@ -273,46 +270,6 @@ function CreditsSection({ speech, mail }: { speech: Read<SpeechUsage> | null; ma
   );
 }
 
-function MailboxSection({ read }: { read: Read<MailboxUsage> | null }) {
-  if (!read)
-    return (
-      <Missing id="migadu" title="Migadu" env="MIGADU_API_KEY">
-        mail sent and received today per domain. It uses <Code>MAIL_USER</Code> as the account email unless <Code>MIGADU_USER</Code> is set
-      </Missing>
-    );
-  if (!read.ok) return <Failed id="migadu" title="Migadu" error={read.error} href="https://admin.migadu.com" />;
-  const usage = read.data;
-  const total = mailboxTotals(usage);
-  const tone = mailboxTone(usage);
-  const limits = [usage.outLimit ? `${usage.outLimit} out` : null, usage.inLimit ? `${usage.inLimit} in` : null].filter(Boolean);
-  return (
-    <Section
-      id="migadu"
-      title="Migadu"
-      note={`Today · ${total.outgoing} sent, ${total.incoming} received`}
-      aside={limits.length ? `Plan limit ${limits.join(", ")} a day` : undefined}
-    >
-      <ul className="flex flex-col">
-        {usage.domains.map((d) => (
-          <Line
-            key={d.domain}
-            tone={tone === "ok" ? "ok" : d.outgoing || d.incoming ? tone : "ok"}
-            label={d.domain}
-            detail={`${d.storage.toFixed(2)} GB stored`}
-            value={`${d.outgoing} out · ${d.incoming} in`}
-            href="https://admin.migadu.com"
-          />
-        ))}
-      </ul>
-      {limits.length === 0 && (
-        <p className="px-4 text-[0.8125rem] text-faint">
-          The API doesn&apos;t tell the plan. Set <Code>MIGADU_DAILY_OUT</Code> and <Code>MIGADU_DAILY_IN</Code> to your plan&apos;s daily limits to get warnings.
-        </p>
-      )}
-    </Section>
-  );
-}
-
 function RevenueSection({ read }: { read: Read<Revenue> | null }) {
   if (!read)
     return (
@@ -422,7 +379,6 @@ export async function UsageBoard() {
           <TrafficGauge hetzner={hetzner} />
         </section>
         <CreditsSection speech={report.speech} mail={report.mail} />
-        <MailboxSection read={report.mailbox} />
         <RevenueSection read={report.revenue} />
       </>
     </ListPage>
