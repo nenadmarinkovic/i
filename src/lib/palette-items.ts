@@ -2,7 +2,7 @@ import {
   AiMagicIcon,
   ArrowRight01Icon,
   Clock01Icon,
-  Link04Icon,
+  Bookmark02Icon,
   Moon02Icon,
   Note01Icon,
   PlusSignIcon,
@@ -11,7 +11,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 
-import { hostOf } from "@/lib/bookmarks";
+import { hostOf } from "@/lib/bookmark-parse";
 import { localDay } from "@/lib/dates";
 import { noteParts } from "@/lib/note-text";
 import { parseProject } from "@/lib/project";
@@ -49,7 +49,7 @@ const PAGES = [
   { href: "/focus", label: "Focus" },
   { href: "/tasks", label: "Tasks" },
   { href: "/notes", label: "Notes" },
-  { href: "/links", label: "Links" },
+  { href: "/bookmarks", label: "Bookmarks" },
   { href: "/mail", label: "Mail" },
   { href: "/sites", label: "Sites" },
   { href: "/server", label: "Server" },
@@ -59,14 +59,14 @@ const PAGES = [
 export function paletteItems({
   query,
   notes,
-  links = [],
+  bookmarks = [],
   now,
   dark,
   actions,
 }: {
   query: string;
   notes: Array<{ id: string; body: string }>;
-  links?: Array<{ title: string; url: string; category: string | null }>;
+  bookmarks?: Array<{ title: string; url: string; category: string | null }>;
   now: Date;
   dark: boolean;
   actions: PaletteActions;
@@ -185,25 +185,25 @@ export function paletteItems({
           };
         })
     : [];
-  const linked: PaletteItem[] = words.length
-    ? links
-        .filter((link) => {
-          const haystack = `${link.title} ${link.url} ${link.category ?? ""}`.toLowerCase();
+  const bookmarked: PaletteItem[] = words.length
+    ? bookmarks
+        .filter((bookmark) => {
+          const haystack = `${bookmark.title} ${bookmark.url} ${bookmark.category ?? ""}`.toLowerCase();
           return words.every((word) => haystack.includes(word));
         })
         .slice(0, 6)
-        .map((link) => ({
-          id: `link:${link.url}`,
-          group: "Links",
-          label: link.title,
-          hint: hostOf(link.url),
-          icon: Link04Icon,
-          run: () => actions.openLink(link.url),
+        .map((bookmark) => ({
+          id: `bookmark:${bookmark.url}`,
+          group: "Bookmarks",
+          label: bookmark.title,
+          hint: hostOf(bookmark.url),
+          icon: Bookmark02Icon,
+          run: () => actions.openLink(bookmark.url),
         }))
     : [];
   const timed = Boolean(when && (when.day || when.time || when.repeat));
   const ordered = timed
     ? [dynamic[1], dynamic[0], dynamic[2]].filter(Boolean)
     : dynamic;
-  return [...matching, ...linked, ...found, ...ordered];
+  return [...matching, ...bookmarked, ...found, ...ordered];
 }

@@ -22,7 +22,7 @@ async function sync() {
   let result;
   try {
     const tree = await chrome.bookmarks.getTree();
-    const response = await fetch(`${config.server}/api/v1/links/chrome`, {
+    const response = await fetch(`${config.server}/api/v1/bookmarks/chrome`, {
       method: "PUT",
       headers: {
         "content-type": "application/json",

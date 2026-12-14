@@ -5,9 +5,9 @@ import { refresh, updateTag } from "next/cache";
 import { requireAuth } from "@/lib/auth-server";
 import { DAY, FOCUS_LENGTHS, TIME, UUID } from "@/lib/checks";
 import { queueCommand } from "@/lib/commands";
-import { cleanCategory, cleanUrl } from "@/lib/bookmarks";
+import { cleanCategory, cleanUrl } from "@/lib/bookmark-parse";
 import { forgetDokploySnapshot } from "@/lib/dokploy";
-import * as links from "@/lib/links";
+import * as bookmarks from "@/lib/bookmarks";
 import * as notes from "@/lib/notes";
 import * as tasks from "@/lib/tasks";
 import { isPriority, type Priority } from "@/lib/priority";
@@ -154,36 +154,36 @@ export async function deleteNote(noteId: string) {
   refresh();
 }
 
-function linkFields(title: unknown, url: unknown, category: unknown) {
+function bookmarkFields(title: unknown, url: unknown, category: unknown) {
   const href = cleanUrl(url);
-  if (!href) throw new Error("Invalid link");
+  if (!href) throw new Error("Invalid bookmark");
   const name = typeof title === "string" ? title.replace(/\s+/g, " ").trim().slice(0, 200) : "";
   return { title: name || new URL(href).hostname.replace(/^www\./, ""), url: href, category: cleanCategory(category) };
 }
 
-export async function addLink(title: string, url: string, category: string | null) {
+export async function addBookmark(title: string, url: string, category: string | null) {
   await requireAuth();
-  const link = linkFields(title, url, category);
-  links.addLink(link.title, link.url, link.category);
+  const bookmark = bookmarkFields(title, url, category);
+  bookmarks.addBookmark(bookmark.title, bookmark.url, bookmark.category);
   refresh();
 }
 
-export async function updateLink(linkId: string, title: string, url: string, category: string | null) {
+export async function updateBookmark(bookmarkId: string, title: string, url: string, category: string | null) {
   await requireAuth();
-  const link = linkFields(title, url, category);
-  links.updateLink(id(linkId), link.title, link.url, link.category);
+  const bookmark = bookmarkFields(title, url, category);
+  bookmarks.updateBookmark(id(bookmarkId), bookmark.title, bookmark.url, bookmark.category);
   refresh();
 }
 
-export async function deleteLink(linkId: string) {
+export async function deleteBookmark(bookmarkId: string) {
   await requireAuth();
-  links.deleteLink(id(linkId));
+  bookmarks.deleteBookmark(id(bookmarkId));
   refresh();
 }
 
-export async function searchableLinks() {
+export async function searchableBookmarks() {
   await requireAuth();
-  return links.links().map(({ title, url, category }) => ({ title, url, category }));
+  return bookmarks.bookmarks().map(({ title, url, category }) => ({ title, url, category }));
 }
 
 export async function startFocus(minutes: number) {

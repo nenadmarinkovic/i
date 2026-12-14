@@ -95,7 +95,7 @@ const (
 	pFocus
 	pTasks
 	pNotes
-	pLinks
+	pBookmarks
 	pMail
 	pSites
 	pServer
@@ -118,7 +118,7 @@ func newApp(c *Client, start int) *app {
 		split:    true,
 		splitPct: 45,
 		pages: []page{
-			&todayPage{}, &focusPage{}, &tasksPage{}, &notesPage{}, &linksPage{},
+			&todayPage{}, &focusPage{}, &tasksPage{}, &notesPage{}, &bookmarksPage{},
 			&mailPage{folder: "INBOX"}, &sitesPage{}, &serverPage{}, &usagePage{},
 		},
 	}
@@ -185,7 +185,7 @@ func (a *app) ask(label, value string, p prompt) tea.Cmd {
 
 func (a *app) Init() tea.Cmd {
 	return tea.Batch(
-		a.loadAll(pToday, pFocus, pTasks, pNotes, pLinks, pMail, pSites, pServer, pUsage),
+		a.loadAll(pToday, pFocus, pTasks, pNotes, pBookmarks, pMail, pSites, pServer, pUsage),
 		tea.Tick(time.Second, func(t time.Time) tea.Msg { return clockMsg(t) }),
 	)
 }
@@ -515,7 +515,7 @@ func (a *app) helpView(width, height int) string {
 		{"Tasks", "a add · x done · e rename · d delete · D show done"},
 		{"Notes", "a new · e edit in $EDITOR · d delete"},
 		{"Focus", "← → pick a length · enter start · x stop"},
-		{"Links", "enter open in browser"},
+		{"Bookmarks", "enter open in browser"},
 		{"Mail", "← → folder · enter read · / search"},
 		{"Sites", "enter open site · o open in Dokploy"},
 	}

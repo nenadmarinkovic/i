@@ -114,7 +114,7 @@ func root() *cobra.Command {
 	cmd.PersistentFlags().BoolVar(&jsonOutput, "json", false, "print raw JSON")
 	cmd.AddCommand(todayCmd(), tasksCmd(), notesCmd(), focusCmd(), loginCmd())
 	cmd.AddCommand(
-		sectionCmd("links", "Your saved links", pLinks, "/links"),
+		sectionCmd("bookmarks", "Your bookmarks", pBookmarks, "/bookmarks"),
 		sectionCmd("mail", "Your inbox", pMail, "/mail"),
 		sectionCmd("sites", "Sites deployed with Dokploy", pSites, "/sites"),
 		sectionCmd("server", "Server health, backups and Docker", pServer, "/server"),

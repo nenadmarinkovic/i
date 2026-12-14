@@ -1,46 +1,46 @@
 import "server-only";
 
-import type { FlatLink } from "@/lib/bookmarks";
+import type { FlatBookmark } from "@/lib/bookmark-parse";
 import { db } from "@/lib/db";
 
-export type LinkSource = "manual" | "chrome";
+export type BookmarkSource = "manual" | "chrome";
 
-export type SavedLink = {
+export type Bookmark = {
   id: string;
   title: string;
   url: string;
   category: string | null;
-  source: LinkSource;
+  source: BookmarkSource;
 };
 
 const list = db.prepare(
-  "SELECT id, title, url, category, source FROM links ORDER BY source = 'chrome', position IS NULL, position, created_at",
+  "SELECT id, title, url, category, source FROM bookmarks ORDER BY source = 'chrome', position IS NULL, position, created_at",
 );
 const insert = db.prepare(
-  "INSERT INTO links (id, title, url, category, source, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  "INSERT INTO bookmarks (id, title, url, category, source, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
 );
 const edit = db.prepare(
-  "UPDATE links SET title = ?, url = ?, category = ? WHERE id = ? AND source = 'manual'",
+  "UPDATE bookmarks SET title = ?, url = ?, category = ? WHERE id = ? AND source = 'manual'",
 );
 const remove = db.prepare(
-  "DELETE FROM links WHERE id = ? AND source = 'manual'",
+  "DELETE FROM bookmarks WHERE id = ? AND source = 'manual'",
 );
 const lastManual = db.prepare(
-  "SELECT COALESCE(MAX(position), -1) AS position FROM links WHERE source = 'manual'",
+  "SELECT COALESCE(MAX(position), -1) AS position FROM bookmarks WHERE source = 'manual'",
 );
 const findManual = db.prepare(
-  "SELECT id FROM links WHERE source = 'manual' AND url = ?",
+  "SELECT id FROM bookmarks WHERE source = 'manual' AND url = ?",
 );
-const clearChrome = db.prepare("DELETE FROM links WHERE source = 'chrome'");
+const clearChrome = db.prepare("DELETE FROM bookmarks WHERE source = 'chrome'");
 const readSetting = db.prepare("SELECT value FROM settings WHERE key = ?");
 const writeSetting = db.prepare(
   "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
 );
 
-const SYNCED = "links.chrome_synced_at";
+const SYNCED = "bookmarks.chrome_synced_at";
 
-export function links(): SavedLink[] {
-  return (list.all() as SavedLink[]).map(
+export function bookmarks(): Bookmark[] {
+  return (list.all() as Bookmark[]).map(
     ({ id, title, url, category, source }) => ({
       id,
       title,
@@ -51,7 +51,7 @@ export function links(): SavedLink[] {
   );
 }
 
-export function addLink(title: string, url: string, category: string | null) {
+export function addBookmark(title: string, url: string, category: string | null) {
   const existing = findManual.get(url) as { id: string } | undefined;
   if (existing) {
     edit.run(title, url, category, existing.id);
@@ -71,7 +71,7 @@ export function addLink(title: string, url: string, category: string | null) {
   return id;
 }
 
-export function updateLink(
+export function updateBookmark(
   id: string,
   title: string,
   url: string,
@@ -80,21 +80,21 @@ export function updateLink(
   edit.run(title, url, category, id);
 }
 
-export function deleteLink(id: string) {
+export function deleteBookmark(id: string) {
   remove.run(id);
 }
 
-export function replaceChromeLinks(found: FlatLink[]) {
+export function replaceChromeBookmarks(found: FlatBookmark[]) {
   const now = new Date().toISOString();
   db.exec("BEGIN");
   try {
     clearChrome.run();
-    found.forEach((link, index) =>
+    found.forEach((bookmark, index) =>
       insert.run(
         crypto.randomUUID(),
-        link.title,
-        link.url,
-        link.category,
+        bookmark.title,
+        bookmark.url,
+        bookmark.category,
         "chrome",
         index,
         now,

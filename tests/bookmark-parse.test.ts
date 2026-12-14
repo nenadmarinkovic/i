@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { cleanUrl, flattenBookmarks } from "@/lib/bookmarks";
+import { cleanUrl, flattenBookmarks } from "@/lib/bookmark-parse";
 
 const tree = [
   {
@@ -35,7 +35,7 @@ const tree = [
 ];
 
 describe("flattenBookmarks", () => {
-  it("uses folder paths as categories and the root name for loose links", () => {
+  it("uses folder paths as categories and the root name for loose bookmarks", () => {
     assert.deepEqual(flattenBookmarks(tree), [
       {
         title: "GitHub",

@@ -5,7 +5,7 @@ import (
 	"strconv"
 )
 
-type Link struct {
+type Bookmark struct {
 	ID       string  `json:"id"`
 	Title    string  `json:"title"`
 	URL      string  `json:"url"`
@@ -13,9 +13,9 @@ type Link struct {
 	Source   string  `json:"source"`
 }
 
-type Links struct {
-	Links    []Link  `json:"links"`
-	SyncedAt *string `json:"syncedAt"`
+type Bookmarks struct {
+	Bookmarks []Bookmark `json:"bookmarks"`
+	SyncedAt  *string    `json:"syncedAt"`
 }
 
 type Address struct {
@@ -311,9 +311,9 @@ type Usage struct {
 	} `json:"dashboards"`
 }
 
-func (c *Client) Links() (Links, error) {
-	var out Links
-	return out, c.do("GET", "/links", nil, &out)
+func (c *Client) Bookmarks() (Bookmarks, error) {
+	var out Bookmarks
+	return out, c.do("GET", "/bookmarks", nil, &out)
 }
 
 func (c *Client) Mailbox(folder, query string) (Mailbox, error) {

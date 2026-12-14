@@ -130,6 +130,17 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
       );
     `);
   },
+  (db) => {
+    const found = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'links'").get();
+    if (found) {
+      db.exec(`
+        DROP INDEX IF EXISTS links_source;
+        ALTER TABLE links RENAME TO bookmarks;
+        CREATE INDEX IF NOT EXISTS bookmarks_source ON bookmarks (source, position);
+      `);
+    }
+    db.exec("UPDATE settings SET key = 'bookmarks.chrome_synced_at' WHERE key = 'links.chrome_synced_at'");
+  },
 ];
 
 function migrate(db: DatabaseSync) {

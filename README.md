@@ -43,7 +43,7 @@ i login
 
 `i login` asks for the server address and the token (`CLI_TOKEN` on the server, made with `openssl rand -hex 32`). It saves them to `~/.config/i/config.json`.
 
-Plain `i` opens a full-screen app with nine sections: Today, Focus, Tasks, Notes, Links, Mail, Sites, Server and Usage. Press 1–9 or Tab to switch, j/k to move, Enter to open, / to filter, r to refresh, ? for every key and q to quit. Notes and Sites show a preview pane next to the list: p hides it, < and > resize it. Narrow terminals get tabs instead of the sidebar. Colors follow the web app: blue for focus and the current selection, orange only for problems. In Tasks, `a` adds, `x` marks done and `e` renames; in Notes, `e` edits in `$EDITOR`; in Focus, ←/→ pick a length and Enter starts.
+Plain `i` opens a full-screen app with nine sections: Today, Focus, Tasks, Notes, Bookmarks, Mail, Sites, Server and Usage. Press 1–9 or Tab to switch, j/k to move, Enter to open, / to filter, r to refresh, ? for every key and q to quit. Notes and Sites show a preview pane next to the list: p hides it, < and > resize it. Narrow terminals get tabs instead of the sidebar. Colors follow the web app: blue for focus and the current selection, orange only for problems. In Tasks, `a` adds, `x` marks done and `e` renames; in Notes, `e` edits in `$EDITOR`; in Focus, ←/→ pick a length and Enter starts.
 
 ```text
 i                        full-screen app, opens on Today
@@ -63,7 +63,7 @@ i focus [-w]             focus time today (-w shows a live countdown)
 i focus 25|50|120        start focus on the Mac
 i focus stop             stop focus
 
-i links                  open the app on Links
+i bookmarks              open the app on Bookmarks
 i mail                   open the app on Mail
 i sites                  open the app on Sites
 i server                 open the app on Server

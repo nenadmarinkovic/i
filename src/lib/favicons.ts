@@ -19,7 +19,7 @@ const write = db.prepare(
   "INSERT INTO favicons (host, type, data, fetched_at) VALUES (?, ?, ?, ?) ON CONFLICT(host) DO UPDATE SET type = excluded.type, data = excluded.data, fetched_at = excluded.fetched_at",
 );
 const known = db.prepare(
-  "SELECT 1 FROM links WHERE url LIKE 'http://' || ? || '/%' OR url LIKE 'https://' || ? || '/%' OR url LIKE 'http://' || ? || ':%' OR url LIKE 'https://' || ? || ':%' LIMIT 1",
+  "SELECT 1 FROM bookmarks WHERE url LIKE 'http://' || ? || '/%' OR url LIKE 'https://' || ? || '/%' OR url LIKE 'http://' || ? || ':%' OR url LIKE 'https://' || ? || ':%' LIMIT 1",
 );
 
 const pending = new Map<string, Promise<Favicon>>();

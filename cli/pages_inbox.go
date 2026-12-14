@@ -257,37 +257,37 @@ func (p *notesPage) preview(a *app, width, height int) (string, string, bool) {
 	return "Preview", body, true
 }
 
-type linksPage struct {
+type bookmarksPage struct {
 	state
-	d      Links
+	d      Bookmarks
 	filter string
 	l      list
 	top    int
-	shown  []Link
+	shown  []Bookmark
 }
 
-func (p *linksPage) name() string                    { return "Links" }
-func (p *linksPage) every() time.Duration            { return 10 * time.Minute }
-func (p *linksPage) badge() (string, lipgloss.Style) { return "", plain }
-func (p *linksPage) hints() []hint {
+func (p *bookmarksPage) name() string                    { return "Bookmarks" }
+func (p *bookmarksPage) every() time.Duration            { return 10 * time.Minute }
+func (p *bookmarksPage) badge() (string, lipgloss.Style) { return "", plain }
+func (p *bookmarksPage) hints() []hint {
 	return []hint{{"enter", "open"}, {"/", "filter"}}
 }
 
-func (p *linksPage) load(c *Client) tea.Cmd {
+func (p *bookmarksPage) load(c *Client) tea.Cmd {
 	if !p.start() {
 		return nil
 	}
-	return fetch(c.Links)
+	return fetch(c.Bookmarks)
 }
 
-func (p *linksPage) loaded(v any, err error) {
+func (p *bookmarksPage) loaded(v any, err error) {
 	if err == nil {
-		p.d = v.(Links)
+		p.d = v.(Bookmarks)
 	}
 	p.done(err)
 }
 
-func (p *linksPage) key(a *app, k string) (tea.Cmd, bool) {
+func (p *bookmarksPage) key(a *app, k string) (tea.Cmd, bool) {
 	if p.l.key(k, len(p.shown), 10) {
 		return nil, true
 	}
@@ -319,15 +319,15 @@ func hostOf(raw string) string {
 	return s
 }
 
-func (p *linksPage) view(a *app, width, height int) string {
+func (p *bookmarksPage) view(a *app, width, height int) string {
 	q := strings.ToLower(p.filter)
 	type group struct {
-		name  string
-		links []Link
+		name      string
+		bookmarks []Bookmark
 	}
 	var order []*group
 	byName := map[string]*group{}
-	for _, l := range p.d.Links {
+	for _, l := range p.d.Bookmarks {
 		if q != "" && !strings.Contains(strings.ToLower(l.Title+" "+l.URL), q) {
 			continue
 		}
@@ -344,15 +344,15 @@ func (p *linksPage) view(a *app, width, height int) string {
 			byName[name] = g
 			order = append(order, g)
 		}
-		g.links = append(g.links, l)
+		g.bookmarks = append(g.bookmarks, l)
 	}
 	p.shown = p.shown[:0]
 	cols := flex(width-2, col{width: min(28, width/3)})
-	lines := []string{"", thead(cols, "Link", "Site")}
+	lines := []string{"", thead(cols, "Bookmark", "Site")}
 	focus := 0
 	for _, g := range order {
-		lines = append(lines, "", " "+section(g.name, fmt.Sprintf("  %d", len(g.links))))
-		for _, l := range g.links {
+		lines = append(lines, "", " "+section(g.name, fmt.Sprintf("  %d", len(g.bookmarks))))
+		for _, l := range g.bookmarks {
 			sel := len(p.shown) == p.l.sel
 			if sel {
 				focus = len(lines)
@@ -367,7 +367,7 @@ func (p *linksPage) view(a *app, width, height int) string {
 	}
 	p.l.clamp(len(p.shown))
 	if len(p.shown) == 0 {
-		lines = append(lines, faintStyle.Render("No links match “"+p.filter+"”."))
+		lines = append(lines, faintStyle.Render("No bookmarks match “"+p.filter+"”."))
 	}
 	top := []string{}
 	if p.filter != "" {

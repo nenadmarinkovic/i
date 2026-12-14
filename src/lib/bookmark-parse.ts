@@ -1,8 +1,8 @@
-export type FlatLink = { title: string; url: string; category: string };
+export type FlatBookmark = { title: string; url: string; category: string };
 
 type Node = { title?: unknown; url?: unknown; children?: unknown };
 
-const MAX_LINKS = 5000;
+const MAX_BOOKMARKS = 5000;
 
 export function cleanUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -42,15 +42,15 @@ function children(node: Node): Node[] {
   return Array.isArray(node.children) ? (node.children as Node[]) : [];
 }
 
-export function flattenBookmarks(tree: unknown): FlatLink[] {
+export function flattenBookmarks(tree: unknown): FlatBookmark[] {
   const top = Array.isArray(tree) ? (tree as Node[]) : [];
   const roots =
     top.length === 1 && !text(top[0].title) ? children(top[0]) : top;
-  const found: FlatLink[] = [];
+  const found: FlatBookmark[] = [];
   const seen = new Set<string>();
 
   function walk(node: Node, path: string[], root: string) {
-    if (found.length >= MAX_LINKS) return;
+    if (found.length >= MAX_BOOKMARKS) return;
     if (node.url !== undefined) {
       const url = cleanUrl(node.url);
       if (!url || seen.has(url)) return;

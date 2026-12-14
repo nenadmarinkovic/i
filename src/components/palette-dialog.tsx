@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   addTask,
   saveNote,
-  searchableLinks,
+  searchableBookmarks,
   searchableNotes,
   startFocus,
   stopFocus,
@@ -45,7 +45,7 @@ export default function PaletteDialog({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [notes, setNotes] = useState<Array<{ id: string; body: string }>>([]);
-  const [links, setLinks] = useState<
+  const [bookmarks, setBookmarks] = useState<
     Array<{ title: string; url: string; category: string | null }>
   >([]);
   const [, startTransition] = useTransition();
@@ -60,8 +60,8 @@ export default function PaletteDialog({
     searchableNotes()
       .then((list) => current && setNotes(list))
       .catch(() => {});
-    searchableLinks()
-      .then((list) => current && setLinks(list))
+    searchableBookmarks()
+      .then((list) => current && setBookmarks(list))
       .catch(() => {});
     return () => {
       current = false;
@@ -99,8 +99,8 @@ export default function PaletteDialog({
   );
 
   const items: PaletteItem[] = useMemo(
-    () => paletteItems({ query, notes, links, now: new Date(), dark, actions }),
-    [query, notes, links, dark, actions],
+    () => paletteItems({ query, notes, bookmarks, now: new Date(), dark, actions }),
+    [query, notes, bookmarks, dark, actions],
   );
 
   const current = Math.min(active, Math.max(0, items.length - 1));
@@ -129,7 +129,7 @@ export default function PaletteDialog({
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <DialogDescription className="sr-only">
-          Go to a page, find a note, add a task or note, start focus, open a link or ask i.
+          Go to a page, find a note, add a task or note, start focus, open a bookmark or ask i.
         </DialogDescription>
         <div className="flex items-center gap-3.5 px-6">
           <HugeiconsIcon

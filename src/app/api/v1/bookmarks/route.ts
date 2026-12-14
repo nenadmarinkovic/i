@@ -1,8 +1,8 @@
 import { reject } from "@/lib/cli-api";
-import { chromeSyncedAt, links } from "@/lib/links";
+import { chromeSyncedAt, bookmarks } from "@/lib/bookmarks";
 
 export async function GET(request: Request) {
   const rejected = reject(request);
   if (rejected) return rejected;
-  return Response.json({ links: links(), syncedAt: chromeSyncedAt() });
+  return Response.json({ bookmarks: bookmarks(), syncedAt: chromeSyncedAt() });
 }

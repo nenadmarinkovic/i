@@ -7,7 +7,7 @@ import {
   ChromeIcon,
   Folder01Icon,
   Globe02Icon,
-  Link04Icon,
+  Bookmark02Icon,
   PencilEdit02Icon,
   ArrowLeft01Icon,
 } from "@hugeicons/core-free-icons";
@@ -23,7 +23,7 @@ import {
   useTransition,
 } from "react";
 
-import { addLink, deleteLink, updateLink } from "@/app/actions";
+import { addBookmark, deleteBookmark, updateBookmark } from "@/app/actions";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { Empty, ListPage, Panel } from "@/components/item-row";
 import { AddButton } from "@/components/page-header";
@@ -37,10 +37,10 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { faviconSrc, useFaviconTone } from "@/components/site-favicon";
-import { hostOf } from "@/lib/bookmarks";
+import { hostOf } from "@/lib/bookmark-parse";
 import { cn } from "@/lib/utils";
 
-export type LinkItem = {
+export type BookmarkItem = {
   id: string;
   title: string;
   url: string;
@@ -61,12 +61,12 @@ type Folder = {
   path: string;
   name: string;
   depth: number;
-  own: LinkItem[];
+  own: BookmarkItem[];
   total: number;
   children: Folder[];
 };
 
-function buildTree(list: LinkItem[]) {
+function buildTree(list: BookmarkItem[]) {
   const roots: Folder[] = [];
   const byPath = new Map<string, Folder>();
   function ensure(path: string): Folder {
@@ -87,9 +87,9 @@ function buildTree(list: LinkItem[]) {
     else roots.push(folder);
     return folder;
   }
-  for (const link of list) {
-    const folder = ensure(link.category ?? UNSORTED);
-    folder.own.push(link);
+  for (const bookmark of list) {
+    const folder = ensure(bookmark.category ?? UNSORTED);
+    folder.own.push(bookmark);
     let path = folder.path;
     for (;;) {
       byPath.get(path)!.total += 1;
@@ -158,28 +158,28 @@ function SiteIcon({ url }: { url: string }) {
 }
 
 function Row({
-  link,
+  bookmark,
   folder,
   onEdit,
 }: {
-  link: LinkItem;
+  bookmark: BookmarkItem;
   folder?: string;
-  onEdit: (link: LinkItem) => void;
+  onEdit: (bookmark: BookmarkItem) => void;
 }) {
-  const host = hostOf(link.url);
+  const host = hostOf(bookmark.url);
   return (
     <li className="group/row relative min-w-0">
       <a
-        href={link.url}
+        href={bookmark.url}
         target="_blank"
         rel="noopener noreferrer"
-        title={link.url}
+        title={bookmark.url}
         className="flex h-11 min-w-0 items-center gap-3 rounded-xl px-3 outline-none transition-colors duration-150 hover:bg-tint focus-visible:bg-tint"
       >
-        <SiteIcon url={link.url} />
+        <SiteIcon url={bookmark.url} />
         <span className="flex min-w-0 flex-1 items-baseline gap-2.5 pr-8">
           <span className="truncate text-[0.9375rem] text-foreground">
-            {link.title}
+            {bookmark.title}
           </span>
           <span className="hidden shrink truncate text-[0.8125rem] text-faint sm:inline">
             {host}
@@ -190,7 +190,7 @@ function Row({
             {folder}
           </span>
         )}
-        {link.source === "chrome" && (
+        {bookmark.source === "chrome" && (
           <HugeiconsIcon
             icon={ArrowUpRight01Icon}
             size={15}
@@ -199,11 +199,11 @@ function Row({
           />
         )}
       </a>
-      {link.source === "manual" && (
+      {bookmark.source === "manual" && (
         <button
           type="button"
-          aria-label={`Edit ${link.title}`}
-          onClick={() => onEdit(link)}
+          aria-label={`Edit ${bookmark.title}`}
+          onClick={() => onEdit(bookmark)}
           className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-[opacity,background-color] group-hover/row:opacity-100 hover:bg-tint-strong hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/35"
         >
           <HugeiconsIcon icon={PencilEdit02Icon} size={15} strokeWidth={1.75} />
@@ -322,7 +322,7 @@ function FolderSection({
   folder: Folder;
   open: Set<string>;
   onToggle: (path: string) => void;
-  onEdit: (link: LinkItem) => void;
+  onEdit: (bookmark: BookmarkItem) => void;
 }) {
   const expanded = open.has(folder.path);
   return (
@@ -353,8 +353,8 @@ function FolderSection({
       <CollapsibleContent className="flex flex-col gap-1 pt-1 pb-3 pl-6">
         {folder.own.length > 0 && (
           <ul className="grid gap-x-3 gap-y-px md:grid-cols-2">
-            {folder.own.map((link) => (
-              <Row key={link.id} link={link} onEdit={onEdit} />
+            {folder.own.map((bookmark) => (
+              <Row key={bookmark.id} bookmark={bookmark} onEdit={onEdit} />
             ))}
           </ul>
         )}
@@ -381,9 +381,9 @@ function FolderCard({
   const subfolders = all.length - 1;
   const hosts = new Map<string, string>();
   for (const f of all) {
-    for (const link of f.own) {
-      const host = hostOf(link.url);
-      if (host && !hosts.has(host)) hosts.set(host, link.url);
+    for (const bookmark of f.own) {
+      const host = hostOf(bookmark.url);
+      if (host && !hosts.has(host)) hosts.set(host, bookmark.url);
       if (hosts.size === 3) break;
     }
     if (hosts.size === 3) break;
@@ -403,7 +403,7 @@ function FolderCard({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[0.9375rem] font-medium">{folder.name}</span>
         <span className="truncate text-[0.8125rem] text-faint tabular-nums">
-          {folder.total} {folder.total === 1 ? "link" : "links"}
+          {folder.total} {folder.total === 1 ? "bookmark" : "bookmarks"}
           {subfolders > 0 && ` · ${subfolders} ${subfolders === 1 ? "folder" : "folders"}`}
         </span>
       </span>
@@ -419,7 +419,7 @@ function FolderCard({
 function Bookmarklet() {
   const ref = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
-    const target = `${window.location.origin}/links?url=`;
+    const target = `${window.location.origin}/bookmarks?url=`;
     ref.current?.setAttribute(
       "href",
       `javascript:void(window.open('${target}'+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)))`,
@@ -437,7 +437,7 @@ function Bookmarklet() {
   );
 }
 
-function LinkDialog({
+function BookmarkDialog({
   draft,
   categories,
   onClose,
@@ -459,14 +459,14 @@ function LinkDialog({
     startTransition(async () => {
       try {
         if (values.id) {
-          await updateLink(
+          await updateBookmark(
             values.id,
             values.title,
             values.url,
             values.category || null,
           );
         } else {
-          await addLink(values.title, values.url, values.category || null);
+          await addBookmark(values.title, values.url, values.category || null);
         }
         onClose();
       } catch {
@@ -480,7 +480,7 @@ function LinkDialog({
       <Dialog open onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="gap-6 p-6 sm:max-w-md">
           <DialogTitle className="text-base font-medium">
-            {values.id ? "Edit link" : "New link"}
+            {values.id ? "Edit bookmark" : "New bookmark"}
           </DialogTitle>
           <form
             className="flex flex-col gap-4"
@@ -519,7 +519,7 @@ function LinkDialog({
             <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
               Category
               <Input
-                list="link-categories"
+                list="bookmark-categories"
                 placeholder={UNSORTED}
                 value={values.category}
                 onChange={(event) =>
@@ -527,7 +527,7 @@ function LinkDialog({
                 }
                 className={field}
               />
-              <datalist id="link-categories">
+              <datalist id="bookmark-categories">
                 {categories.map((name) => (
                   <option key={name} value={name} />
                 ))}
@@ -555,7 +555,7 @@ function LinkDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={pending} className="h-9 px-4">
-                {values.id ? "Save" : "Add link"}
+                {values.id ? "Save" : "Add bookmark"}
               </Button>
             </div>
           </form>
@@ -564,13 +564,13 @@ function LinkDialog({
       <ConfirmDelete
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Delete ${values.title || "link"}?`}
-        description="It will be removed from your links."
+        title={`Delete ${values.title || "bookmark"}?`}
+        description="It will be removed from your bookmarks."
         onConfirm={() => {
           const target = values.id;
           setConfirming(false);
           onClose();
-          if (target) startTransition(() => deleteLink(target));
+          if (target) startTransition(() => deleteBookmark(target));
         }}
       />
     </>
@@ -579,12 +579,12 @@ function LinkDialog({
 
 const LIMIT = 300;
 
-export function LinksBoard({
-  links,
+export function BookmarksBoard({
+  bookmarks,
   syncedAt,
   prefill,
 }: {
-  links: LinkItem[];
+  bookmarks: BookmarkItem[];
   syncedAt: string | null;
   prefill: { url: string; title: string } | null;
 }) {
@@ -599,7 +599,7 @@ export function LinksBoard({
       : null,
   );
 
-  const { roots, byPath } = useMemo(() => buildTree(links), [links]);
+  const { roots, byPath } = useMemo(() => buildTree(bookmarks), [bookmarks]);
   const categories = useMemo(
     () =>
       [...byPath.values()]
@@ -613,9 +613,9 @@ export function LinksBoard({
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const results = words.length
-    ? links.filter((link) => {
+    ? bookmarks.filter((bookmark) => {
         const haystack =
-          `${link.title} ${link.url} ${link.category ?? ""}`.toLowerCase();
+          `${bookmark.title} ${bookmark.url} ${bookmark.category ?? ""}`.toLowerCase();
         return words.every((word) => haystack.includes(word));
       })
     : [];
@@ -633,10 +633,10 @@ export function LinksBoard({
 
   function close() {
     setDraft(null);
-    if (prefill) router.replace("/links");
+    if (prefill) router.replace("/bookmarks");
   }
 
-  const edit = (item: LinkItem) =>
+  const edit = (item: BookmarkItem) =>
     setDraft({
       id: item.id,
       title: item.title,
@@ -650,13 +650,13 @@ export function LinksBoard({
   return (
     <>
       <ListPage
-        title="Links"
+        title="Bookmarks"
         side="left"
         bare
         summary={
-          links.length === 0
+          bookmarks.length === 0
             ? "Nothing saved yet"
-            : `${links.length} links in ${byPath.size} folders${synced ? ` · Chrome synced ${synced}` : ""}`
+            : `${bookmarks.length} bookmarks in ${byPath.size} folders${synced ? ` · Chrome synced ${synced}` : ""}`
         }
         action={
           <>
@@ -671,7 +671,7 @@ export function LinksBoard({
                 })
               }
             >
-              New link
+              New bookmark
             </AddButton>
           </>
         }
@@ -689,9 +689,9 @@ export function LinksBoard({
                       selected === null && !words.length && TREE_ACTIVE,
                     )}
                   >
-                    <span className="flex-1 text-left">All links</span>
+                    <span className="flex-1 text-left">All bookmarks</span>
                     <span className="text-xs text-faint tabular-nums">
-                      {links.length}
+                      {bookmarks.length}
                     </span>
                   </Button>
                 </li>
@@ -715,7 +715,7 @@ export function LinksBoard({
                   strokeWidth={1.75}
                   className="mt-0.5 shrink-0"
                 />
-                Install the i Links extension to bring in your Chrome bookmarks.
+                Install the i Bookmarks extension to bring in your Chrome bookmarks.
               </p>
             )}
           </Panel>
@@ -725,12 +725,12 @@ export function LinksBoard({
           value={query}
           onChange={setQuery}
           shortcut="/"
-          placeholder={`Search ${links.length} links`}
+          placeholder={`Search ${bookmarks.length} bookmarks`}
           className="mx-4 -mb-4"
         />
         {words.length ? (
           results.length === 0 ? (
-            <Empty icon={Link04Icon} title="No links match">
+            <Empty icon={Bookmark02Icon} title="No bookmarks match">
               Try another word.
             </Empty>
           ) : (
@@ -739,11 +739,11 @@ export function LinksBoard({
                 {results.length} {results.length === 1 ? "result" : "results"}
               </h2>
               <ul className="flex flex-col">
-                {results.slice(0, LIMIT).map((link) => (
+                {results.slice(0, LIMIT).map((bookmark) => (
                   <Row
-                    key={link.id}
-                    link={link}
-                    folder={link.category ?? UNSORTED}
+                    key={bookmark.id}
+                    bookmark={bookmark}
+                    folder={bookmark.category ?? UNSORTED}
                     onEdit={edit}
                   />
                 ))}
@@ -769,7 +769,7 @@ export function LinksBoard({
                 <HugeiconsIcon icon={ArrowLeft01Icon} size={17} strokeWidth={1.75} />
                 {(() => {
                   const trail = ancestors(current.path);
-                  return trail.length > 1 ? byPath.get(trail[trail.length - 2])?.name : "All links";
+                  return trail.length > 1 ? byPath.get(trail[trail.length - 2])?.name : "All bookmarks";
                 })()}
               </button>
               <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
@@ -801,8 +801,8 @@ export function LinksBoard({
             </div>
             {current.own.length > 0 && (
               <ul className={ROWS}>
-                {current.own.map((link) => (
-                  <Row key={link.id} link={link} onEdit={edit} />
+                {current.own.map((bookmark) => (
+                  <Row key={bookmark.id} bookmark={bookmark} onEdit={edit} />
                 ))}
               </ul>
             )}
@@ -820,8 +820,8 @@ export function LinksBoard({
               </ul>
             )}
           </div>
-        ) : links.length === 0 ? (
-          <Empty icon={Link04Icon} title="No links yet">
+        ) : bookmarks.length === 0 ? (
+          <Empty icon={Bookmark02Icon} title="No bookmarks yet">
             Add one, or connect Chrome to bring in your bookmarks.
           </Empty>
         ) : (
@@ -833,7 +833,7 @@ export function LinksBoard({
         )}
       </ListPage>
       {draft && (
-        <LinkDialog
+        <BookmarkDialog
           key={draft.id ?? "new"}
           draft={draft}
           categories={categories}
