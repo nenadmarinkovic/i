@@ -1,6 +1,7 @@
 import "server-only";
 
-import { isIP } from "node:net";
+import { lookup } from "node:dns/promises";
+import { BlockList, isIP } from "node:net";
 
 import { db } from "@/lib/db";
 
@@ -57,16 +58,64 @@ async function readCapped(response: Response, cap: number, truncate = false) {
   return Buffer.concat(chunks);
 }
 
+const BLOCKED = new BlockList();
+for (const [net, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 3],
+] as const)
+  BLOCKED.addSubnet(net, prefix, "ipv4");
+for (const [net, prefix] of [
+  ["::", 127],
+  ["64:ff9b::", 96],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["ff00::", 8],
+] as const)
+  BLOCKED.addSubnet(net, prefix, "ipv6");
+
+async function reachable(url: URL) {
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+  if (url.port && url.port !== "80" && url.port !== "443") return false;
+  if (url.username || url.password || isIP(url.hostname) || !url.hostname.includes(".")) return false;
+  try {
+    const found = await lookup(url.hostname, { all: true, verbatim: true });
+    return found.length > 0 && found.every(({ address, family }) => {
+      const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
+      return mapped ? !BLOCKED.check(mapped, "ipv4") : !BLOCKED.check(address, family === 6 ? "ipv6" : "ipv4");
+    });
+  } catch {
+    return false;
+  }
+}
+
 async function get(url: string) {
-  return fetch(url, {
-    redirect: "follow",
-    signal: AbortSignal.timeout(5000),
-    headers: {
-      "user-agent":
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-      accept: "text/html,image/*;q=0.9,*/*;q=0.8",
-    },
-  });
+  const signal = AbortSignal.timeout(5000);
+  let next = new URL(url);
+  for (let hop = 0; hop < 5; hop++) {
+    if (!(await reachable(next))) throw new Error("Blocked address");
+    const response = await fetch(next, {
+      redirect: "manual",
+      signal,
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        accept: "text/html,image/*;q=0.9,*/*;q=0.8",
+      },
+    });
+    const location = response.headers.get("location");
+    if (response.status < 300 || response.status >= 400 || !location) return response;
+    await response.body?.cancel().catch(() => {});
+    next = new URL(location, next);
+  }
+  throw new Error("Too many redirects");
 }
 
 async function icon(url: string): Promise<Favicon> {

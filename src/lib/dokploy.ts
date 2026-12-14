@@ -459,7 +459,36 @@ export function getDokployConfig(): { url: string; key: string } | null {
   return { url, key };
 }
 
-export async function fetchDokploySnapshot(): Promise<DokployResult> {
+type Memo = { value: DokployResult | null; at: number; running: Promise<DokployResult> | null };
+
+const memo: Memo = ((globalThis as { __dokploy?: Memo }).__dokploy ??= { value: null, at: 0, running: null });
+
+function keepFor(result: DokployResult) {
+  if (!result.ok) return 10_000;
+  return result.snapshot.services.some((s) => s.status === "running") ? 3_000 : 30_000;
+}
+
+export function forgetDokploySnapshot() {
+  memo.at = 0;
+}
+
+export function fetchDokploySnapshot(): Promise<DokployResult> {
+  if (memo.running) return memo.running;
+  if (memo.value && Date.now() - memo.at < keepFor(memo.value)) return Promise.resolve(memo.value);
+  const running = loadDokploySnapshot()
+    .then((value) => {
+      memo.value = value;
+      memo.at = Date.now();
+      return value;
+    })
+    .finally(() => {
+      if (memo.running === running) memo.running = null;
+    });
+  memo.running = running;
+  return running;
+}
+
+async function loadDokploySnapshot(): Promise<DokployResult> {
   const config = getDokployConfig();
   if (!config) {
     return {

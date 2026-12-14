@@ -223,6 +223,13 @@ function linksText(query: string) {
   ].join("\n");
 }
 
+export const READS_OTHERS: ReadonlySet<ToolName> = new Set(["mail_status", "search_links"]);
+
+export const CHANGES: ReadonlySet<ToolName> = new Set(["add_task", "update_task", "set_task_done", "delete_task", "add_note", "start_focus", "stop_focus"]);
+
+export const HELD_BACK =
+  "Not done. Earlier in this turn you read email or saved links that other people wrote, so changes are held back until they ask again. Tell them in one short sentence what you would change and ask them to confirm.";
+
 export function isTool(name: string): name is ToolName {
   return name in schemas;
 }

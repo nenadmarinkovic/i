@@ -27,9 +27,9 @@ async function run() {
   now.disabled = false;
 }
 
-chrome.storage.sync.get(["server", "token"]).then((saved) => {
-  server.value = saved.server ?? "";
-  token.value = saved.token ?? "";
+chrome.runtime.sendMessage("settings").then((saved) => {
+  server.value = saved?.server ?? "";
+  token.value = saved?.token ?? "";
 });
 
 chrome.storage.local.get("last").then(({ last }) => show(last));
@@ -48,7 +48,7 @@ form.addEventListener("submit", async (event) => {
     show({ ok: false, error: "Chrome needs permission to reach that address." });
     return;
   }
-  await chrome.storage.sync.set({ server: origin, token: token.value.trim() });
+  await chrome.storage.local.set({ server: origin, token: token.value.trim() });
   server.value = origin;
   await run();
 });

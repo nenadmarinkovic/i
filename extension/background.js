@@ -1,8 +1,18 @@
 const DELAY = 2000;
 let timer = null;
 
+async function saved() {
+  const local = await chrome.storage.local.get(["server", "token"]);
+  if (local.token) return local;
+  const synced = await chrome.storage.sync.get(["server", "token"]);
+  if (!synced.token) return local;
+  await chrome.storage.local.set({ server: synced.server, token: synced.token });
+  await chrome.storage.sync.remove(["server", "token"]);
+  return synced;
+}
+
 async function settings() {
-  const { server, token } = await chrome.storage.sync.get(["server", "token"]);
+  const { server, token } = await saved();
   return server && token ? { server: server.replace(/\/+$/, ""), token } : null;
 }
 
@@ -63,6 +73,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  if (message === "settings") {
+    saved().then(reply);
+    return true;
+  }
   if (message !== "sync") return false;
   sync().then(reply);
   return true;

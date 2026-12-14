@@ -6,7 +6,7 @@ import { getAuthedFromCookie } from "@/lib/auth-server";
 import { chatContext } from "@/lib/chat-context";
 import { chatRequests } from "@/lib/rate-limit";
 import { PLACE } from "@/lib/weather";
-import { STATUS, TOOLS, isTool, runTool } from "@/lib/chat-tools";
+import { CHANGES, HELD_BACK, READS_OTHERS, STATUS, TOOLS, isTool, runTool } from "@/lib/chat-tools";
 
 const RequestSchema = z.object({
   messages: z
@@ -78,6 +78,7 @@ export async function POST(request: Request) {
           const messages: Anthropic.Beta.BetaMessageParam[] = parsed.data.messages.map((m) => ({ role: m.role, content: m.content }));
 
           let wrote = false;
+          let untrusted = false;
 
           for (let step = 0; step < MAX_STEPS; step++) {
             const response = anthropic().beta.messages.stream(
@@ -119,7 +120,7 @@ export async function POST(request: Request) {
               emit({ type: "status", text: isTool(call.name) ? STATUS[call.name] : "Working" });
               let result: Awaited<ReturnType<typeof runTool>>;
               try {
-                result = await runTool(call.name, call.input);
+                result = untrusted && isTool(call.name) && CHANGES.has(call.name) ? { content: HELD_BACK, isError: true } : await runTool(call.name, call.input);
               } catch (error) {
                 console.error("[chat tool]", call.name, error);
                 result = { content: "That failed.", isError: true };
@@ -127,6 +128,7 @@ export async function POST(request: Request) {
               changed ||= Boolean(result.changed);
               results.push({ type: "tool_result", tool_use_id: call.id, content: result.content, is_error: result.isError });
             }
+            if (calls.some((call) => isTool(call.name) && READS_OTHERS.has(call.name))) untrusted = true;
             if (changed) emit({ type: "changed" });
             messages.push({ role: "user", content: results });
           }

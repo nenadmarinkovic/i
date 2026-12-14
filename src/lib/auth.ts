@@ -84,7 +84,9 @@ export function createSession() {
 }
 
 export function refreshSession(session: Session, value: string) {
-  touch.run(new Date().toISOString(), session.id);
+  const now = Date.now();
+  touch.run(new Date(now).toISOString(), session.id);
+  expire.run(new Date(now - SESSION_TTL_SECONDS * 1000).toISOString());
   return { name: COOKIE_NAME, value, options: options(SESSION_TTL_SECONDS) };
 }
 

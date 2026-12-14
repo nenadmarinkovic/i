@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useTransition } from "react";
 
+import { refreshOps } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,11 @@ export function RefreshButton() {
     <Button
       variant="ghost"
       disabled={refreshing}
-      onClick={() => startRefresh(() => router.refresh())}
+      onClick={() =>
+        startRefresh(async () => {
+          await refreshOps().catch(() => router.refresh());
+        })
+      }
       className="h-11 gap-2 rounded-full bg-(--segment) pr-5 pl-4 text-[0.9375rem] shadow-(--segment-shadow) transition-[background-color,scale] duration-200 hover:bg-hover active:scale-[0.97]"
     >
       <HugeiconsIcon

@@ -1,6 +1,8 @@
+import { getAuthedFromCookie } from "@/lib/auth-server";
 import { attachment } from "@/lib/mail";
 
 export async function GET(request: Request) {
+  if (!(await getAuthedFromCookie())) return new Response("Unauthorized", { status: 401 });
   const url = new URL(request.url);
   const folder = url.searchParams.get("folder") ?? "";
   const uid = Number(url.searchParams.get("uid"));

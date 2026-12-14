@@ -6,6 +6,7 @@ import { requireAuth } from "@/lib/auth-server";
 import { DAY, FOCUS_LENGTHS, TIME, UUID } from "@/lib/checks";
 import { queueCommand } from "@/lib/commands";
 import { cleanCategory, cleanUrl } from "@/lib/bookmarks";
+import { forgetDokploySnapshot } from "@/lib/dokploy";
 import * as links from "@/lib/links";
 import * as notes from "@/lib/notes";
 import * as tasks from "@/lib/tasks";
@@ -194,5 +195,11 @@ export async function startFocus(minutes: number) {
 export async function stopFocus() {
   await requireAuth();
   queueCommand("stop");
+  refresh();
+}
+
+export async function refreshOps() {
+  await requireAuth();
+  forgetDokploySnapshot();
   refresh();
 }
