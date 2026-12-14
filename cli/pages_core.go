@@ -13,7 +13,9 @@ import (
 )
 
 var (
-	warn      = pick(lipgloss.Color("#a16207"), lipgloss.Color("#fbbf24"))
+	warn      = pick(lipgloss.Color("#995600"), lipgloss.Color("#f5c66d"))
+	warnBar   = pick(lipgloss.Color("#f8ac3d"), lipgloss.Color("#f3b94c"))
+	warnBg    = pick(lipgloss.Color("#f0e7da"), lipgloss.Color("#342b1c"))
 	warnStyle = lipgloss.NewStyle().Foreground(warn)
 	pickStyle = lipgloss.NewStyle().Foreground(ink).Bold(true)
 	plain     = lipgloss.NewStyle()
@@ -34,11 +36,11 @@ func toneStyle(tone string) lipgloss.Style {
 func toneColor(fraction, warnAt, badAt float64) color.Color {
 	switch {
 	case fraction >= badAt:
-		return signal
+		return alertBar
 	case fraction >= warnAt:
-		return warn
+		return warnBar
 	}
-	return ok
+	return muted
 }
 
 func fbar(fraction float64, width int, fill color.Color) string {
@@ -190,37 +192,39 @@ func (s *scroller) view(content string, height int) string {
 	return strings.Join(out, "\n")
 }
 
-func selRow(selected bool, text string) string {
-	if selected {
-		return signalStyle.Render("▍") + text
+func taskCols(width int) []col {
+	if width < 60 {
+		return flex(width-4, col{width: 12})
 	}
-	return " " + text
+	return flex(width-4, col{width: 18}, col{width: 4}, col{width: 14})
+}
+
+func taskHead(width int) string {
+	cols := taskCols(width)
+	if len(cols) == 2 {
+		return "   " + thead(cols, "Task", "When")
+	}
+	return "   " + thead(cols, "Task", "When", "", "Project")
 }
 
 func taskRow(t Task, width int, selected bool) string {
 	mark := faintStyle.Render("○")
-	text := t.Text
 	style := textStyle
 	if t.Done {
-		mark, style = okStyle.Render("●"), doneStyle
+		mark, style = lipgloss.NewStyle().Foreground(okBar).Render("●"), doneStyle
 	}
 	if selected {
 		style = style.Bold(true)
 	}
-	meta := []string{}
-	for _, part := range []string{whenTag(t), priorityTag(t.Priority)} {
-		if part != "" {
-			meta = append(meta, part)
-		}
-	}
+	project := ""
 	if t.Project != nil {
-		meta = append(meta, projectStyle.Render("#"+strings.ReplaceAll(*t.Project, " ", "-")))
+		project = projectStyle.Render("#" + strings.ReplaceAll(*t.Project, " ", "-"))
 	}
-	tail := strings.Join(meta, "  ")
-	room := max(10, width-6-lipgloss.Width(tail))
-	name := style.Render(truncate(text, room))
-	gap := max(2, width-4-lipgloss.Width(name)-lipgloss.Width(tail))
-	return selRow(selected, " "+mark+" "+name+strings.Repeat(" ", gap)+tail)
+	cols := taskCols(width)
+	if len(cols) == 2 {
+		return selRow(selected, " "+mark+" "+cells(cols, style.Render(t.Text), whenTag(t)), width)
+	}
+	return selRow(selected, " "+mark+" "+cells(cols, style.Render(t.Text), whenTag(t), priorityTag(t.Priority), project), width)
 }
 
 type todayPage struct {
@@ -282,17 +286,17 @@ func (p *todayPage) view(a *app, width, height int) string {
 	}
 	line := textStyle.Render("Focus ") + titleStyle.Render(duration(f.TodayMinutes))
 	if f.GoalMinutes != nil {
-		line += faintStyle.Render(" of "+duration(*f.GoalMinutes)) + "  " + bar(f.TodayMinutes, *f.GoalMinutes, 20, ok)
+		line += faintStyle.Render(" of "+duration(*f.GoalMinutes)) + "  " + bar(f.TodayMinutes, *f.GoalMinutes, 20, liveBar)
 	}
 	if f.Running != nil && f.Running.End.After(a.now) {
-		line += "  " + signalStyle.Render("● "+clock(f.Running.End.Sub(a.now).Round(time.Second))+" left")
+		line += "  " + liveStyle.Render("● "+clock(f.Running.End.Sub(a.now).Round(time.Second))+" left")
 	}
 	out = append(out, "", line)
 
 	glance := []string{}
 	if m := a.pages[pMail].(*mailPage); m.ready() {
 		if n := m.unread(); n > 0 {
-			glance = append(glance, signalStyle.Render(plural(n, "unread email")))
+			glance = append(glance, liveStyle.Render(plural(n, "unread email")))
 		} else {
 			glance = append(glance, faintStyle.Render("Inbox clear"))
 		}
@@ -347,7 +351,7 @@ func (p *focusPage) hints() []hint {
 func (p *focusPage) badge() (string, lipgloss.Style) {
 	if p.f.Running != nil {
 		if left := time.Until(p.f.Running.End); left > 0 {
-			return fmt.Sprintf("%dm", int(math.Ceil(left.Minutes()))), signalStyle
+			return fmt.Sprintf("%dm", int(math.Ceil(left.Minutes()))), liveStyle
 		}
 	}
 	return "", plain
@@ -408,11 +412,11 @@ func (p *focusPage) view(a *app, width, height int) string {
 		left := f.Running.End.Sub(a.now).Round(time.Second)
 		done := float64(total-left) / float64(total)
 		out = append(out,
-			signalStyle.Bold(true).Render("Focusing")+faintStyle.Render(fmt.Sprintf("  %d min session · ends %s", f.Running.PlannedMinutes, f.Running.End.Local().Format("15:04"))),
+			liveStyle.Bold(true).Render("Focusing")+faintStyle.Render(fmt.Sprintf("  %d min session · ends %s", f.Running.PlannedMinutes, f.Running.End.Local().Format("15:04"))),
 			"",
 			lipgloss.NewStyle().Foreground(ink).Bold(true).Render(bigClock(clock(left))),
 			"",
-			fbar(done, min(width-4, 48), signal),
+			fbar(done, min(width-4, 48), liveBar),
 		)
 	} else {
 		out = append(out, titleStyle.Render("Not focusing"), "")
@@ -424,7 +428,7 @@ func (p *focusPage) view(a *app, width, height int) string {
 				label = fmt.Sprintf(" %d h ", m/60)
 			}
 			if i == p.choice {
-				chips = append(chips, lipgloss.NewStyle().Foreground(lipgloss.Color("#ffffff")).Background(signal).Bold(true).Render(label))
+				chips = append(chips, lipgloss.NewStyle().Foreground(lipgloss.Color("#ffffff")).Background(liveBar).Bold(true).Render(label))
 			} else {
 				chips = append(chips, textStyle.Render(label))
 			}
@@ -435,7 +439,7 @@ func (p *focusPage) view(a *app, width, height int) string {
 	out = append(out, "", section("Today"))
 	line := titleStyle.Render(duration(f.TodayMinutes)) + faintStyle.Render(fmt.Sprintf(" in %s", plural(f.SessionsToday, "session")))
 	if f.GoalMinutes != nil {
-		line += faintStyle.Render(" · goal "+duration(*f.GoalMinutes)) + "  " + bar(f.TodayMinutes, *f.GoalMinutes, 24, ok)
+		line += faintStyle.Render(" · goal "+duration(*f.GoalMinutes)) + "  " + bar(f.TodayMinutes, *f.GoalMinutes, 24, liveBar)
 	}
 	out = append(out, line)
 	if f.Streak > 1 {
@@ -648,7 +652,7 @@ func (p *tasksPage) view(a *app, width, height int) string {
 		if g.key == "overdue" {
 			head = signalHead
 		}
-		lines = append(lines, head.Render(g.title)+faintStyle.Render(fmt.Sprintf("  %d", len(rows))))
+		lines = append(lines, " "+head.Render(g.title)+faintStyle.Render(fmt.Sprintf("  %d", len(rows))))
 		for _, t := range rows {
 			if n == p.l.sel {
 				focus = len(lines)
@@ -664,9 +668,9 @@ func (p *tasksPage) view(a *app, width, height int) string {
 		}
 		lines = append(lines, faintStyle.Render(msg))
 	}
-	top := []string{}
+	top := []string{"", taskHead(width)}
 	if p.filter != "" {
-		top = append(top, faintStyle.Render("filter: ")+textStyle.Render(p.filter)+faintStyle.Render("  · esc to clear"))
+		top = append(top, " "+faintStyle.Render("filter: ")+textStyle.Render(p.filter)+faintStyle.Render("  · esc to clear"))
 	}
 	if !p.showDone {
 		done := 0

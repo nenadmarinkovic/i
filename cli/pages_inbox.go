@@ -186,21 +186,7 @@ func noteParts(body string) (string, string) {
 }
 
 func (p *notesPage) view(a *app, width, height int) string {
-	q := strings.ToLower(p.filter)
-	p.shown = p.shown[:0]
-	for _, n := range p.notes {
-		if q == "" || strings.Contains(strings.ToLower(n.Body), q) {
-			p.shown = append(p.shown, n)
-		}
-	}
-	if i := slices.IndexFunc(p.shown, func(n Note) bool { return n.ID == p.selID }); i >= 0 {
-		p.l.sel = i
-	}
-	p.l.clamp(len(p.shown))
-	if n := p.current(); n != nil {
-		p.selID = n.ID
-	}
-
+	q := p.sync()
 	if p.reading {
 		n := p.current()
 		if n == nil {
@@ -221,38 +207,54 @@ func (p *notesPage) view(a *app, width, height int) string {
 		return "\n" + faintStyle.Render(msg)
 	}
 
-	listWidth := width
-	if width >= 80 {
-		listWidth = min(40, width/2)
-	}
-	lines := []string{""}
+	cols := flex(width-2, col{width: 12, right: true})
+	lines := []string{"", thead(cols, "Note", "Updated")}
 	focus := 0
 	for i, n := range p.shown {
 		sel := i == p.l.sel
 		if sel {
 			focus = len(lines)
 		}
-		title := textStyle.Render(truncate(n.Title, listWidth-12))
+		title := textStyle.Render(n.Title)
 		if sel {
-			title = pickStyle.Render(truncate(n.Title, listWidth-12))
+			title = pickStyle.Render(n.Title)
 		}
-		when := faintStyle.Render(agoAt(n.UpdatedAt, a.now))
-		gap := max(2, listWidth-2-lipgloss.Width(title)-lipgloss.Width(when))
-		lines = append(lines, selRow(sel, title+strings.Repeat(" ", gap)+when))
+		lines = append(lines, selRow(sel, cells(cols, title, faintStyle.Render(agoAt(n.UpdatedAt, a.now))), width))
 	}
 	top := []string{}
 	if p.filter != "" {
-		top = append(top, faintStyle.Render("filter: ")+textStyle.Render(p.filter)+faintStyle.Render("  · esc to clear"))
+		top = append(top, " "+faintStyle.Render("filter: ")+textStyle.Render(p.filter)+faintStyle.Render("  · esc to clear"))
 	}
-	left := strings.Join(append(top, window(lines, focus, height-len(top), &p.top)), "\n")
-	if listWidth == width {
-		return left
+	return strings.Join(append(top, window(lines, focus, height-len(top), &p.top)), "\n")
+}
+
+func (p *notesPage) sync() string {
+	q := strings.ToLower(p.filter)
+	p.shown = p.shown[:0]
+	for _, n := range p.notes {
+		if q == "" || strings.Contains(strings.ToLower(n.Body), q) {
+			p.shown = append(p.shown, n)
+		}
 	}
+	if i := slices.IndexFunc(p.shown, func(n Note) bool { return n.ID == p.selID }); i >= 0 {
+		p.l.sel = i
+	}
+	p.l.clamp(len(p.shown))
+	if n := p.current(); n != nil {
+		p.selID = n.ID
+	}
+	return q
+}
+
+func (p *notesPage) preview(a *app, width, height int) (string, string, bool) {
+	p.sync()
 	n := p.current()
-	_, rest := noteParts(n.Body)
-	previewWidth := width - listWidth - 4
-	preview := "\n" + lipgloss.NewStyle().Foreground(faint).Width(previewWidth).MaxHeight(height-2).Render(rest)
-	return lipgloss.JoinHorizontal(lipgloss.Top, lipgloss.NewStyle().Width(listWidth).Render(left), "    ", preview)
+	if p.reading || n == nil {
+		return "", "", false
+	}
+	title, rest := noteParts(n.Body)
+	body := "\n" + titleStyle.Render(title) + "\n\n" + lipgloss.NewStyle().Foreground(muted).Width(width).Render(rest)
+	return "Preview", body, true
 }
 
 type linksPage struct {
@@ -345,24 +347,21 @@ func (p *linksPage) view(a *app, width, height int) string {
 		g.links = append(g.links, l)
 	}
 	p.shown = p.shown[:0]
-	lines := []string{""}
+	cols := flex(width-2, col{width: min(28, width/3)})
+	lines := []string{"", thead(cols, "Link", "Site")}
 	focus := 0
 	for _, g := range order {
-		if len(lines) > 1 {
-			lines = append(lines, "")
-		}
-		lines = append(lines, section(g.name, fmt.Sprintf("  %d", len(g.links))))
+		lines = append(lines, "", " "+section(g.name, fmt.Sprintf("  %d", len(g.links))))
 		for _, l := range g.links {
 			sel := len(p.shown) == p.l.sel
 			if sel {
 				focus = len(lines)
 			}
-			host := faintStyle.Render(hostOf(l.URL))
-			title := textStyle.Render(truncate(l.Title, max(10, width-lipgloss.Width(host)-6)))
+			title := textStyle.Render(l.Title)
 			if sel {
-				title = pickStyle.Render(truncate(l.Title, max(10, width-lipgloss.Width(host)-6)))
+				title = pickStyle.Render(l.Title)
 			}
-			lines = append(lines, selRow(sel, title+"  "+host))
+			lines = append(lines, selRow(sel, cells(cols, title, faintStyle.Render(hostOf(l.URL))), width))
 			p.shown = append(p.shown, l)
 		}
 	}
@@ -372,7 +371,7 @@ func (p *linksPage) view(a *app, width, height int) string {
 	}
 	top := []string{}
 	if p.filter != "" {
-		top = append(top, faintStyle.Render("filter: ")+textStyle.Render(p.filter)+faintStyle.Render("  · esc to clear"))
+		top = append(top, " "+faintStyle.Render("filter: ")+textStyle.Render(p.filter)+faintStyle.Render("  · esc to clear"))
 	}
 	return strings.Join(append(top, window(lines, focus, height-len(top), &p.top)), "\n")
 }
@@ -408,7 +407,7 @@ func (p *mailPage) unread() int {
 
 func (p *mailPage) badge() (string, lipgloss.Style) {
 	if n := p.unread(); n > 0 {
-		return fmt.Sprint(n), signalStyle
+		return fmt.Sprint(n), liveStyle
 	}
 	return "", plain
 }
@@ -566,16 +565,19 @@ func (p *mailPage) view(a *app, width, height int) string {
 			label += fmt.Sprintf(" %d", f.Unread)
 		}
 		if f.Path == p.folder {
-			tabs = append(tabs, signalStyle.Bold(true).Render(label))
+			tabs = append(tabs, pill(label, "live"))
 		} else {
 			tabs = append(tabs, faintStyle.Render(label))
 		}
 	}
-	top := []string{"", strings.Join(tabs, "   ")}
+	top := []string{"", " " + strings.Join(tabs, "  ")}
 	if p.query != "" {
-		top = append(top, faintStyle.Render("search: ")+textStyle.Render(p.query)+faintStyle.Render("  · esc to clear"))
+		top = append(top, " "+faintStyle.Render("search: ")+textStyle.Render(p.query)+faintStyle.Render("  · esc to clear"))
 	}
-	top = append(top, "")
+	fromWidth := min(22, width/4)
+	cols := flex(width-4, col{width: fromWidth}, col{width: 8, right: true})
+	cols = append(cols[1:2], cols[0], cols[2])
+	top = append(top, "", "  "+thead(cols, "From", "Subject", "Date"))
 
 	msgs := p.box.Listing.Messages
 	if len(msgs) == 0 {
@@ -585,13 +587,12 @@ func (p *mailPage) view(a *app, width, height int) string {
 		}
 		return strings.Join(append(top, faintStyle.Render(msg)), "\n")
 	}
-	fromWidth := min(22, width/4)
 	lines := []string{}
 	for i, m := range msgs {
 		sel := i == p.l.sel
 		dot := " "
 		if !m.Seen {
-			dot = signalStyle.Render("●")
+			dot = lipgloss.NewStyle().Foreground(liveBar).Render("●")
 		}
 		fromStyle, subjStyle := textStyle, faintStyle
 		if !m.Seen || sel {
@@ -603,22 +604,18 @@ func (p *mailPage) view(a *app, width, height int) string {
 				who = m.To[0]
 			}
 		}
-		date := faintStyle.Render(mailDate(m.Date, a.now))
-		from := fromStyle.Render(lipgloss.NewStyle().Width(fromWidth).Render(truncate(who.Label(), fromWidth-1)))
-		room := max(10, width-fromWidth-lipgloss.Width(date)-8)
 		subject := m.Subject
 		if subject == "" {
 			subject = "(no subject)"
 		}
-		subj := subjStyle.Render(truncate(subject, room))
-		if pre := strings.TrimSpace(m.Preview); pre != "" && lipgloss.Width(subj) < room-4 {
-			subj += faintStyle.Render("  " + truncate(pre, room-lipgloss.Width(subj)-2))
+		subj := subjStyle.Render(subject)
+		if pre := strings.TrimSpace(m.Preview); pre != "" {
+			subj += faintStyle.Render("  " + pre)
 		}
-		gap := max(1, width-4-fromWidth-lipgloss.Width(subj)-lipgloss.Width(date))
-		lines = append(lines, selRow(sel, dot+" "+from+subj+strings.Repeat(" ", gap)+date))
+		lines = append(lines, selRow(sel, dot+" "+cells(cols, fromStyle.Render(who.Label()), subj, faintStyle.Render(mailDate(m.Date, a.now))), width))
 	}
 	if p.opening {
-		top[len(top)-1] = faintStyle.Render("opening…")
+		top[len(top)-2] = " " + liveStyle.Render("opening…")
 	}
 	return strings.Join(top, "\n") + "\n" + window(lines, p.l.sel, height-len(top), &p.top)
 }

@@ -126,19 +126,19 @@ func (p *sitesPage) key(a *app, k string) (tea.Cmd, bool) {
 func stateDot(state string) string {
 	switch state {
 	case "failed", "alert":
-		return signalStyle.Render("●")
+		return lipgloss.NewStyle().Foreground(alertBar).Render("●")
 	case "caution":
-		return warnStyle.Render("●")
+		return lipgloss.NewStyle().Foreground(warnBar).Render("●")
 	case "deploying":
-		return skyStyle.Render("●")
+		return lipgloss.NewStyle().Foreground(liveBar).Render("●")
 	case "stopped":
 		return faintStyle.Render("○")
 	}
-	return okStyle.Render("●")
+	return faintStyle.Render("●")
 }
 
 func (p *sitesPage) detail(s Site, a *app, width int) string {
-	out := []string{titleStyle.Render(s.Name) + "  " + toneStyle(s.State).Render(s.Label)}
+	out := []string{titleStyle.Render(s.Name) + "  " + pill(s.Label, s.State)}
 	if s.URL != nil {
 		out = append(out, faintStyle.Render(*s.URL))
 	}
@@ -167,6 +167,8 @@ func (p *sitesPage) detail(s Site, a *app, width int) string {
 	}
 	if len(s.Domains) > 0 {
 		out = append(out, "", section("Domains"))
+		cols := flex(width, col{width: 14}, col{width: 9, right: true})
+		out = append(out, thead(cols, "Host", "Status", "Cert")[1:])
 		for _, d := range s.Domains {
 			status := faintStyle.Render("—")
 			switch {
@@ -189,9 +191,9 @@ func (p *sitesPage) detail(s Site, a *app, width int) string {
 				if *d.CertDays < 0 {
 					style = signalStyle
 				}
-				cert = style.Render(fmt.Sprintf("  cert %dd", *d.CertDays))
+				cert = style.Render(fmt.Sprintf("%d days", *d.CertDays))
 			}
-			out = append(out, textStyle.Render(d.Host)+"  "+status+cert)
+			out = append(out, cells(cols, textStyle.Render(d.Host), status, cert))
 		}
 	}
 	return strings.Join(out, "\n")
@@ -207,27 +209,33 @@ func (p *sitesPage) view(a *app, width, height int) string {
 	if len(p.d.Sites) == 0 {
 		return "\n" + faintStyle.Render("Nothing deployed.")
 	}
-	listWidth := min(30, width/3)
-	if width < 80 {
-		listWidth = width
-	}
-	lines := []string{"", p.summary(), ""}
+	cols := flex(width-4, col{width: 12})
+	lines := []string{"", " " + p.summary(), "", "  " + thead(cols, "Site", "Status")}
 	for i, s := range p.d.Sites {
 		sel := i == p.l.sel
-		name := textStyle.Render(truncate(s.Name, listWidth-6))
+		name := textStyle.Render(s.Name)
 		if sel {
-			name = pickStyle.Render(truncate(s.Name, listWidth-6))
+			name = pickStyle.Render(s.Name)
 		}
-		lines = append(lines, selRow(sel, stateDot(s.State)+" "+name))
+		status := " " + faintStyle.Render(s.Label)
+		if s.State != "healthy" && s.State != "" && s.State != "stopped" {
+			status = pill(s.Label, s.State)
+		}
+		lines = append(lines, selRow(sel, stateDot(s.State)+" "+cells(cols, name, status), width))
 	}
-	left := window(lines, p.l.sel+3, height, &p.top)
+	if a.previewing {
+		return window(lines, p.l.sel+4, height, &p.top)
+	}
 	sel := p.d.Sites[min(p.l.sel, len(p.d.Sites)-1)]
-	if listWidth == width {
-		return left + "\n\n" + p.detail(sel, a, width)
+	return strings.Join(lines, "\n") + "\n\n" + p.detail(sel, a, width)
+}
+
+func (p *sitesPage) preview(a *app, width, height int) (string, string, bool) {
+	if len(p.d.Sites) == 0 || !p.d.Configured || p.d.Error != nil {
+		return "", "", false
 	}
-	dw := width - listWidth - 4
-	right := p.sc.view("\n"+p.detail(sel, a, dw), height)
-	return lipgloss.JoinHorizontal(lipgloss.Top, lipgloss.NewStyle().Width(listWidth).Render(left), "    ", lipgloss.NewStyle().Width(dw).Render(right))
+	sel := p.d.Sites[min(p.l.sel, len(p.d.Sites)-1)]
+	return sel.Name, p.sc.view("\n"+p.detail(sel, a, width), height), true
 }
 
 type serverPage struct {
@@ -505,7 +513,7 @@ func (p *usagePage) view(a *app, width, height int) string {
 				out = append(out, meter("Budget", cd.Month / *cd.Budget, "of "+money(*cd.Budget, "USD"), 0.8, 1, barWidth))
 			}
 			if s := sparkline(cd.Days); s != "" {
-				out = append(out, kv("Daily", signalStyle.Render(s), 10))
+				out = append(out, kv("Daily", lipgloss.NewStyle().Foreground(liveBar).Render(s), 10))
 			}
 			for _, m := range cd.Models {
 				out = append(out, kv("", textStyle.Render(lipgloss.NewStyle().Width(9).Render(money(m.Amount, "USD")))+faintStyle.Render(m.Model), 10))

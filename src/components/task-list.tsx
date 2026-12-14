@@ -33,6 +33,7 @@ import {
   matchesProject,
   byPosition,
   matchesQuery,
+  NONE,
   PriorityFilter,
   ProjectFilter,
   projectsOf,
@@ -230,12 +231,14 @@ export function TaskList({
   const projectCounts = [
     ...names.map((name) => ({
       key: slug(name),
+      filter: name,
       label: name,
       icon: Folder01Icon,
       count: open.filter((t) => t.project === name).length,
     })),
     {
       key: "none",
+      filter: NONE,
       label: "No project",
       icon: InfinityIcon,
       count: open.filter((t) => t.project === null).length,
@@ -367,11 +370,14 @@ export function TaskList({
                   <li key={group.key}>
                     <button
                       type="button"
-                      onClick={() => {
-                        clear();
-                        show("project", group.key);
-                      }}
-                      className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-colors hover:bg-tint focus-visible:bg-tint"
+                      aria-pressed={project === group.filter}
+                      onClick={() =>
+                        setProject(project === group.filter ? ALL : group.filter)
+                      }
+                      className={cn(
+                        "flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none transition-colors hover:bg-tint focus-visible:bg-tint",
+                        project === group.filter && "bg-tint-strong hover:bg-tint-strong",
+                      )}
                     >
                       <HugeiconsIcon
                         icon={group.icon}

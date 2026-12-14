@@ -86,7 +86,7 @@ i login
 
 `i login` asks for the server address and the token (`CLI_TOKEN` on the server, made with `openssl rand -hex 32`). It saves them to `~/.config/i/config.json`.
 
-Plain `i` opens a full-screen app with nine sections: Today, Focus, Tasks, Notes, Links, Mail, Sites, Server and Usage. Press 1–9 or Tab to switch, j/k to move, Enter to open, / to filter, r to refresh, ? for every key and q to quit. In Tasks, `a` adds, `x` marks done and `e` renames; in Notes, `e` edits in `$EDITOR`; in Focus, ←/→ pick a length and Enter starts.
+Plain `i` opens a full-screen app with nine sections: Today, Focus, Tasks, Notes, Links, Mail, Sites, Server and Usage. Press 1–9 or Tab to switch, j/k to move, Enter to open, / to filter, r to refresh, ? for every key and q to quit. Notes and Sites show a preview pane next to the list: p hides it, < and > resize it. Narrow terminals get tabs instead of the sidebar. Colors follow the web app: blue for focus and the current selection, orange only for problems. In Tasks, `a` adds, `x` marks done and `e` renames; in Notes, `e` edits in `$EDITOR`; in Focus, ←/→ pick a length and Enter starts.
 
 ```text
 i                        full-screen app, opens on Today
@@ -114,6 +114,8 @@ i usage                  open the app on Usage
 ```
 
 Short names work too: `i t`, `i n`, `i f`, `i day`, and for the subcommands `a`/`new`, `x`/`check` (done), `reopen` (undo), `delete`/`remove` and `cat`/`open`. `i get tasks` and `i set focus 25` are the same as the plain commands. Without a search, `done`, `undo`, `rm` and `show` let you pick from a list.
+
+`cli/demo.tape` records a GIF of the app with [VHS](https://github.com/charmbracelet/vhs): `brew install vhs`, then `cd cli && vhs demo.tape`.
 
 Every command takes `--json`. When the output is piped, plain `i` prints today as text, and the section commands print their JSON.
 

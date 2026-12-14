@@ -41,8 +41,8 @@ func printFocus(f Focus) {
 	if f.Running != nil {
 		total := f.Running.End.Sub(f.Running.Start)
 		done := total - remaining(f.Running)
-		say("  " + signalStyle.Bold(true).Render("Focusing") + faintStyle.Render(fmt.Sprintf("  %d min session", f.Running.PlannedMinutes)))
-		say("  " + titleStyle.Render(clock(remaining(f.Running))) + faintStyle.Render(" left  ") + bar(int(done.Seconds()), int(total.Seconds()), 30, signal))
+		say("  " + liveStyle.Bold(true).Render("Focusing") + faintStyle.Render(fmt.Sprintf("  %d min session", f.Running.PlannedMinutes)))
+		say("  " + titleStyle.Render(clock(remaining(f.Running))) + faintStyle.Render(" left  ") + bar(int(done.Seconds()), int(total.Seconds()), 30, liveBar))
 	} else {
 		say("  " + titleStyle.Render("Not focusing") + faintStyle.Render("  start with `i focus 25`"))
 	}
@@ -101,13 +101,13 @@ func (w watch) View() tea.View {
 		return tea.NewView("\n  " + okStyle.Bold(true).Render("Focus done") + faintStyle.Render(fmt.Sprintf("  %d min", w.running.PlannedMinutes)) + "\n\n")
 	}
 	done := (total - left.Seconds()) / total
-	return tea.NewView("\n  " + signalStyle.Bold(true).Render("Focusing") + "  " + titleStyle.Render(clock(left)) + faintStyle.Render(" left") +
+	return tea.NewView("\n  " + liveStyle.Bold(true).Render("Focusing") + "  " + titleStyle.Render(clock(left)) + faintStyle.Render(" left") +
 		"\n\n  " + w.bar.ViewAs(done) +
 		"\n\n  " + faintStyle.Render(fmt.Sprintf("ends %s · q to close", w.running.End.Local().Format("15:04"))) + "\n")
 }
 
 func watchFocus(r Running) error {
-	bar := progress.New(progress.WithColors(signal), progress.WithWidth(40), progress.WithoutPercentage())
+	bar := progress.New(progress.WithColors(liveBar), progress.WithWidth(40), progress.WithoutPercentage())
 	_, err := tea.NewProgram(watch{running: r, bar: bar}).Run()
 	return err
 }

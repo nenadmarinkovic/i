@@ -72,19 +72,22 @@ type prompt struct {
 }
 
 type app struct {
-	c       *Client
-	pages   []page
-	active  int
-	width   int
-	height  int
-	input   textinput.Model
-	asking  *prompt
-	confirm string
-	note    string
-	noteErr bool
-	noteAt  time.Time
-	help    bool
-	now     time.Time
+	c          *Client
+	pages      []page
+	active     int
+	width      int
+	height     int
+	input      textinput.Model
+	asking     *prompt
+	confirm    string
+	note       string
+	noteErr    bool
+	noteAt     time.Time
+	help       bool
+	now        time.Time
+	split      bool
+	splitPct   int
+	previewing bool
 }
 
 const (
@@ -105,13 +108,15 @@ func newApp(c *Client, start int) *app {
 	in.CharLimit = 300
 	styles := in.Styles()
 	styles.Focused.Text = textStyle
-	styles.Cursor.Color = signal
+	styles.Cursor.Color = liveBar
 	in.SetStyles(styles)
 	return &app{
-		c:      c,
-		active: start,
-		input:  in,
-		now:    time.Now(),
+		c:        c,
+		active:   start,
+		input:    in,
+		now:      time.Now(),
+		split:    true,
+		splitPct: 45,
 		pages: []page{
 			&todayPage{}, &focusPage{}, &tasksPage{}, &notesPage{}, &linksPage{},
 			&mailPage{folder: "INBOX"}, &sitesPage{}, &serverPage{}, &usagePage{},
@@ -284,6 +289,19 @@ func (a *app) keypress(msg tea.KeyPressMsg) tea.Cmd {
 	if cmd, ok := a.pages[a.active].key(a, k); ok {
 		return cmd
 	}
+	if _, ok := a.pages[a.active].(previewer); ok {
+		switch k {
+		case "p":
+			a.split = !a.split
+			return nil
+		case "<", ",":
+			a.splitPct = max(25, a.splitPct-5)
+			return nil
+		case ">", ".":
+			a.splitPct = min(70, a.splitPct+5)
+			return nil
+		}
+	}
 	switch k {
 	case "q":
 		return tea.Quit
@@ -318,7 +336,11 @@ func (a *app) View() tea.View {
 	return v
 }
 
-const sideWidth = 18
+const sideWidth = 22
+
+type previewer interface {
+	preview(a *app, width, height int) (title, body string, ok bool)
+}
 
 func (a *app) render() string {
 	if a.width == 0 {
@@ -326,105 +348,159 @@ func (a *app) render() string {
 	}
 	header := a.header()
 	footer := a.footer()
-	bodyHeight := max(1, a.height-lipgloss.Height(header)-lipgloss.Height(footer))
+	height := max(3, a.height-lipgloss.Height(header)-lipgloss.Height(footer))
 	var body string
-	if a.help {
-		body = a.helpView(a.width)
-	} else if a.width >= 72 {
-		side := a.sidebar(bodyHeight)
-		width := a.width - sideWidth - 2
-		content := a.content(width, bodyHeight)
-		body = lipgloss.JoinHorizontal(lipgloss.Top, side, "  ", content)
-	} else {
-		body = a.content(a.width-2, bodyHeight)
+	switch {
+	case a.help:
+		body = lipgloss.Place(a.width, height, lipgloss.Center, lipgloss.Center, a.helpView(min(a.width, 72), min(height, 22)))
+	case a.width >= 100:
+		body = lipgloss.JoinHorizontal(lipgloss.Top, a.sidebar(height), a.content(a.width-sideWidth, height))
+	default:
+		tabs := a.tabs()
+		body = tabs + "\n" + a.content(a.width, height-lipgloss.Height(tabs))
 	}
-	body = lipgloss.NewStyle().Height(bodyHeight).MaxHeight(bodyHeight).Render(body)
 	return lipgloss.JoinVertical(lipgloss.Left, header, body, footer)
+}
+
+func (a *app) status() []string {
+	if a.note != "" {
+		if a.noteErr {
+			return []string{errorStyle.Render("✗ ") + textStyle.Render(a.note)}
+		}
+		return []string{okStyle.Render("✓ ") + textStyle.Render(a.note)}
+	}
+	s := pageState(a.pages[a.active])
+	switch {
+	case s == nil || !s.ready():
+		return nil
+	case s.loading:
+		return []string{liveStyle.Render("refreshing…")}
+	case s.err != nil:
+		return []string{errorStyle.Render("✗ ") + faintStyle.Render(s.err.Error())}
+	}
+	return []string{faintStyle.Render("updated " + sinceShort(s.at, a.now))}
 }
 
 func (a *app) content(width, height int) string {
 	p := a.pages[a.active]
+	tags := []string{}
+	if badge, style := p.badge(); badge != "" {
+		tags = append(tags, style.Render(badge))
+	}
+	main := box{title: p.name(), tags: tags, foot: a.status(), width: width, height: height, active: true}
 	s := pageState(p)
 	if s != nil && !s.ready() {
-		msg := faintStyle.Render("Loading " + strings.ToLower(p.name()) + "…")
+		msg := liveStyle.Render("Loading " + strings.ToLower(p.name()) + "…")
 		if s.err != nil {
 			msg = errorStyle.Render("✗ ") + textStyle.Render(s.err.Error()) + faintStyle.Render("  · r to try again")
 		}
-		return lipgloss.NewStyle().Width(width).Padding(1, 0).Render(msg)
+		main.body = "\n" + msg
+		return main.render()
 	}
-	return lipgloss.NewStyle().MaxWidth(width).Render(p.view(a, width, height))
+	if pv, ok := p.(previewer); ok && a.split && width >= 90 {
+		listWidth := width * a.splitPct / 100
+		title, preview, show := pv.preview(a, width-listWidth-4, height-2)
+		if show {
+			a.previewing = true
+			main.width = listWidth
+			main.body = p.view(a, listWidth-4, height-2)
+			side := box{title: title, body: preview, width: width - listWidth, height: height}
+			return lipgloss.JoinHorizontal(lipgloss.Top, main.render(), side.render())
+		}
+	}
+	a.previewing = false
+	main.body = p.view(a, width-4, height-2)
+	return main.render()
 }
 
 func (a *app) header() string {
-	left := " " + signalStyle.Bold(true).Render("i") + faintStyle.Render("  "+a.c.cfg.URL[strings.Index(a.c.cfg.URL, "//")+2:])
-	right := faintStyle.Render(a.now.Format("Monday, 2 January")) + "  " + titleStyle.Render(a.now.Format("15:04")) + " "
+	host := a.c.cfg.URL[strings.Index(a.c.cfg.URL, "//")+2:]
+	left := " " + lipgloss.NewStyle().Foreground(lipgloss.Color("#ffffff")).Background(liveBar).Bold(true).Render(" i ") + "  " + mutedStyle.Render(host)
+	right := ""
+	if f := a.pages[pFocus].(*focusPage); f.running(a.now) {
+		right = pill("● focus "+clock(f.f.Running.End.Sub(a.now).Round(time.Second)), "live") + "   "
+	}
+	right += faintStyle.Render(a.now.Format("Monday, 2 January")) + "  " + titleStyle.Render(a.now.Format("15:04")) + " "
 	gap := max(1, a.width-lipgloss.Width(left)-lipgloss.Width(right))
-	return "\n" + left + strings.Repeat(" ", gap) + right + "\n"
+	return "\n" + left + strings.Repeat(" ", gap) + right
 }
 
 func (a *app) sidebar(height int) string {
-	rows := []string{}
+	rows := []string{""}
+	inner := sideWidth - 4
 	for i, p := range a.pages {
-		name := p.name()
 		badge, style := p.badge()
-		label := fmt.Sprintf("%d  %s", i+1, name)
-		var line string
+		num := faintStyle.Render(fmt.Sprintf("%d ", i+1))
+		name := textStyle.Render(p.name())
 		if i == a.active {
-			line = signalStyle.Render("▍") + titleStyle.Render(label)
-		} else {
-			line = " " + faintStyle.Render(fmt.Sprintf("%d  ", i+1)) + textStyle.Render(name)
+			num = liveStyle.Render(fmt.Sprintf("%d ", i+1))
+			name = lipgloss.NewStyle().Foreground(ink).Bold(true).Render(p.name())
 		}
+		line := num + name
 		if badge != "" {
-			gap := max(1, sideWidth-1-lipgloss.Width(line)-lipgloss.Width(badge))
-			line += strings.Repeat(" ", gap) + style.Render(badge)
+			b := style.Render(badge)
+			line += strings.Repeat(" ", max(1, inner-1-lipgloss.Width(line)-lipgloss.Width(b))) + b
 		}
-		rows = append(rows, line)
+		rows = append(rows, selRow(i == a.active, line, inner))
 	}
-	return lipgloss.NewStyle().Width(sideWidth).Height(height).PaddingTop(1).Render(strings.Join(rows, "\n"))
+	return box{title: "i", body: strings.Join(rows, "\n"), width: sideWidth, height: height}.render()
+}
+
+func (a *app) tabs() string {
+	parts := []string{}
+	for i, p := range a.pages {
+		label := p.name()
+		if badge, style := p.badge(); badge != "" {
+			label += " " + style.Render(badge)
+		}
+		if i == a.active {
+			parts = append(parts, lipgloss.NewStyle().Foreground(live).Background(liveBg).Bold(true).Padding(0, 1).Render(p.name()))
+		} else {
+			parts = append(parts, " "+mutedStyle.Render(label)+" ")
+		}
+	}
+	line := " " + strings.Join(parts, "")
+	if lipgloss.Width(line) > a.width {
+		parts = parts[:0]
+		for i, p := range a.pages {
+			if i == a.active {
+				parts = append(parts, lipgloss.NewStyle().Foreground(live).Background(liveBg).Bold(true).Padding(0, 1).Render(fmt.Sprintf("%d %s", i+1, p.name())))
+			} else {
+				parts = append(parts, " "+faintStyle.Render(fmt.Sprint(i+1))+" ")
+			}
+		}
+		line = " " + strings.Join(parts, "")
+	}
+	return truncateStyled(line, a.width)
 }
 
 func (a *app) footer() string {
 	if a.asking != nil {
-		a.input.SetWidth(max(10, a.width-lipgloss.Width(a.asking.label)-6))
-		return "\n " + signalStyle.Bold(true).Render(a.asking.label) + " " + a.input.View() + "\n" + faintStyle.Render(" enter to confirm · esc to cancel")
+		a.input.SetWidth(max(10, a.width-lipgloss.Width(a.asking.label)-30))
+		return " " + pill(a.asking.label, "live") + " " + a.input.View() + "  " + faintStyle.Render("enter confirm · esc cancel")
+	}
+	hints := a.pages[a.active].hints()
+	if _, ok := a.pages[a.active].(previewer); ok && a.width-sideWidth >= 90 {
+		hints = append(hints, hint{"p", "preview"}, hint{"< >", "resize"})
 	}
 	parts := []string{}
-	for _, h := range a.pages[a.active].hints() {
-		parts = append(parts, textStyle.Render(h.key)+" "+faintStyle.Render(h.label))
+	for _, h := range hints {
+		parts = append(parts, lipgloss.NewStyle().Foreground(ink).Bold(true).Render(h.key)+" "+faintStyle.Render(h.label))
 	}
-	sep := faintStyle.Render("  ·  ")
-	for _, extra := range [][2]string{{"r", "refresh"}, {"q", "quit"}, {"?", "help"}} {
-		item := textStyle.Render(extra[0]) + " " + faintStyle.Render(extra[1])
-		if lipgloss.Width(" "+strings.Join(append(parts, item), sep)) <= a.width || extra[0] == "?" {
+	sep := "   "
+	for _, extra := range []hint{{"tab", "section"}, {"r", "refresh"}, {"q", "quit"}, {"?", "help"}} {
+		item := lipgloss.NewStyle().Foreground(ink).Bold(true).Render(extra.key) + " " + faintStyle.Render(extra.label)
+		if lipgloss.Width(" "+strings.Join(append(parts, item), sep)) <= a.width || extra.key == "?" {
 			parts = append(parts, item)
 		}
 	}
 	for len(parts) > 1 && lipgloss.Width(" "+strings.Join(parts, sep)) > a.width {
 		parts = append(parts[:len(parts)-2], parts[len(parts)-1])
 	}
-	keys := " " + strings.Join(parts, sep)
-	status := ""
-	if a.note != "" {
-		if a.noteErr {
-			status = " " + errorStyle.Render("✗ ") + textStyle.Render(a.note)
-		} else {
-			status = " " + okStyle.Render("✓ ") + textStyle.Render(a.note)
-		}
-	} else if s := pageState(a.pages[a.active]); s != nil && s.ready() {
-		line := "updated " + sinceShort(s.at, a.now)
-		if s.loading {
-			line = "refreshing…"
-		}
-		if s.err != nil {
-			status = " " + errorStyle.Render("✗ ") + faintStyle.Render(s.err.Error())
-		} else {
-			status = " " + faintStyle.Render(line)
-		}
-	}
-	return "\n" + truncateStyled(status, a.width) + "\n" + truncateStyled(keys, a.width)
+	return truncateStyled(" "+strings.Join(parts, sep), a.width)
 }
 
-func (a *app) helpView(width int) string {
+func (a *app) helpView(width, height int) string {
 	rows := [][2]string{
 		{"1 – 9", "jump to a section"},
 		{"tab  shift+tab", "next or previous section"},
@@ -432,6 +508,7 @@ func (a *app) helpView(width int) string {
 		{"g G", "top or bottom"},
 		{"enter", "open"},
 		{"/", "filter or search"},
+		{"p  < >", "show preview, resize it"},
 		{"r", "refresh this section"},
 		{"q", "quit"},
 		{"", ""},
@@ -442,12 +519,11 @@ func (a *app) helpView(width int) string {
 		{"Mail", "← → folder · enter read · / search"},
 		{"Sites", "enter open site · o open in Dokploy"},
 	}
-	out := []string{"", "  " + titleStyle.Render("Keys"), ""}
+	out := []string{""}
 	for _, r := range rows {
-		out = append(out, "  "+lipgloss.NewStyle().Width(18).Render(textStyle.Render(r[0]))+faintStyle.Render(r[1]))
+		out = append(out, lipgloss.NewStyle().Width(18).Render(lipgloss.NewStyle().Foreground(ink).Bold(true).Render(r[0]))+faintStyle.Render(r[1]))
 	}
-	out = append(out, "", "  "+faintStyle.Render("any key to close"))
-	return lipgloss.NewStyle().Width(width).Render(strings.Join(out, "\n"))
+	return box{title: "Keys", body: strings.Join(out, "\n"), foot: []string{faintStyle.Render("any key to close")}, width: width, height: min(height, len(out)+3), active: true}.render()
 }
 
 func truncateStyled(s string, width int) string {

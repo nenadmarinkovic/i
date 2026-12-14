@@ -57,7 +57,7 @@ func runToday(cmd *cobra.Command, args []string) error {
 		line += faintStyle.Render(" of "+duration(*f.GoalMinutes)) + "  " + bar(f.TodayMinutes, *f.GoalMinutes, 20, ok)
 	}
 	if f.Running != nil {
-		line += "  " + signalStyle.Render("● "+clock(remaining(f.Running))+" left")
+		line += "  " + liveStyle.Render("● "+clock(remaining(f.Running))+" left")
 	}
 	say(line)
 	say()
