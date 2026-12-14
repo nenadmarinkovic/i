@@ -14,13 +14,58 @@ export type ClaudeUsage = {
   refreshedAt: string | null;
 };
 
-export type VoiceUsage = { used: number; limit: number; resetsAt: string | null; tier: string | null };
+export type VoiceUsage = {
+  used: number;
+  limit: number;
+  resetsAt: string | null;
+  tier: string | null;
+  voices: { used: number; limit: number } | null;
+  cloning: "professional" | "instant" | null;
+  overage: number;
+  currency: string;
+  invoice: { amount: number; at: string | null } | null;
+};
 
 export type SpeechUsage = { balances: Array<{ project: string; amount: number; units: string }>; low: number };
 
-export type MailCredits = { plans: Array<{ type: string; credits: number; endsAt: string | null }>; low: number };
+export type MailCredits = { plans: Array<{ type: string; credits: number; kind: string | null; endsAt: string | null }>; low: number };
 
-export type Revenue = { available: Money[]; pending: Money[]; active: number; monthly: Money[] };
+export type Revenue = {
+  test: boolean;
+  available: Money[];
+  pending: Money[];
+  active: number;
+  monthly: Money[];
+  trialing: number;
+  pastDue: number;
+  canceling: number;
+  started: number;
+  canceled: number;
+  month: { gross: Money[]; fees: Money[]; refunds: Money[]; net: Money[]; payments: number };
+  lastMonth: Money[];
+  payout: { amount: number; currency: string; arrives: string | null; status: string } | null | "no-access";
+};
+
+export type BalanceRow = { type: string; amount: number; fee: number; net: number; currency: string; created: number };
+
+export function summariseBalance(rows: BalanceRow[], start: number) {
+  const month = { gross: [] as Money[], fees: [] as Money[], refunds: [] as Money[], net: [] as Money[], payments: 0 };
+  const lastMonth: Money[] = [];
+  for (const row of rows) {
+    if (row.type === "payout" || row.type.startsWith("transfer")) continue;
+    if (row.created < start) {
+      addMoney(lastMonth, row.net / 100, row.currency);
+      continue;
+    }
+    addMoney(month.net, row.net / 100, row.currency);
+    if (row.fee) addMoney(month.fees, row.fee / 100, row.currency);
+    if (row.type === "charge" || row.type === "payment") {
+      addMoney(month.gross, row.amount / 100, row.currency);
+      month.payments += 1;
+    } else if (row.type.includes("refund")) addMoney(month.refunds, -row.amount / 100, row.currency);
+  }
+  return { month, lastMonth };
+}
 
 export type Read<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -199,6 +244,8 @@ export function usageFindings(report: UsageReport): UsageFinding[] {
       found.push({ tone, text: `Object Storage ${bucket.bucket} at ${Math.round((bucket.bytes / bucket.included) * 100)}% of the included space`, service: "object-storage" });
   }
 
-  unreachable("stripe", "Stripe", report.revenue);
+  const revenue = unreachable("stripe", "Stripe", report.revenue) as Revenue | null;
+  if (revenue?.pastDue)
+    found.push({ tone: "warn", text: `Stripe: ${revenue.pastDue} subscription${revenue.pastDue === 1 ? "" : "s"} past due`, service: "stripe" });
   return found.sort((a, b) => (a.tone === "bad" ? 0 : 1) - (b.tone === "bad" ? 0 : 1));
 }

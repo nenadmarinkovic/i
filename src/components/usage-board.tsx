@@ -1,12 +1,16 @@
 import {
   Alert02Icon,
+  AudioWave01Icon,
   CheckmarkCircle02Icon,
   Dollar02Icon,
   CloudServerIcon,
   HardDriveIcon,
   Link04Icon,
+  Mail01Icon,
+  RepeatIcon,
   ServerStack01Icon,
   VoiceIcon,
+  Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { format } from "date-fns";
@@ -42,6 +46,7 @@ import {
   type Revenue,
   type SpeechUsage,
   type StorageBoxes,
+  type UsageReport,
   type UsageFinding,
   type VoiceUsage,
 } from "@/lib/usage-parse";
@@ -93,18 +98,18 @@ function spendPoints(usage: ClaudeUsage, now: Date): SpendPoint[] {
 function ClaudeSection({ read, now }: { read: Read<ClaudeUsage> | null; now: Date }) {
   if (!read)
     return (
-      <Missing id="anthropic" title="Claude" env="ANTHROPIC_ADMIN_KEY">
+      <Missing id="anthropic" title="Claude API" env="ANTHROPIC_ADMIN_KEY">
         spending per project and model. It needs an Admin API key from the Claude Console, not a normal one
       </Missing>
     );
-  if (!read.ok) return <Failed id="anthropic" title="Claude" error={read.error} href="https://platform.claude.com" />;
+  if (!read.ok) return <Failed id="anthropic" title="Claude API" error={read.error} href="https://platform.claude.com" />;
   const usage = read.data;
   const tone = claudeTone(usage);
   const fraction = usage.budget ? usage.month / usage.budget : 0;
   return (
     <Section
       id="anthropic"
-      title="Claude"
+      title="Claude API"
       note={format(now, "MMMM")}
       aside={usage.refreshedAt ? `Data until ${format(new Date(usage.refreshedAt), "d MMM, HH:mm")}` : "No data yet"}
     >
@@ -168,37 +173,7 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function VoiceGauge({ read }: { read: Read<VoiceUsage> | null }) {
-  if (!read)
-    return (
-      <Note title="Characters">
-        Set <Code>ELEVENLABS_API_KEY</Code> to show characters left this period.
-      </Note>
-    );
-  if (!read.ok)
-    return (
-      <Note title="Characters">
-        <span className="font-medium text-caution-ink">{read.error}</span>
-      </Note>
-    );
-  const usage = read.data;
-  const fraction = usage.limit ? usage.used / usage.limit : 0;
-  return (
-    <Gauge
-      label="Characters"
-      icon={VoiceIcon}
-      value={percent(fraction)}
-      fraction={fraction}
-      tone={voiceTone(usage)}
-      detail={[
-        `${formatCount(usage.used)} of ${formatCount(usage.limit)} characters`,
-        usage.resetsAt ? `resets ${format(new Date(usage.resetsAt), "d MMM")}` : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-    />
-  );
-}
+const HEAD_LINK = "-m-2 rounded-xl p-2 outline-none transition-colors hover:bg-tint/60 focus-visible:ring-2 focus-visible:ring-ring/35";
 
 type CostRow = { label: ReactNode; value: ReactNode; tone?: Level };
 
@@ -206,7 +181,9 @@ function CostCard({
   icon,
   title,
   subtitle,
-  price,
+  figure,
+  unit,
+  tone = "ok",
   href,
   meter,
   rows,
@@ -214,7 +191,9 @@ function CostCard({
   icon: IconSvgElement;
   title: string;
   subtitle?: string | null;
-  price: number | null;
+  figure: string;
+  unit?: string;
+  tone?: Level;
   href?: string;
   meter?: { fraction: number; tone: Level; caption: ReactNode };
   rows: CostRow[];
@@ -229,17 +208,21 @@ function CostCard({
         {subtitle && <span className="truncate text-[0.8125rem] text-faint">{subtitle}</span>}
       </span>
       <span className="ml-auto flex shrink-0 items-baseline gap-1">
-        <span className="figure text-2xl">{price === null ? "—" : formatMoney(price, "EUR")}</span>
-        {price !== null && <span className="text-[0.8125rem] text-faint">/mo</span>}
+        <span className={cn("figure text-2xl", tone === "warn" && "text-caution-ink", tone === "bad" && "text-alert-ink")}>{figure}</span>
+        {unit && <span className="text-[0.8125rem] text-faint">{unit}</span>}
       </span>
     </div>
   );
   return (
     <div className="surface-soft flex flex-col gap-4 p-5">
-      {href ? (
-        <Link href={href} className="-m-2 rounded-xl p-2 outline-none transition-colors hover:bg-tint/60 focus-visible:ring-2 focus-visible:ring-ring/35">
+      {href?.startsWith("/") ? (
+        <Link href={href} className={HEAD_LINK}>
           {head}
         </Link>
+      ) : href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" className={HEAD_LINK}>
+          {head}
+        </a>
       ) : (
         head
       )}
@@ -303,7 +286,8 @@ function ServerCard({ hetzner }: { hetzner: Hetzner }) {
       icon={ServerStack01Icon}
       title="Server"
       subtitle={[type ? `${type.cores} vCPU · ${type.memory} GB · ${type.disk} GB` : null, hetzner.location?.split(",")[0]].filter(Boolean).join(" · ")}
-      price={hetzner.monthly}
+      figure={hetzner.monthly ? eur(hetzner.monthly) : "—"}
+      unit="/mo"
       href="/server"
       meter={
         traffic
@@ -323,7 +307,9 @@ function StorageBoxCards({ read }: { read: Read<StorageBoxes> }) {
       icon={HardDriveIcon}
       title="Storage Box"
       subtitle={[box.type, formatBytes(box.size), box.location].filter(Boolean).join(" · ")}
-      price={box.monthly}
+      figure={box.monthly ? eur(box.monthly) : "—"}
+      unit="/mo"
+      href="https://console.hetzner.com"
       meter={{
         fraction: box.size ? box.used / box.size : 0,
         tone: fillTone(box.used, box.size),
@@ -355,7 +341,9 @@ function BucketCard({ read }: { read: Read<BucketUsage> | null }) {
       icon={CloudServerIcon}
       title="Object Storage"
       subtitle={[usage.bucket, usage.location].filter(Boolean).join(" · ")}
-      price={bucketCost(usage.bytes, usage.included)}
+      figure={eur(bucketCost(usage.bytes, usage.included))}
+      unit="/mo"
+      href="https://console.hetzner.com"
       meter={{
         fraction: usage.bytes / usage.included,
         tone: fillTone(usage.bytes, usage.included),
@@ -436,56 +424,121 @@ function HetznerSection({
   );
 }
 
-function CreditsSection({ speech, mail }: { speech: Read<SpeechUsage> | null; mail: Read<MailCredits> | null }) {
-  const lines: ReactNode[] = [];
-  if (speech?.ok) {
-    const tone = speechTone(speech.data);
-    if (speech.data.balances.length === 0) lines.push(<Line key="dg" label="Deepgram" detail="No balance on any project" value="—" href="https://console.deepgram.com" />);
-    for (const b of speech.data.balances)
-      lines.push(
-        <Line
-          key={`dg-${b.project}-${b.units}`}
-          tone={tone}
-          label="Deepgram"
-          detail={`${b.project} · warns under ${formatMoney(speech.data.low)}`}
-          value={`${formatMoney(b.amount, b.units.length === 3 ? b.units : "USD")} left`}
-          href="https://console.deepgram.com"
-        />,
-      );
-  } else if (speech) lines.push(<Line key="dg" tone="warn" label="Deepgram" detail={speech.error} value="Unreachable" href="https://console.deepgram.com" />);
-
-  if (mail?.ok) {
-    const tone = mailTone(mail.data);
-    for (const p of mail.data.plans)
-      lines.push(
-        <Line
-          key={`brevo-${p.type}`}
-          tone={mailPlans([p]).length ? tone : "ok"}
-          label="Brevo"
-          detail={[
-            p.type === "sms" ? "SMS credits" : p.type === "payAsYouGo" ? "Pay as you go" : `${p.type[0].toUpperCase()}${p.type.slice(1)} plan`,
-            p.endsAt ? `until ${format(new Date(p.endsAt), "d MMM")}` : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-          value={`${formatCount(p.credits)} left`}
-          href="https://app.brevo.com"
-        />,
-      );
-  } else if (mail) lines.push(<Line key="brevo" tone="warn" label="Brevo" detail={mail.error} value="Unreachable" href="https://app.brevo.com" />);
-
-  const missing = [!speech && "DEEPGRAM_API_KEY", !mail && "BREVO_API_KEY"].filter(Boolean) as string[];
-  if (lines.length === 0 && missing.length === 2)
-    return <Missing id="deepgram" title="Credits" env="DEEPGRAM_API_KEY">Deepgram balance, and <Code>BREVO_API_KEY</Code> for Brevo email credits</Missing>;
+function VoiceCard({ read }: { read: Read<VoiceUsage> | null }) {
+  if (!read)
+    return (
+      <Note title="ElevenLabs">
+        Set <Code>ELEVENLABS_API_KEY</Code> to show characters left this period.
+      </Note>
+    );
+  if (!read.ok) return <Problem title="ElevenLabs" error={read.error} />;
+  const usage = read.data;
+  const fraction = usage.limit ? usage.used / usage.limit : 0;
+  const money = (n: number) => formatMoney(n, usage.currency);
   return (
-    <Section id="deepgram" title="Credits">
+    <CostCard
+      icon={VoiceIcon}
+      title="ElevenLabs"
+      subtitle={usage.tier ? `${usage.tier[0].toUpperCase()}${usage.tier.slice(1)} plan` : null}
+      figure={formatCount(Math.max(0, usage.limit - usage.used))}
+      unit="left"
+      tone={voiceTone(usage)}
+      href="https://elevenlabs.io/app/subscription"
+      meter={{
+        fraction,
+        tone: voiceTone(usage),
+        caption: [`${formatCount(usage.used)} of ${formatCount(usage.limit)} characters`, usage.resetsAt ? `resets ${format(new Date(usage.resetsAt), "d MMM")}` : null]
+          .filter(Boolean)
+          .join(" · "),
+      }}
+      rows={[
+        ...(usage.voices ? [{ label: "Custom voices", value: `${usage.voices.used} of ${usage.voices.limit}` }] : []),
+        { label: "Voice cloning", value: usage.cloning === "professional" ? "Professional" : usage.cloning === "instant" ? "Instant" : "Not on this plan" },
+        { label: "Overage", value: money(usage.overage), tone: usage.overage > 0 ? ("warn" as const) : undefined },
+        { label: "Next invoice", value: usage.invoice ? [money(usage.invoice.amount), usage.invoice.at ? format(new Date(usage.invoice.at), "d MMM") : null].filter(Boolean).join(" · ") : "None" },
+      ]}
+    />
+  );
+}
+
+function SpeechCard({ read }: { read: Read<SpeechUsage> | null }) {
+  if (!read)
+    return (
+      <Note title="Deepgram">
+        Set <Code>DEEPGRAM_API_KEY</Code> with an Admin key to show the balance.
+      </Note>
+    );
+  if (!read.ok) return <Problem title="Deepgram" error={read.error} />;
+  const usage = read.data;
+  const tone = speechTone(usage);
+  const currency = usage.balances[0]?.units.length === 3 ? usage.balances[0].units : "USD";
+  const total = usage.balances.reduce((sum, b) => sum + b.amount, 0);
+  return (
+    <CostCard
+      icon={AudioWave01Icon}
+      title="Deepgram"
+      subtitle={usage.balances.length > 1 ? `Prepaid credit · ${usage.balances.length} projects` : "Prepaid credit"}
+      figure={formatMoney(total, currency)}
+      unit="left"
+      tone={tone}
+      href="https://console.deepgram.com"
+      rows={[
+        ...(usage.balances.length > 1
+          ? usage.balances.map((b) => ({ label: b.project, value: formatMoney(b.amount, b.units.length === 3 ? b.units : "USD") }))
+          : []),
+        { label: "Warns under", value: formatMoney(usage.low, currency) },
+        { label: "Turns red under", value: formatMoney(usage.low / 5, currency) },
+      ]}
+    />
+  );
+}
+
+function MailCard({ read }: { read: Read<MailCredits> | null }) {
+  if (!read)
+    return (
+      <Note title="Brevo">
+        Set <Code>BREVO_API_KEY</Code> to show email credits.
+      </Note>
+    );
+  if (!read.ok) return <Problem title="Brevo" error={read.error} />;
+  const usage = read.data;
+  const tone = mailTone(usage);
+  const email = mailPlans(usage.plans);
+  const main = email[0];
+  const daily = main?.kind === "sendLimit";
+  const name = (type: string) => (type === "sms" ? "SMS" : type === "payAsYouGo" ? "Pay as you go" : `${type[0].toUpperCase()}${type.slice(1)}`);
+  return (
+    <CostCard
+      icon={Mail01Icon}
+      title="Brevo"
+      subtitle={main ? `${name(main.type)} plan` : null}
+      figure={formatCount(email.reduce((sum, p) => sum + p.credits, 0))}
+      unit={daily ? "a day" : "left"}
+      tone={tone}
+      href="https://app.brevo.com/billing/account/plans"
+      rows={[
+        ...usage.plans.map((p) => ({
+          label: p.type === "sms" ? "SMS credits" : p.kind === "sendLimit" ? "Emails a day" : "Email credits",
+          value: [formatCount(p.credits), p.endsAt ? `until ${format(new Date(p.endsAt), "d MMM")}` : null].filter(Boolean).join(" · "),
+        })),
+        { label: "Warns under", value: formatCount(usage.low) },
+      ]}
+    />
+  );
+}
+
+function CreditsSection({ report }: { report: UsageReport }) {
+  if (!report.voice && !report.speech && !report.mail) return null;
+  return (
+    <Section id="credits" title="Credits">
+      <span id="elevenlabs" className="-mt-4 scroll-mt-24" />
+      <span id="deepgram" className="-mt-4 scroll-mt-24" />
       <span id="brevo" className="-mt-4 scroll-mt-24" />
-      <ul className="flex flex-col">{lines}</ul>
-      {missing.length > 0 && (
-        <p className="px-4 text-[0.8125rem] text-faint">
-          Set {missing.map((m, i) => <span key={m}>{i > 0 && " and "}<Code>{m}</Code></span>)} to add {missing.length === 1 ? "it" : "them"}.
-        </p>
-      )}
+      <div className="mx-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <VoiceCard read={report.voice} />
+        <SpeechCard read={report.speech} />
+        <MailCard read={report.mail} />
+      </div>
     </Section>
   );
 }
@@ -494,18 +547,63 @@ function RevenueSection({ read }: { read: Read<Revenue> | null }) {
   if (!read)
     return (
       <Missing id="stripe" title="Stripe" env="STRIPE_API_KEY">
-        sprachenwald&apos;s balance and subscriptions. A restricted key with read access is enough
+        payments, subscriptions and balance. A restricted key with read access is enough
       </Missing>
     );
   if (!read.ok) return <Failed id="stripe" title="Stripe" error={read.error} href="https://dashboard.stripe.com" />;
   const r = read.data;
+  const base = r.test ? "https://dashboard.stripe.com/test" : "https://dashboard.stripe.com";
+  const payout =
+    r.payout === "no-access"
+      ? { label: "Payouts", value: "Add Payouts: Read to the key" }
+      : r.payout
+        ? {
+            label: r.payout.status === "paid" ? "Last payout" : "Next payout",
+            value: [formatMoney(r.payout.amount, r.payout.currency), r.payout.arrives ? format(new Date(r.payout.arrives), "d MMM") : null].filter(Boolean).join(" · "),
+          }
+        : { label: "Payouts", value: "None yet" };
   return (
-    <Section id="stripe" title="Stripe" note="sprachenwald · income">
-      <ul className="flex flex-col">
-        <Line label="Subscriptions" detail="Active right now" value={String(r.active)} href="https://dashboard.stripe.com/subscriptions" />
-        <Line label="Monthly recurring" detail="Before discounts and fees" value={money(r.monthly)} href="https://dashboard.stripe.com" />
-        <Line label="Balance" detail={r.pending.some((m) => m.amount) ? `${money(r.pending)} on the way` : "Available to pay out"} value={money(r.available)} href="https://dashboard.stripe.com/balance" />
-      </ul>
+    <Section id="stripe" title="Stripe" note={r.test ? "Test mode · sandbox data" : "sprachenwald · income"}>
+      <div className="mx-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <CostCard
+          icon={Dollar02Icon}
+          title="This month"
+          subtitle={`${r.month.payments} payment${r.month.payments === 1 ? "" : "s"}`}
+          figure={money(r.month.net)}
+          unit="net"
+          href={`${base}/payments`}
+          rows={[
+            { label: "Paid in", value: money(r.month.gross) },
+            { label: "Stripe fees", value: money(r.month.fees.map((m) => ({ ...m, amount: -m.amount }))) },
+            { label: "Refunds", value: money(r.month.refunds), tone: r.month.refunds.some((m) => m.amount > 0) ? ("warn" as const) : undefined },
+            { label: "Last month", value: r.lastMonth.length ? money(r.lastMonth) : "—" },
+          ]}
+        />
+        <CostCard
+          icon={RepeatIcon}
+          title="Subscriptions"
+          subtitle={`${money(r.monthly)} a month recurring`}
+          figure={String(r.active)}
+          unit="active"
+          tone={r.pastDue ? "warn" : "ok"}
+          href={`${base}/subscriptions`}
+          rows={[
+            { label: "New this month", value: String(r.started) },
+            { label: "Canceled this month", value: String(r.canceled) },
+            { label: "Ending at period end", value: String(r.canceling) },
+            { label: "In trial", value: String(r.trialing) },
+            { label: "Past due", value: String(r.pastDue), tone: r.pastDue ? ("warn" as const) : undefined },
+          ]}
+        />
+        <CostCard
+          icon={Wallet01Icon}
+          title="Balance"
+          subtitle="Ready to pay out"
+          figure={money(r.available)}
+          href={`${base}/balance`}
+          rows={[{ label: "On the way", value: money(r.pending) }, payout]}
+        />
+      </div>
     </Section>
   );
 }
@@ -569,7 +667,7 @@ export async function UsageBoard() {
   const connected = Object.values(report).filter(Boolean).length + (hetzner ? 1 : 0);
 
   const summary = [
-    claude ? `${formatMoney(claude.month)} on Claude this month` : null,
+    claude ? `${formatMoney(claude.month)} on the Claude API this month` : null,
     issues.length === 0 ? "All within limits" : `${issues.length} to look at`,
     `${connected} connected`,
     `checked ${format(now, "HH:mm")}`,
@@ -597,14 +695,9 @@ export async function UsageBoard() {
     >
       <>
         <ClaudeSection read={report.claude} now={now} />
-        <Section id="elevenlabs" title="ElevenLabs" note={report.voice?.ok && report.voice.data.tier ? `${report.voice.data.tier} plan` : undefined}>
-          <div className="mx-4 grid gap-3 sm:grid-cols-2">
-            <VoiceGauge read={report.voice} />
-          </div>
-        </Section>
         <HetznerSection hetzner={hetzner} storage={report.storage} bucket={report.bucket} />
-        <CreditsSection speech={report.speech} mail={report.mail} />
         <RevenueSection read={report.revenue} />
+        <CreditsSection report={report} />
       </>
     </ListPage>
   );

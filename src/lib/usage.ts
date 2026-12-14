@@ -9,12 +9,14 @@ import {
   addMoney,
   cents,
   envNumber,
+  summariseBalance,
   forecastMonth,
   monthlyAmount,
   monthStart,
   type BucketUsage,
   type ClaudeUsage,
   type MailCredits,
+  type BalanceRow,
   type Money,
   type Read,
   type Revenue,
@@ -102,7 +104,19 @@ async function fetchClaude(adminKey: string): Promise<ClaudeUsage> {
   };
 }
 
-type RawVoice = { character_count?: number; character_limit?: number; next_character_count_reset_unix?: number | null; tier?: string };
+type RawVoice = {
+  character_count?: number;
+  character_limit?: number;
+  next_character_count_reset_unix?: number | null;
+  tier?: string;
+  voice_slots_used?: number;
+  voice_limit?: number;
+  can_use_instant_voice_cloning?: boolean;
+  can_use_professional_voice_cloning?: boolean;
+  currency?: string;
+  current_overage?: { amount?: string } | null;
+  next_invoice?: { amount_due_cents?: number; next_payment_attempt_unix?: number | null } | null;
+};
 
 async function fetchVoice(apiKey: string): Promise<VoiceUsage> {
   "use cache";
@@ -115,6 +129,17 @@ async function fetchVoice(apiKey: string): Promise<VoiceUsage> {
     limit: raw.character_limit ?? 0,
     resetsAt: raw.next_character_count_reset_unix && raw.next_character_count_reset_unix * 1000 > Date.now() ? new Date(raw.next_character_count_reset_unix * 1000).toISOString() : null,
     tier: raw.tier ?? null,
+    voices: raw.voice_limit ? { used: raw.voice_slots_used ?? 0, limit: raw.voice_limit } : null,
+    cloning: raw.can_use_professional_voice_cloning ? "professional" : raw.can_use_instant_voice_cloning ? "instant" : null,
+    overage: Number.parseFloat(raw.current_overage?.amount ?? "0") || 0,
+    currency: (raw.currency ?? "usd").toUpperCase(),
+    invoice:
+      typeof raw.next_invoice?.amount_due_cents === "number"
+        ? {
+            amount: raw.next_invoice.amount_due_cents / 100,
+            at: raw.next_invoice.next_payment_attempt_unix ? new Date(raw.next_invoice.next_payment_attempt_unix * 1000).toISOString() : null,
+          }
+        : null,
   };
 }
 
@@ -142,7 +167,7 @@ async function fetchSpeech(apiKey: string): Promise<SpeechUsage> {
   return { balances: balances.flat(), low: envNumber(process.env.DEEPGRAM_LOW, 5)! };
 }
 
-type RawAccount = { plan?: Array<{ type?: string; credits?: number; endDate?: string }> };
+type RawAccount = { plan?: Array<{ type?: string; credits?: number; creditsType?: string; endDate?: string }> };
 
 async function fetchMail(apiKey: string): Promise<MailCredits> {
   "use cache";
@@ -151,7 +176,7 @@ async function fetchMail(apiKey: string): Promise<MailCredits> {
 
   const raw = await getJson<RawAccount>("Brevo", "https://api.brevo.com/v3/account", { "api-key": apiKey, accept: "application/json" });
   return {
-    plans: (raw.plan ?? []).map((p) => ({ type: p.type ?? "unknown", credits: p.credits ?? 0, endsAt: endDate(p.endDate) })),
+    plans: (raw.plan ?? []).map((p) => ({ type: p.type ?? "unknown", credits: p.credits ?? 0, kind: p.creditsType ?? null, endsAt: endDate(p.endDate) })),
     low: envNumber(process.env.BREVO_LOW, 100)!,
   };
 }
@@ -165,6 +190,10 @@ function endDate(value: string | undefined) {
 
 type RawSubscription = {
   id: string;
+  status?: string;
+  created?: number;
+  canceled_at?: number | null;
+  cancel_at_period_end?: boolean;
   items?: {
     data?: Array<{
       quantity?: number;
@@ -187,25 +216,78 @@ async function fetchRevenue(apiKey: string): Promise<Revenue> {
   const toMoney = (list: Array<{ amount: number; currency: string }> = []) =>
     list.reduce<Money[]>((all, b) => addMoney(all, b.amount / 100, b.currency), []);
 
-  let active = 0;
-  const monthly: Money[] = [];
-  let after: string | null = null;
-  for (let page = 0; page < 10; page++) {
-    const query: string = `status=active&limit=100${after ? `&starting_after=${encodeURIComponent(after)}` : ""}`;
-    const list: { data: RawSubscription[]; has_more: boolean } = await getJson("Stripe", `https://api.stripe.com/v1/subscriptions?${query}`, headers);
-    for (const sub of list.data) {
-      active++;
-      for (const item of sub.items?.data ?? []) {
-        const price = item.price;
-        if (!price?.recurring?.interval || !price.unit_amount || !price.currency) continue;
-        const amount = monthlyAmount(price.unit_amount / 100, item.quantity ?? 1, price.recurring.interval, price.recurring.interval_count ?? 1);
-        addMoney(monthly, amount, price.currency);
-      }
+  const now = new Date();
+  const start = Math.floor(monthStart(now).getTime() / 1000);
+  const previous = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1) / 1000);
+
+  async function pages<T extends { id: string }>(path: string, max: number) {
+    const all: T[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < max; page++) {
+      const sep = path.includes("?") ? "&" : "?";
+      const url: string = `https://api.stripe.com/v1/${path}${sep}limit=100${after ? `&starting_after=${encodeURIComponent(after)}` : ""}`;
+      const list: { data: T[]; has_more: boolean } = await getJson("Stripe", url, headers);
+      all.push(...list.data);
+      if (!list.has_more || list.data.length === 0) break;
+      after = list.data[list.data.length - 1].id;
     }
-    if (!list.has_more || list.data.length === 0) break;
-    after = list.data[list.data.length - 1].id;
+    return all;
   }
-  return { available: toMoney(balance.available), pending: toMoney(balance.pending), active, monthly };
+
+  const [subs, rows, payout] = await Promise.all([
+    pages<RawSubscription>("subscriptions?status=all", 10),
+    pages<BalanceRow & { id: string }>(`balance_transactions?created[gte]=${previous}`, 10),
+    getJson<{ data: Array<{ amount: number; currency: string; arrival_date?: number; status?: string }> }>(
+      "Stripe",
+      "https://api.stripe.com/v1/payouts?limit=1",
+      headers,
+    ).then(
+      (list) => {
+        const p = list.data[0];
+        return p ? { amount: p.amount / 100, currency: p.currency.toUpperCase(), arrives: p.arrival_date ? new Date(p.arrival_date * 1000).toISOString() : null, status: p.status ?? "" } : null;
+      },
+      () => "no-access" as const,
+    ),
+  ]);
+
+  let active = 0;
+  let trialing = 0;
+  let pastDue = 0;
+  let canceling = 0;
+  let started = 0;
+  let canceled = 0;
+  const monthly: Money[] = [];
+  for (const sub of subs) {
+    if ((sub.created ?? 0) >= start) started++;
+    if (sub.canceled_at && sub.canceled_at >= start && sub.status === "canceled") canceled++;
+    if (sub.status === "trialing") trialing++;
+    if (sub.status === "past_due" || sub.status === "unpaid") pastDue++;
+    if (sub.status !== "active") continue;
+    active++;
+    if (sub.cancel_at_period_end) canceling++;
+    for (const item of sub.items?.data ?? []) {
+      const price = item.price;
+      if (!price?.recurring?.interval || !price.unit_amount || !price.currency) continue;
+      const amount = monthlyAmount(price.unit_amount / 100, item.quantity ?? 1, price.recurring.interval, price.recurring.interval_count ?? 1);
+      addMoney(monthly, amount, price.currency);
+    }
+  }
+  const { month, lastMonth } = summariseBalance(rows, start);
+  return {
+    test: apiKey.includes("_test_"),
+    available: toMoney(balance.available),
+    pending: toMoney(balance.pending),
+    active,
+    monthly,
+    trialing,
+    pastDue,
+    canceling,
+    started,
+    canceled,
+    month,
+    lastMonth,
+    payout,
+  };
 }
 
 type RawBox = {

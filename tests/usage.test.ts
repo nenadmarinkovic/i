@@ -9,6 +9,7 @@ import {
   mailTone,
   monthlyAmount,
   speechTone,
+  summariseBalance,
   usageFindings,
   voiceTone,
 } from "@/lib/usage-parse";
@@ -49,9 +50,9 @@ describe("claudeTone", () => {
 
 describe("tones", () => {
   it("reads ElevenLabs characters", () => {
-    assert.equal(voiceTone({ used: 70, limit: 100, resetsAt: null, tier: null }), "ok");
-    assert.equal(voiceTone({ used: 85, limit: 100, resetsAt: null, tier: null }), "warn");
-    assert.equal(voiceTone({ used: 99, limit: 100, resetsAt: null, tier: null }), "bad");
+    assert.equal(voiceTone({ used: 70, limit: 100, resetsAt: null, tier: null, voices: null, cloning: null, overage: 0, currency: "USD", invoice: null }), "ok");
+    assert.equal(voiceTone({ used: 85, limit: 100, resetsAt: null, tier: null, voices: null, cloning: null, overage: 0, currency: "USD", invoice: null }), "warn");
+    assert.equal(voiceTone({ used: 99, limit: 100, resetsAt: null, tier: null, voices: null, cloning: null, overage: 0, currency: "USD", invoice: null }), "bad");
   });
 
   it("reads Deepgram balance", () => {
@@ -62,9 +63,9 @@ describe("tones", () => {
   });
 
   it("ignores SMS credits for Brevo", () => {
-    assert.equal(mailTone({ plans: [{ type: "sms", credits: 0, endsAt: null }], low: 100 }), "ok");
-    assert.equal(mailTone({ plans: [{ type: "free", credits: 40, endsAt: null }], low: 100 }), "warn");
-    assert.equal(mailTone({ plans: [{ type: "free", credits: 0, endsAt: null }], low: 100 }), "bad");
+    assert.equal(mailTone({ plans: [{ type: "sms", credits: 0, kind: null, endsAt: null }], low: 100 }), "ok");
+    assert.equal(mailTone({ plans: [{ type: "free", credits: 40, kind: null, endsAt: null }], low: 100 }), "warn");
+    assert.equal(mailTone({ plans: [{ type: "free", credits: 0, kind: null, endsAt: null }], low: 100 }), "bad");
   });
 });
 
@@ -74,6 +75,24 @@ describe("fillTone", () => {
     assert.equal(fillTone(80, 100), "warn");
     assert.equal(fillTone(96, 100), "bad");
     assert.equal(fillTone(5, 0), "ok");
+  });
+});
+
+describe("summariseBalance", () => {
+  it("splits this month from last and skips payouts", () => {
+    const rows = [
+      { type: "charge", amount: 1000, fee: 50, net: 950, currency: "eur", created: 200 },
+      { type: "refund", amount: -300, fee: 0, net: -300, currency: "eur", created: 210 },
+      { type: "payout", amount: -5000, fee: 0, net: -5000, currency: "eur", created: 220 },
+      { type: "charge", amount: 2000, fee: 80, net: 1920, currency: "eur", created: 50 },
+    ];
+    const { month, lastMonth } = summariseBalance(rows, 100);
+    assert.deepEqual(month.gross, [{ amount: 10, currency: "EUR" }]);
+    assert.deepEqual(month.fees, [{ amount: 0.5, currency: "EUR" }]);
+    assert.deepEqual(month.refunds, [{ amount: 3, currency: "EUR" }]);
+    assert.deepEqual(month.net, [{ amount: 6.5, currency: "EUR" }]);
+    assert.equal(month.payments, 1);
+    assert.deepEqual(lastMonth, [{ amount: 19.2, currency: "EUR" }]);
   });
 });
 
@@ -90,7 +109,7 @@ describe("usageFindings", () => {
   it("lists problems, worst first", () => {
     const found = usageFindings({
       claude: { ok: true, data: { month: 60, forecast: 90, budget: 50, days: [], keys: [], models: [], refreshedAt: null } },
-      voice: { ok: true, data: { used: 85, limit: 100, resetsAt: null, tier: null } },
+      voice: { ok: true, data: { used: 85, limit: 100, resetsAt: null, tier: null, voices: null, cloning: null, overage: 0, currency: "USD", invoice: null } },
       speech: { ok: false, error: "Deepgram refused the key" },
       mail: null,
       revenue: null,
