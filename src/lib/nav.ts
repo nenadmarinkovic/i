@@ -7,6 +7,7 @@ export const NAV = [
   { href: "/mail", label: "Mail" },
   { href: "/sites", label: "Sites" },
   { href: "/server", label: "Server" },
+  { href: "/usage", label: "Usage" },
 ] as const;
 
 export type NavHref = (typeof NAV)[number]["href"];

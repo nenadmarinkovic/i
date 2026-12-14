@@ -1,0 +1,203 @@
+import { level, type Level } from "@/lib/machine-parse";
+
+export type UsageService = "anthropic" | "elevenlabs" | "deepgram" | "brevo" | "stripe" | "hetzner" | "migadu";
+
+export type Money = { amount: number; currency: string };
+
+export type ClaudeUsage = {
+  month: number;
+  forecast: number;
+  budget: number | null;
+  days: Array<{ day: string; amount: number }>;
+  keys: Array<{ id: string | null; name: string; amount: number }>;
+  models: Array<{ model: string; amount: number }>;
+  refreshedAt: string | null;
+};
+
+export type VoiceUsage = { used: number; limit: number; resetsAt: string | null; tier: string | null };
+
+export type SpeechUsage = { balances: Array<{ project: string; amount: number; units: string }>; low: number };
+
+export type MailCredits = { plans: Array<{ type: string; credits: number; endsAt: string | null }>; low: number };
+
+export type Revenue = { available: Money[]; pending: Money[]; active: number; monthly: Money[] };
+
+export type MailboxUsage = {
+  domains: Array<{ domain: string; incoming: number; outgoing: number; storage: number }>;
+  outLimit: number | null;
+  inLimit: number | null;
+};
+
+export type Read<T> = { ok: true; data: T } | { ok: false; error: string };
+
+export function cents(value: string | number | null | undefined) {
+  const n = typeof value === "number" ? value : Number.parseFloat(value ?? "");
+  return Number.isFinite(n) ? n / 100 : 0;
+}
+
+export function monthStart(now: Date) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
+export function daysInMonth(now: Date) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+}
+
+export function forecastMonth(spent: number, now: Date) {
+  const start = monthStart(now).getTime();
+  const elapsed = (now.getTime() - start) / 86_400_000;
+  if (elapsed < 1) return spent;
+  return (spent / elapsed) * daysInMonth(now);
+}
+
+export function claudeTone(usage: Pick<ClaudeUsage, "month" | "forecast" | "budget">): Level {
+  if (!usage.budget) return "ok";
+  if (usage.month >= usage.budget) return "bad";
+  if (usage.month >= usage.budget * 0.8 || usage.forecast > usage.budget) return "warn";
+  return "ok";
+}
+
+export function voiceTone(usage: VoiceUsage): Level {
+  if (usage.limit <= 0) return "ok";
+  return level(usage.used / usage.limit, 0.8, 0.95);
+}
+
+export function speechTone(usage: SpeechUsage): Level {
+  if (usage.balances.length === 0) return "ok";
+  const total = usage.balances.reduce((sum, b) => sum + b.amount, 0);
+  if (total <= usage.low / 5) return "bad";
+  if (total < usage.low) return "warn";
+  return "ok";
+}
+
+export function mailboxTotals(usage: MailboxUsage) {
+  return usage.domains.reduce(
+    (sum, d) => ({ incoming: sum.incoming + d.incoming, outgoing: sum.outgoing + d.outgoing, storage: sum.storage + d.storage }),
+    { incoming: 0, outgoing: 0, storage: 0 },
+  );
+}
+
+export function mailboxTone(usage: MailboxUsage): Level {
+  const total = mailboxTotals(usage);
+  const levels: Level[] = [
+    usage.outLimit ? level(total.outgoing / usage.outLimit, 0.8, 1) : "ok",
+    usage.inLimit ? level(total.incoming / usage.inLimit, 0.8, 1) : "ok",
+  ];
+  return levels.includes("bad") ? "bad" : levels.includes("warn") ? "warn" : "ok";
+}
+
+export function mailPlans(plans: MailCredits["plans"]) {
+  return plans.filter((p) => p.type !== "sms");
+}
+
+export function mailTone(usage: MailCredits): Level {
+  const email = mailPlans(usage.plans);
+  if (email.length === 0) return "ok";
+  const credits = email.reduce((sum, p) => sum + p.credits, 0);
+  if (credits <= 0) return "bad";
+  if (credits < usage.low) return "warn";
+  return "ok";
+}
+
+const PER_MONTH: Record<string, number> = { day: 365 / 12, week: 52 / 12, month: 1, year: 1 / 12 };
+
+export function monthlyAmount(unitAmount: number, quantity: number, interval: string, count: number) {
+  const factor = PER_MONTH[interval];
+  if (!factor || count <= 0) return 0;
+  return (unitAmount * quantity * factor) / count;
+}
+
+export function addMoney(list: Money[], amount: number, currency: string) {
+  const code = currency.toUpperCase();
+  const found = list.find((m) => m.currency === code);
+  if (found) found.amount += amount;
+  else list.push({ amount, currency: code });
+  return list;
+}
+
+export function formatMoney(amount: number, currency = "USD") {
+  const small = Math.abs(amount) < 100;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: small ? 2 : 0,
+    maximumFractionDigits: small ? 2 : 0,
+  }).format(amount);
+}
+
+export function formatCount(n: number) {
+  return new Intl.NumberFormat("en-US", { notation: n >= 100_000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
+}
+
+export function envNumber(value: string | undefined, fallback: number | null) {
+  const n = Number.parseFloat(value ?? "");
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+export type UsageReport = {
+  claude: Read<ClaudeUsage> | null;
+  voice: Read<VoiceUsage> | null;
+  speech: Read<SpeechUsage> | null;
+  mail: Read<MailCredits> | null;
+  revenue: Read<Revenue> | null;
+  mailbox: Read<MailboxUsage> | null;
+};
+
+export type UsageFinding = { tone: Exclude<Level, "ok">; text: string; service: UsageService };
+
+export function usageFindings(report: UsageReport): UsageFinding[] {
+  const found: UsageFinding[] = [];
+  const unreachable = (service: UsageService, name: string, read: Read<unknown> | null) => {
+    if (read && !read.ok) found.push({ tone: "warn", text: `${name}: ${read.error}`, service });
+    return read?.ok ? read.data : null;
+  };
+
+  const claude = unreachable("anthropic", "Claude usage", report.claude) as ClaudeUsage | null;
+  if (claude?.budget) {
+    const tone = claudeTone(claude);
+    if (tone === "bad") found.push({ tone, text: `Claude over budget: ${formatMoney(claude.month)} of ${formatMoney(claude.budget)}`, service: "anthropic" });
+    else if (tone === "warn")
+      found.push({
+        tone,
+        text: `Claude heading for ${formatMoney(claude.forecast)} this month, budget ${formatMoney(claude.budget)}`,
+        service: "anthropic",
+      });
+  }
+
+  const voice = unreachable("elevenlabs", "ElevenLabs", report.voice) as VoiceUsage | null;
+  if (voice) {
+    const tone = voiceTone(voice);
+    if (tone !== "ok")
+      found.push({ tone, text: `ElevenLabs ${Math.round((voice.used / voice.limit) * 100)}% of characters used`, service: "elevenlabs" });
+  }
+
+  const speech = unreachable("deepgram", "Deepgram", report.speech) as SpeechUsage | null;
+  if (speech) {
+    const tone = speechTone(speech);
+    const total = speech.balances.reduce((sum, b) => sum + b.amount, 0);
+    if (tone !== "ok") found.push({ tone, text: `Deepgram credit low: ${formatMoney(total)} left`, service: "deepgram" });
+  }
+
+  const mail = unreachable("brevo", "Brevo", report.mail) as MailCredits | null;
+  if (mail) {
+    const tone = mailTone(mail);
+    const credits = mailPlans(mail.plans).reduce((sum, p) => sum + p.credits, 0);
+    if (tone !== "ok") found.push({ tone, text: `Brevo email credits low: ${formatCount(credits)} left`, service: "brevo" });
+  }
+
+  const mailbox = unreachable("migadu", "Migadu", report.mailbox) as MailboxUsage | null;
+  if (mailbox) {
+    const tone = mailboxTone(mailbox);
+    const total = mailboxTotals(mailbox);
+    if (tone !== "ok") {
+      const parts = [
+        mailbox.outLimit ? `${total.outgoing} of ${mailbox.outLimit} sent` : null,
+        mailbox.inLimit ? `${total.incoming} of ${mailbox.inLimit} received` : null,
+      ].filter(Boolean);
+      found.push({ tone, text: `Migadu today: ${parts.join(", ")}`, service: "migadu" });
+    }
+  }
+
+  unreachable("stripe", "Stripe", report.revenue);
+  return found.sort((a, b) => (a.tone === "bad" ? 0 : 1) - (b.tone === "bad" ? 0 : 1));
+}

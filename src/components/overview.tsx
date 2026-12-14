@@ -54,6 +54,8 @@ export async function Overview() {
     const server = alertBadge(ops.server);
     if (sites) badges["/sites"] = sites;
     if (server) badges["/server"] = server;
+    const usage = alertBadge(ops.usage);
+    if (usage) badges["/usage"] = usage;
   }
 
   return <NavMenu badges={badges} />;

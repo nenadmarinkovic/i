@@ -53,6 +53,7 @@ const PAGES = [
   { href: "/mail", label: "Mail" },
   { href: "/sites", label: "Sites" },
   { href: "/server", label: "Server" },
+  { href: "/usage", label: "Usage" },
 ];
 
 export function paletteItems({

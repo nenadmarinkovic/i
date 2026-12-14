@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 
 import { requireAuth } from "@/lib/auth-server";
 import { DAY, FOCUS_LENGTHS, TIME, UUID } from "@/lib/checks";
@@ -14,6 +14,7 @@ import { isPriority, type Priority } from "@/lib/priority";
 import { isNoteColor } from "@/lib/note-colors";
 import { cleanProject } from "@/lib/project";
 import { REPEATS, type Repeat } from "@/lib/when";
+import { USAGE_TAG } from "@/lib/usage";
 
 
 function id(value: unknown) {
@@ -202,4 +203,9 @@ export async function refreshOps() {
   await requireAuth();
   forgetDokploySnapshot();
   refresh();
+}
+
+export async function refreshUsage() {
+  await requireAuth();
+  updateTag(USAGE_TAG);
 }

@@ -84,6 +84,7 @@ export type Hetzner =
       traffic: { included: number; outgoing: number; incoming: number } | null;
       backups: boolean;
       latestImage: { kind: "backup" | "snapshot"; created: string } | null;
+      monthly: number | null;
     }
   | { ok: false; error: string };
 
@@ -352,9 +353,15 @@ type RawServer = {
   id: number;
   name?: string;
   status?: string;
-  server_type?: { name?: string; cores?: number; memory?: number; disk?: number };
-  location?: { city?: string; country?: string };
-  datacenter?: { location?: { city?: string; country?: string } };
+  server_type?: {
+    name?: string;
+    cores?: number;
+    memory?: number;
+    disk?: number;
+    prices?: Array<{ location?: string; price_monthly?: { gross?: string } }>;
+  };
+  location?: { name?: string; city?: string; country?: string };
+  datacenter?: { location?: { name?: string; city?: string; country?: string } };
   public_net?: { ipv4?: { ip?: string } | null };
   included_traffic?: number | null;
   outgoing_traffic?: number | null;
@@ -389,6 +396,13 @@ async function findServer(token: string): Promise<RawServer> {
   );
 }
 
+function monthlyPrice(prices: NonNullable<RawServer["server_type"]>["prices"], location: string | undefined, backups: boolean) {
+  const entry = prices?.find((p) => p.location === location) ?? prices?.[0];
+  const gross = Number.parseFloat(entry?.price_monthly?.gross ?? "");
+  if (!Number.isFinite(gross)) return null;
+  return backups ? gross * 1.2 : gross;
+}
+
 export async function readHetzner(): Promise<Hetzner | null> {
   const token = process.env.HETZNER_API_TOKEN?.trim();
   if (!token) return null;
@@ -421,6 +435,7 @@ export async function readHetzner(): Promise<Hetzner | null> {
       latestImage: latest?.created
         ? { kind: latest.type === "backup" ? "backup" : "snapshot", created: latest.created }
         : null,
+      monthly: monthlyPrice(type?.prices, place?.name, Boolean(server.backup_window)),
     };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Couldn't reach Hetzner" };

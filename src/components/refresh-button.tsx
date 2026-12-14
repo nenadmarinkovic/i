@@ -9,7 +9,7 @@ import { refreshOps } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function RefreshButton() {
+export function RefreshButton({ action = refreshOps }: { action?: () => Promise<void> }) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
   return (
@@ -18,7 +18,7 @@ export function RefreshButton() {
       disabled={refreshing}
       onClick={() =>
         startRefresh(async () => {
-          await refreshOps().catch(() => router.refresh());
+          await action().catch(() => router.refresh());
         })
       }
       className="h-11 gap-2 rounded-full bg-(--segment) pr-5 pl-4 text-[0.9375rem] shadow-(--segment-shadow) transition-[background-color,scale] duration-200 hover:bg-hover active:scale-[0.97]"

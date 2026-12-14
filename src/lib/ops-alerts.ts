@@ -6,10 +6,12 @@ import { fetchDokploySnapshot, getDokployConfig } from "@/lib/dokploy";
 import { certificatesFor, readBackups, readDocker, readHetzner, readHost, readHostStatus, uptimeFor } from "@/lib/machine";
 import { siteDown, type Level } from "@/lib/machine-parse";
 import { byTone, certIssue, machineFindings } from "@/lib/ops-findings";
+import { readUsage } from "@/lib/usage";
+import { usageFindings } from "@/lib/usage-parse";
 
 export type OpsAlert = { tone: Level; text: string; href: string; count: number };
 
-export type OpsAlerts = { server: OpsAlert[]; sites: OpsAlert[] };
+export type OpsAlerts = { server: OpsAlert[]; sites: OpsAlert[]; usage: OpsAlert[] };
 
 async function sitesAlerts(): Promise<OpsAlert[]> {
   if (!getDokployConfig()) return [];
@@ -62,15 +64,20 @@ async function serverAlerts(): Promise<OpsAlert[]> {
   }));
 }
 
+async function usageAlerts(): Promise<OpsAlert[]> {
+  return usageFindings(await readUsage()).map((f) => ({ tone: f.tone, text: f.text, href: `/usage#${f.service}`, count: 1 }));
+}
+
 export async function opsAlerts(): Promise<OpsAlerts> {
   "use cache";
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
 
-  const [server, sites] = await Promise.all([
+  const [server, sites, usage] = await Promise.all([
     serverAlerts().catch(() => []),
     sitesAlerts().catch(() => []),
+    usageAlerts().catch(() => []),
   ]);
-  return { server, sites };
+  return { server, sites, usage };
 }
 
 export function opsAlertsWithin(ms: number): Promise<OpsAlerts | null> {

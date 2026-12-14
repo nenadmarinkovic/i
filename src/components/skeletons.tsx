@@ -332,9 +332,9 @@ export function FocusSkeleton() {
   );
 }
 
-export function ServerSkeleton() {
+export function ServerSkeleton({ label = "Loading server" }: { label?: string }) {
   return (
-    <Loading label="Loading server">
+    <Loading label={label}>
       <div className="flex flex-col gap-12 sm:gap-14">
         <PageTitle action="w-28" />
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] xl:gap-12">

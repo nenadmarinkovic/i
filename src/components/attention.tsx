@@ -13,7 +13,7 @@ const PILL =
 export async function Attention() {
   await connection();
   const [ops, box] = await Promise.all([opsAlerts().catch(() => null), inbox().catch(() => null)]);
-  const alerts = ops ? [...ops.sites, ...ops.server].sort((a, b) => (a.tone === "bad" ? 0 : 1) - (b.tone === "bad" ? 0 : 1)) : [];
+  const alerts = ops ? [...ops.sites, ...ops.server, ...ops.usage].sort((a, b) => (a.tone === "bad" ? 0 : 1) - (b.tone === "bad" ? 0 : 1)) : [];
   const unread = box?.unread ?? 0;
   if (alerts.length === 0 && unread === 0) return null;
 
