@@ -28,6 +28,8 @@ import {
 
 export const USAGE_TAG = "usage";
 
+const FAILED = { stale: 60, revalidate: 300, expire: 3600 };
+
 function key(name: string) {
   return process.env[name]?.trim() || null;
 }
@@ -43,15 +45,14 @@ async function settle<T>(run: () => Promise<T>): Promise<Read<T>> {
   try {
     return { ok: true, data: await run() };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Couldn't reach it" };
+    if (!(error instanceof Error)) return { ok: false, error: "Couldn't reach it" };
+    if (error.name === "TimeoutError" || error.name === "AbortError") return { ok: false, error: "Timed out" };
+    if (error.message === "fetch failed") return { ok: false, error: "Couldn't connect" };
+    return { ok: false, error: error.message.slice(0, 80) };
   }
 }
 
-async function fetchClaude(adminKey: string): Promise<ClaudeUsage> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
-  cacheTag(USAGE_TAG);
-
+async function loadClaude(adminKey: string): Promise<ClaudeUsage> {
   const client = new Anthropic({ apiKey: adminKey, maxRetries: 1, timeout: 15_000 });
   const now = new Date();
   const start = monthStart(now);
@@ -118,11 +119,7 @@ type RawVoice = {
   next_invoice?: { amount_due_cents?: number; next_payment_attempt_unix?: number | null } | null;
 };
 
-async function fetchVoice(apiKey: string): Promise<VoiceUsage> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
-  cacheTag(USAGE_TAG);
-
+async function loadVoice(apiKey: string): Promise<VoiceUsage> {
   const raw = await getJson<RawVoice>("ElevenLabs", "https://api.elevenlabs.io/v1/user/subscription", { "xi-api-key": apiKey });
   return {
     used: raw.character_count ?? 0,
@@ -143,11 +140,7 @@ async function fetchVoice(apiKey: string): Promise<VoiceUsage> {
   };
 }
 
-async function fetchSpeech(apiKey: string): Promise<SpeechUsage> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
-  cacheTag(USAGE_TAG);
-
+async function loadSpeech(apiKey: string): Promise<SpeechUsage> {
   const headers = { authorization: `Token ${apiKey}` };
   const { projects = [] } = await getJson<{ projects?: Array<{ project_id: string; name?: string }> }>(
     "Deepgram",
@@ -169,11 +162,7 @@ async function fetchSpeech(apiKey: string): Promise<SpeechUsage> {
 
 type RawAccount = { plan?: Array<{ type?: string; credits?: number; creditsType?: string; endDate?: string }> };
 
-async function fetchMail(apiKey: string): Promise<MailCredits> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
-  cacheTag(USAGE_TAG);
-
+async function loadMail(apiKey: string): Promise<MailCredits> {
   const raw = await getJson<RawAccount>("Brevo", "https://api.brevo.com/v3/account", { "api-key": apiKey, accept: "application/json" });
   return {
     plans: (raw.plan ?? []).map((p) => ({ type: p.type ?? "unknown", credits: p.credits ?? 0, kind: p.creditsType ?? null, endsAt: endDate(p.endDate) })),
@@ -202,11 +191,7 @@ type RawSubscription = {
   };
 };
 
-async function fetchRevenue(apiKey: string): Promise<Revenue> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
-  cacheTag(USAGE_TAG);
-
+async function loadRevenue(apiKey: string): Promise<Revenue> {
   const headers = { authorization: `Bearer ${apiKey}` };
   const balance = await getJson<{ available?: Array<{ amount: number; currency: string }>; pending?: Array<{ amount: number; currency: string }> }>(
     "Stripe",
@@ -297,11 +282,7 @@ type RawBox = {
   storage_box_type?: { name?: string; size?: number; prices?: Array<{ location?: string; price_monthly?: { gross?: string } }> };
 };
 
-async function fetchStorageBoxes(token: string): Promise<StorageBoxes> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 3600, expire: 86_400 });
-  cacheTag(USAGE_TAG);
-
+async function loadStorageBoxes(token: string): Promise<StorageBoxes> {
   const data = await getJson<{ storage_boxes?: RawBox[] }>("Hetzner", "https://api.hetzner.com/v1/storage_boxes", { authorization: `Bearer ${token}` });
   return (data.storage_boxes ?? []).map((box) => {
     const prices = box.storage_box_type?.prices ?? [];
@@ -352,11 +333,7 @@ async function listPage(host: string, bucket: string, access: string, secret: st
   return response.text();
 }
 
-async function fetchBucket(host: string, bucket: string, access: string, secret: string): Promise<BucketUsage> {
-  "use cache";
-  cacheLife({ stale: 900, revalidate: 6 * 3600, expire: 86_400 });
-  cacheTag(USAGE_TAG);
-
+async function loadBucket(host: string, bucket: string, access: string, secret: string): Promise<BucketUsage> {
   let token: string | undefined;
   let bytes = 0;
   let objects = 0;
@@ -380,12 +357,68 @@ function readBucket(): Promise<Read<BucketUsage> | null> {
   const access = key("OBJECT_STORAGE_ACCESS_KEY");
   const secret = key("OBJECT_STORAGE_SECRET_KEY");
   if (!host || !bucket || !access || !secret) return Promise.resolve(null);
-  return settle(() => fetchBucket(host, bucket, access, secret));
+  return fetchBucket(host, bucket, access, secret);
 }
 
-function maybe<T>(name: string, run: (apiKey: string) => Promise<T>): Promise<Read<T> | null> {
+async function fetchClaude(adminKey: string): Promise<Read<ClaudeUsage>> {
+  "use cache";
+  cacheTag(USAGE_TAG);
+  const read = await settle(() => loadClaude(adminKey));
+  cacheLife(read.ok ? { stale: 300, revalidate: 3600, expire: 86_400 } : FAILED);
+  return read;
+}
+
+async function fetchVoice(apiKey: string): Promise<Read<VoiceUsage>> {
+  "use cache";
+  cacheTag(USAGE_TAG);
+  const read = await settle(() => loadVoice(apiKey));
+  cacheLife(read.ok ? { stale: 300, revalidate: 3600, expire: 86_400 } : FAILED);
+  return read;
+}
+
+async function fetchSpeech(apiKey: string): Promise<Read<SpeechUsage>> {
+  "use cache";
+  cacheTag(USAGE_TAG);
+  const read = await settle(() => loadSpeech(apiKey));
+  cacheLife(read.ok ? { stale: 300, revalidate: 3600, expire: 86_400 } : FAILED);
+  return read;
+}
+
+async function fetchMail(apiKey: string): Promise<Read<MailCredits>> {
+  "use cache";
+  cacheTag(USAGE_TAG);
+  const read = await settle(() => loadMail(apiKey));
+  cacheLife(read.ok ? { stale: 300, revalidate: 3600, expire: 86_400 } : FAILED);
+  return read;
+}
+
+async function fetchRevenue(apiKey: string): Promise<Read<Revenue>> {
+  "use cache";
+  cacheTag(USAGE_TAG);
+  const read = await settle(() => loadRevenue(apiKey));
+  cacheLife(read.ok ? { stale: 300, revalidate: 3600, expire: 86_400 } : FAILED);
+  return read;
+}
+
+async function fetchStorageBoxes(token: string): Promise<Read<StorageBoxes>> {
+  "use cache";
+  cacheTag(USAGE_TAG);
+  const read = await settle(() => loadStorageBoxes(token));
+  cacheLife(read.ok ? { stale: 300, revalidate: 3600, expire: 86_400 } : FAILED);
+  return read;
+}
+
+async function fetchBucket(host: string, bucket: string, access: string, secret: string): Promise<Read<BucketUsage>> {
+  "use cache";
+  cacheTag(USAGE_TAG);
+  const read = await settle(() => loadBucket(host, bucket, access, secret));
+  cacheLife(read.ok ? { stale: 900, revalidate: 6 * 3600, expire: 86_400 } : FAILED);
+  return read;
+}
+
+function maybe<T>(name: string, run: (apiKey: string) => Promise<Read<T>>): Promise<Read<T> | null> {
   const value = key(name);
-  return value ? settle(() => run(value)) : Promise.resolve(null);
+  return value ? run(value) : Promise.resolve(null);
 }
 
 export async function readUsage(): Promise<UsageReport> {
