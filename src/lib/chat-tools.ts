@@ -11,6 +11,7 @@ import * as notes from "@/lib/notes";
 import { serverStatus, sitesStatus } from "@/lib/ops-context";
 import { cleanProject } from "@/lib/project";
 import * as tasks from "@/lib/tasks";
+import { usageStatus } from "@/lib/usage-context";
 import { REPEATS } from "@/lib/when";
 
 const id = z.string().regex(UUID);
@@ -46,6 +47,7 @@ const schemas = {
   server_status: z.object({}),
   sites_status: z.object({}),
   mail_status: z.object({}),
+  usage_status: z.object({}),
   search_links: z.object({ query: z.string().trim().max(500).optional() }),
 };
 
@@ -136,6 +138,12 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
     input_schema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
+    name: "usage_status",
+    description:
+      "Read what their paid services cost and how much is left: Claude API spending this month by model and API key with the forecast and budget, Hetzner costs (server, Storage Box, Object Storage) and storage use, Stripe income, subscriptions and balance, ElevenLabs characters, Deepgram credit and Brevo email credits, plus anything that needs attention. Use it for any question about costs, spending, bills, budgets, credits, revenue or usage limits.",
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
     name: "search_links",
     description:
       "Search their saved links and bookmarks (the Links page, including bookmarks synced from Chrome) by words in the title, address or folder. Returns up to 40 matches with title, URL and folder. With no query it returns the total, the folders and how many links each holds. Use it whenever they ask about their links, bookmarks or a saved site. For a topic, search for several likely words and site names at once, separated by OR, in every language they might use: for news, for example, \"news OR zeitung OR nachrichten OR vesti OR times OR guardian OR standard OR nzz OR spiegel OR bbc\".",
@@ -160,6 +168,7 @@ export const STATUS: Record<ToolName, string> = {
   server_status: "Checking the server",
   sites_status: "Checking sites",
   mail_status: "Checking mail",
+  usage_status: "Checking usage",
   search_links: "Searching links",
 };
 
@@ -246,6 +255,7 @@ export async function runTool(name: string, input: unknown): Promise<{ content: 
   if (name === "server_status") return { content: await serverStatus() };
   if (name === "sites_status") return { content: await sitesStatus() };
   if (name === "mail_status") return { content: await mailText() };
+  if (name === "usage_status") return { content: await usageStatus() };
   if (name === "search_links") return { content: linksText((args.query as string | undefined) ?? "") };
 
   if (name === "add_task") {
