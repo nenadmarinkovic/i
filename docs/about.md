@@ -9,7 +9,7 @@ A personal start page and daily organizer at **i.nenadmarinkovic.com**, for one 
 - **Tasks**: one list for todos and reminders, grouped by date (Overdue, Today, Tomorrow, Later, Anytime) or by project, with priorities, repeats and plain-language dates ("pay rent fri 9:00 #home !high").
 - **Notes**: sticky notes in six colours; the first line is the title, they save as you type and can be dragged into order.
 - **Links**: saved links grouped by category, with search. Chrome bookmarks arrive through the i Links extension with their folders as categories, and a "Save to i" bookmarklet saves the current page from any browser.
-- **Mail**: a mail client for hello@nenadmarinkovic.com: Inbox, Drafts, Sent, Archive, Spam and Trash, search, filters, select several at once, read, reply, forward and write. It reads and sends through Migadu, so it stays in sync with the webmail and the phone.
+- **Mail**: a mail client for your own address: Inbox, Drafts, Sent, Archive, Spam and Trash, search, filters, select several at once, read, reply, forward and write. It reads and sends through Migadu, so it stays in sync with the webmail and the phone.
 - **Sites**: every project deployed with Dokploy, its domain, last commit, services and databases, and any domain without DNS or with an expiring certificate.
 - **Server**: the Hetzner machine everything runs on: disk, memory, CPU, swap, uptime, database backups, certificates, and, when connected, Docker and Hetzner details such as plan and traffic.
 
@@ -36,7 +36,7 @@ Focus.app (menu bar, runs as me)
 i CLI ───────────────▶ /api/v1
 
 i (Next.js + SQLite, Dokploy on Hetzner)
-  └─ IMAP and SMTP ──▶ Migadu (hello@nenadmarinkovic.com)
+  └─ IMAP and SMTP ──▶ Migadu (your mailbox)
 ```
 
 Blocking happens on the Mac, so it keeps working when the server or the internet is down. i only ever sees timestamps, never which sites were visited. A tab that is already connected to a blocked site keeps working until it is closed, as with any domain-based blocker.
