@@ -1,5 +1,6 @@
 import {
   Alert02Icon,
+  ArrowUpRight01Icon,
   AudioWave01Icon,
   CheckmarkCircle02Icon,
   Dollar02Icon,
@@ -22,6 +23,7 @@ import { ListPage, Panel } from "@/components/item-row";
 import { Code, Dot, Gauge, Line, Meter, Section, toneColor } from "@/components/ops-ui";
 import { Poll, RefreshButton } from "@/components/refresh-button";
 import { SpendChart, type SpendPoint } from "@/components/spend-chart";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { readHetzner, type Hetzner } from "@/lib/machine";
 import { formatBytes, type Level } from "@/lib/machine-parse";
 import { DASHBOARDS, readUsage } from "@/lib/usage";
@@ -94,21 +96,34 @@ function spendPoints(usage: ClaudeUsage, now: Date): SpendPoint[] {
   return points;
 }
 
+const CLAUDE_LINKS = [
+  {
+    href: "https://platform.claude.com/spending/cost",
+    title: "Claude Console",
+    what: "API cost by key and model, invoices and spend limits",
+  },
+  {
+    href: "https://claude.ai/settings/usage",
+    title: "claude.ai usage",
+    what: "Claude Code plan limits, billed apart from the API",
+  },
+];
+
 function ClaudeSection({ read, now }: { read: Read<ClaudeUsage> | null; now: Date }) {
   if (!read)
     return (
-      <Missing id="anthropic" title="Claude API" env="ANTHROPIC_ADMIN_KEY">
+      <Missing id="anthropic" title="Claude" env="ANTHROPIC_ADMIN_KEY">
         spending per project and model. It needs an Admin API key from the Claude Console, not a normal one
       </Missing>
     );
-  if (!read.ok) return <Failed id="anthropic" title="Claude API" error={read.error} href="https://platform.claude.com/spending/cost" />;
+  if (!read.ok) return <Failed id="anthropic" title="Claude" error={read.error} href="https://platform.claude.com/spending/cost" />;
   const usage = read.data;
   const tone = claudeTone(usage);
   const fraction = usage.budget ? usage.month / usage.budget : 0;
   return (
     <Section
       id="anthropic"
-      title="Claude API"
+      title="Claude"
       note={format(now, "MMMM")}
       aside={usage.refreshedAt ? `Data until ${format(new Date(usage.refreshedAt), "d MMM, HH:mm")}` : "No data yet"}
     >
@@ -139,33 +154,66 @@ function ClaudeSection({ read, now }: { read: Read<ClaudeUsage> | null; now: Dat
               ))}
             </ul>
           )}
-          <div className="mt-auto flex flex-col gap-1.5 pt-2">
-            {usage.keys.length > 0 && (
-              <p className="text-[0.8125rem] text-faint">
-                One row per API key below. Name keys after the project in the Console to tell them apart.
-              </p>
-            )}
-            <CardLink href="https://platform.claude.com/spending/cost" label="Cost and billing in the Claude Console" />
-            <CardLink href="https://claude.ai/settings/usage" label="Claude Code limits on claude.ai" />
-          </div>
         </div>
+      </div>
+      <div className="mx-4 grid gap-1 sm:grid-cols-2">
+        {CLAUDE_LINKS.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group/claude -mx-1 flex flex-col gap-0.5 rounded-xl px-3 py-2.5 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring/35"
+          >
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              {link.title}
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                size={14}
+                strokeWidth={2}
+                aria-hidden
+                className="text-faint transition-transform duration-200 group-hover/claude:translate-x-0.5 group-hover/claude:-translate-y-0.5"
+              />
+            </span>
+            <span className="text-[0.8125rem] text-faint">{link.what}</span>
+          </a>
+        ))}
       </div>
       <div className="px-4">
         <SpendChart data={spendPoints(usage, now)} />
       </div>
-      {usage.keys.length > 0 && (
-        <ul className="flex flex-col">
-          {usage.keys.map((k) => (
-            <Line
-              key={k.id ?? "none"}
-              label={k.name}
-              detail={usage.month > 0 ? `${percent(k.amount / usage.month)} of the month` : undefined}
-              value={formatMoney(k.amount)}
-            />
-          ))}
-        </ul>
-      )}
+      {usage.keys.length > 0 && <KeysList usage={usage} />}
     </Section>
+  );
+}
+
+function KeysList({ usage }: { usage: ClaudeUsage }) {
+  return (
+    <div className="flex flex-col gap-2 px-2">
+      <Table>
+        <TableHeader className="[&_tr]:border-0">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-8 px-2 text-[0.8125rem] font-normal text-faint">API key</TableHead>
+            <TableHead className="h-8 px-2 text-right text-[0.8125rem] font-normal text-faint">Share</TableHead>
+            <TableHead className="h-8 px-2 text-right text-[0.8125rem] font-normal text-faint">Spend</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {usage.keys.map((k) => (
+            <TableRow key={k.id ?? "none"} className="border-0 hover:bg-tint">
+              <TableCell className="max-w-0 truncate rounded-l-lg px-2 py-2 font-medium">{k.name}</TableCell>
+              <TableCell className="w-24 px-2 py-2 text-right text-faint tabular-nums">
+                {usage.month > 0 ? percent(k.amount / usage.month) : "—"}
+              </TableCell>
+              <TableCell className="w-28 rounded-r-lg px-2 py-2 text-right tabular-nums">{formatMoney(k.amount)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {usage.keys.some((k) => k.id && k.name.startsWith("Key …")) && (
+        <p className="px-2 text-[0.8125rem] text-faint">Unnamed keys show as Key …id. Name them after their project in the Console.</p>
+      )}
+    </div>
   );
 }
 
