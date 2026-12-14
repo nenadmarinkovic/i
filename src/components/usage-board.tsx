@@ -24,7 +24,6 @@ import { Poll, RefreshButton } from "@/components/refresh-button";
 import { SpendChart, type SpendPoint } from "@/components/spend-chart";
 import { readHetzner, type Hetzner } from "@/lib/machine";
 import { formatBytes, type Level } from "@/lib/machine-parse";
-import { trafficTone } from "@/lib/ops-findings";
 import { DASHBOARDS, readUsage } from "@/lib/usage";
 import {
   claudeTone,
@@ -140,30 +139,32 @@ function ClaudeSection({ read, now }: { read: Read<ClaudeUsage> | null; now: Dat
               ))}
             </ul>
           )}
+          <div className="mt-auto flex flex-col gap-1.5 pt-2">
+            {usage.keys.length > 0 && (
+              <p className="text-[0.8125rem] text-faint">
+                One row per API key below. Name keys after the project in the Console to tell them apart.
+              </p>
+            )}
+            <CardLink href="https://platform.claude.com/spending/cost" label="Cost and billing in the Claude Console" />
+            <CardLink href="https://claude.ai/settings/usage" label="Claude Code limits on claude.ai" />
+          </div>
         </div>
       </div>
       <div className="px-4">
         <SpendChart data={spendPoints(usage, now)} />
       </div>
       {usage.keys.length > 0 && (
-        <>
-          <ul className="flex flex-col">
-            {usage.keys.map((k) => (
-              <Line
-                key={k.id ?? "none"}
-                label={k.name}
-                detail={usage.month > 0 ? `${percent(k.amount / usage.month)} of the month` : undefined}
-                value={formatMoney(k.amount)}
-              />
-            ))}
-          </ul>
-          <p className="px-4 text-[0.8125rem] text-faint">One row per API key. Name keys after the project in the Console to tell them apart.</p>
-        </>
+        <ul className="flex flex-col">
+          {usage.keys.map((k) => (
+            <Line
+              key={k.id ?? "none"}
+              label={k.name}
+              detail={usage.month > 0 ? `${percent(k.amount / usage.month)} of the month` : undefined}
+              value={formatMoney(k.amount)}
+            />
+          ))}
+        </ul>
       )}
-      <div className="flex flex-wrap gap-x-5 gap-y-1 px-4">
-        <CardLink href="https://platform.claude.com/spending/cost" label="Cost and billing in the Claude Console" />
-        <CardLink href="https://claude.ai/settings/usage" label="Claude Code limits on claude.ai" />
-      </div>
     </Section>
   );
 }
@@ -280,8 +281,7 @@ const eur = (n: number) => formatMoney(n, "EUR");
 
 function ServerCard({ hetzner }: { hetzner: Hetzner }) {
   if (!hetzner.ok) return <Problem title="Server" error={hetzner.error} />;
-  const { cost, traffic, type } = hetzner;
-  const tone = trafficTone(hetzner);
+  const { cost, type } = hetzner;
   const rows: CostRow[] = [];
   if (cost) {
     rows.push({ label: `Plan ${type?.name ?? ""}`.trim(), value: eur(cost.plan) });
@@ -296,12 +296,7 @@ function ServerCard({ hetzner }: { hetzner: Hetzner }) {
       subtitle={[type ? `${type.cores} vCPU · ${type.memory} GB · ${type.disk} GB` : null, hetzner.location?.split(",")[0]].filter(Boolean).join(" · ")}
       figure={hetzner.monthly ? eur(hetzner.monthly) : "—"}
       unit="/mo"
-      link={{ href: "/server", label: "Traffic and details on Server" }}
-      meter={
-        traffic
-          ? { fraction: traffic.outgoing / traffic.included, tone, caption: `${formatBytes(traffic.outgoing)} of ${formatBytes(traffic.included)} traffic out this month` }
-          : undefined
-      }
+      link={{ href: "/server#resources", label: "Traffic and details on Server" }}
       rows={rows}
     />
   );

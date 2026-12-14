@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 import { cacheLife } from "next/cache";
 
 import { backupDir } from "@/lib/backup";
-import { fetchDokploySnapshot, getDokployConfig, type DokployService } from "@/lib/dokploy";
+import type { DokployService } from "@/lib/dokploy";
 import {
   cpuBusy,
   cpuTimes,
@@ -42,6 +42,7 @@ export type Host = {
   swap: { total: number; free: number } | null;
   uptime: number;
   disks: Disk[];
+  database: number | null;
   pressure: { memory: number | null; io: number | null };
   checkedAt: number;
   local: { kind: "Mac" | "computer" } | null;
@@ -138,6 +139,12 @@ function databaseDir() {
   return dirname(resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH ?? join(process.cwd(), "data", "i.db")));
 }
 
+async function databaseSize(): Promise<number | null> {
+  const file = resolve(/*turbopackIgnore: true*/ process.env.DATABASE_PATH ?? join(process.cwd(), "data", "i.db"));
+  const sizes = await Promise.all([file, `${file}-wal`].map((path) => stat(path).then((s) => s.size).catch(() => null)));
+  return sizes[0] === null ? null : sizes.reduce<number>((sum, n) => sum + (n ?? 0), 0);
+}
+
 async function disks(): Promise<Disk[]> {
   const found = await Promise.all([disk("System", "/"), disk("Data", databaseDir())]);
   const list: Disk[] = [];
@@ -156,10 +163,11 @@ async function pressure(kind: "memory" | "io"): Promise<number | null> {
 }
 
 export async function readHost({ cpu: measure = true }: { cpu?: boolean } = {}): Promise<Host> {
-  const [cpu, mem, diskList, memoryPressure, ioPressure] = await Promise.all([
+  const [cpu, mem, diskList, database, memoryPressure, ioPressure] = await Promise.all([
     measure ? sampleCpu() : null,
     memory(),
     disks(),
+    databaseSize(),
     pressure("memory"),
     pressure("io"),
   ]);
@@ -175,6 +183,7 @@ export async function readHost({ cpu: measure = true }: { cpu?: boolean } = {}):
     ...mem,
     uptime: os.uptime(),
     disks: diskList,
+    database,
     pressure: { memory: memoryPressure, io: ioPressure },
     checkedAt: Date.now(),
     local:
@@ -334,13 +343,6 @@ function probeCertificate(host: string): Promise<Certificate> {
       finish({ host, validTo: null, issuer: null, trusted: false, error: connectError(error) }),
     );
   });
-}
-
-export async function readCertificates(): Promise<Certificate[] | null> {
-  if (!getDokployConfig()) return null;
-  const result = await fetchDokploySnapshot();
-  if (!result.ok) return null;
-  return certificatesFor(result.snapshot.services);
 }
 
 export function certificatesFor(services: DokployService[]): Promise<Certificate[]> {
@@ -531,11 +533,4 @@ export function uptimeFor(services: DokployService[]): Promise<Uptime[]> {
     if (!urls.has(domain.host)) urls.set(domain.host, `${domain.https ? "https" : "http"}://${domain.host}/`);
   }
   return Promise.all([...urls.values()].slice(0, 40).map(probeSite));
-}
-
-export async function readUptime(): Promise<Uptime[] | null> {
-  if (!getDokployConfig()) return null;
-  const result = await fetchDokploySnapshot();
-  if (!result.ok) return null;
-  return uptimeFor(result.snapshot.services);
 }

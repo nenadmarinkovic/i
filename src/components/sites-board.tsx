@@ -30,7 +30,8 @@ import {
   type DokployStatus,
 } from "@/lib/dokploy";
 import { allowSiteHosts } from "@/lib/favicons";
-import { certificatesFor, type Certificate } from "@/lib/machine";
+import { certificatesFor, uptimeFor, type Certificate, type Uptime } from "@/lib/machine";
+import { siteDown } from "@/lib/machine-parse";
 import { certIssue } from "@/lib/ops-findings";
 import { cn } from "@/lib/utils";
 
@@ -338,13 +339,23 @@ function siteCert(group: ProjectGroup, certs: Map<string, Certificate>, now: num
   return days.length > 0 ? Math.min(...days) : null;
 }
 
-function siteIssues(group: ProjectGroup, certs: Map<string, Certificate>, now: number): Issue[] {
+function siteIssues(
+  group: ProjectGroup,
+  certs: Map<string, Certificate>,
+  uptime: Map<string, Uptime>,
+  now: number,
+): Issue[] {
   const byText = new Map<string, string[]>();
+  const add = (text: string, host: string) => {
+    if (!byText.get(text)?.includes(host)) byText.set(text, [...(byText.get(text) ?? []), host]);
+  };
   for (const s of group.services) {
     for (const d of s.domains) {
+      const probe = uptime.get(d.host);
+      if (probe && siteDown(probe.status)) add("Not answering", d.host);
       const cert = certs.get(d.host);
       const text = cert ? certIssue(cert, now) : null;
-      if (text && !byText.get(text)?.includes(d.host)) byText.set(text, [...(byText.get(text) ?? []), d.host]);
+      if (text) add(text, d.host);
     }
   }
   return [...byText].map(([text, hosts]) => ({
@@ -474,16 +485,49 @@ function SiteCard({
   );
 }
 
-function CertificatesPanel({ certificates, now }: { certificates: Certificate[]; now: number }) {
-  const rows = certificates
-    .map((c) => ({ host: bareHost(c.host), full: c.host, days: daysLeft(c, now), trusted: c.trusted }))
+function uptimeDetail(site: Uptime | undefined) {
+  if (!site) return null;
+  if (site.status === null) return site.error ?? "No answer";
+  if (siteDown(site.status)) return `Answers ${site.status}`;
+  return `Up · ${site.ms} ms`;
+}
+
+function DomainsPanel({
+  certificates,
+  uptime,
+  now,
+}: {
+  certificates: Certificate[];
+  uptime: Map<string, Uptime>;
+  now: number;
+}) {
+  const certs = new Map(certificates.map((c) => [c.host, c]));
+  const rows = [...new Set([...certs.keys(), ...uptime.keys()])]
+    .map((full) => {
+      const cert = certs.get(full);
+      const site = uptime.get(full);
+      return {
+        host: bareHost(full),
+        full,
+        days: cert ? daysLeft(cert, now) : null,
+        https: !!cert,
+        trusted: cert?.trusted ?? true,
+        down: site ? siteDown(site.status) : false,
+        detail: uptimeDetail(site),
+      };
+    })
     .filter((r, i, all) => all.findIndex((o) => o.host === r.host) === i)
-    .sort((a, b) => (a.days ?? -1) - (b.days ?? -1) || a.host.localeCompare(b.host));
+    .sort(
+      (a, b) =>
+        Number(b.down) - Number(a.down) ||
+        (a.https ? (a.days ?? -1) : Infinity) - (b.https ? (b.days ?? -1) : Infinity) ||
+        a.host.localeCompare(b.host),
+    );
   return (
-    <Panel title="Certificates" icon={SquareLock02Icon}>
+    <Panel title="Domains" icon={SquareLock02Icon}>
       <ul className="flex flex-col gap-3.5">
         {rows.map((r) => {
-          const bad = r.days === null || r.days < 0 || !r.trusted;
+          const bad = r.down || (r.https && (r.days === null || r.days < 0 || !r.trusted));
           const warn = !bad && r.days !== null && r.days < 14;
           const color = bad ? "var(--alert)" : warn ? "var(--caution)" : "var(--live)";
           const fill = r.days === null ? 0 : Math.max(0.03, Math.min(1, r.days / 90));
@@ -498,21 +542,26 @@ function CertificatesPanel({ certificates, now }: { certificates: Certificate[];
                     warn && "text-caution-ink",
                   )}
                 >
-                  {r.days === null ? "none" : r.days < 0 ? "expired" : `${r.days} days`}
+                  {!r.https ? "no HTTPS" : r.days === null ? "none" : r.days < 0 ? "expired" : `${r.days} days`}
                 </span>
               </div>
-              <div
-                className="h-1.5 overflow-hidden rounded-full"
-                style={{ backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}
-              >
+              {r.https && (
                 <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${fill * 100}%`,
-                    backgroundImage: `linear-gradient(to right, color-mix(in oklab, ${color} 55%, transparent), ${color})`,
-                  }}
-                />
-              </div>
+                  className="h-1.5 overflow-hidden rounded-full"
+                  style={{ backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${fill * 100}%`,
+                      backgroundImage: `linear-gradient(to right, color-mix(in oklab, ${color} 55%, transparent), ${color})`,
+                    }}
+                  />
+                </div>
+              )}
+              {r.detail && (
+                <span className={cn("text-xs tabular-nums text-faint", r.down && "text-alert-ink")}>{r.detail}</span>
+              )}
             </li>
           );
         })}
@@ -602,11 +651,15 @@ export async function SitesBoard() {
   const result = configured ? await fetchDokploySnapshot() : null;
   const snapshot = result?.ok ? result.snapshot : null;
   const services = snapshot?.services ?? [];
-  const certificates = snapshot ? await certificatesFor(services).catch(() => []) : [];
+  const [certificates, probes] = snapshot
+    ? await Promise.all([certificatesFor(services).catch(() => []), uptimeFor(services).catch(() => [])])
+    : [[], []];
   const certs = new Map(certificates.map((c) => [c.host, c]));
+  const uptime = new Map(probes.map((p) => [p.host, p]));
+  const domains = new Set([...certs.keys(), ...uptime.keys()].map(bareHost)).size;
   const now = snapshot ? Date.parse(snapshot.fetchedAt) : 0;
   const sorted = sortProjects(groupByProject(services));
-  const issues = new Map(sorted.map((g) => [g.id, siteIssues(g, certs, now)]));
+  const issues = new Map(sorted.map((g) => [g.id, siteIssues(g, certs, uptime, now)]));
   const flagged = (g: ProjectGroup) => (issues.get(g.id)?.length ? 0 : 1);
   const groups = [...sorted].sort(
     (a, b) => STATUS_RANK[projectStatus(a)] - STATUS_RANK[projectStatus(b)] || flagged(a) - flagged(b),
@@ -654,14 +707,14 @@ export async function SitesBoard() {
                 items={[
                   { label: "Sites", value: groups.length },
                   { label: "Services", value: services.length },
-                  { label: "Domains", value: certificates.length },
+                  { label: "Domains", value: domains },
                 ]}
               />
             </Panel>
           </>
         )
       }
-      extra={snapshot && certificates.length > 0 && <CertificatesPanel certificates={certificates} now={now} />}
+      extra={snapshot && domains > 0 && <DomainsPanel certificates={certificates} uptime={uptime} now={now} />}
     >
       {!configured ? (
         <Empty icon={CloudServerIcon} title="Dokploy isn't connected">

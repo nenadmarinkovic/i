@@ -1,7 +1,7 @@
-import type { Backups, Certificate, Docker, Hetzner, Host, HostCheck, Uptime } from "@/lib/machine";
-import { daysUntil, formatBytes, level, siteDown, type Level } from "@/lib/machine-parse";
+import type { Backups, Certificate, Docker, Hetzner, Host, HostCheck } from "@/lib/machine";
+import { daysUntil, formatBytes, level, type Level } from "@/lib/machine-parse";
 
-export type ServerSection = "resources" | "system" | "backups" | "docker" | "certificates";
+export type ServerSection = "resources" | "system" | "backups" | "docker";
 
 export type Finding = { tone: Level; text: string; section: ServerSection; count: number };
 
@@ -68,10 +68,6 @@ export function offsiteTone(hetzner: Hetzner | null, host: Host, now: number): L
   return level((now - latest) / 86_400_000, 8, 15);
 }
 
-export function uptimeTone(site: Uptime): Level {
-  return siteDown(site.status) ? "bad" : "ok";
-}
-
 export function trafficTone(hetzner: Hetzner | null): Level {
   if (!hetzner?.ok || !hetzner.traffic) return "ok";
   return level(hetzner.traffic.outgoing / hetzner.traffic.included, 0.8, 0.95);
@@ -80,14 +76,6 @@ export function trafficTone(hetzner: Hetzner | null): Level {
 export function backupTone(backups: Backups, now: number): Level {
   if (!backups.latest) return "warn";
   return level((now - Date.parse(backups.latest.at)) / 3_600_000, 36, 72);
-}
-
-export function certTone(cert: Certificate, now: number): Level {
-  if (!cert.validTo || !cert.trusted) return "bad";
-  const days = daysUntil(cert.validTo, now);
-  if (days < 7) return "bad";
-  if (days < 14) return "warn";
-  return "ok";
 }
 
 export function certIssue(cert: Certificate, now: number): string | null {
@@ -189,52 +177,4 @@ export function machineFindings(
       count: docker.problems.length,
     });
   return byTone(found);
-}
-
-export function certificateFindings(certificates: Certificate[], now: number): Finding[] {
-  const found: Finding[] = [];
-  const broken = new Map<string, string[]>();
-  for (const cert of certificates) {
-    const tone = certTone(cert, now);
-    if (tone === "ok") continue;
-    if (!cert.validTo) {
-      const reason = cert.error ?? "No certificate";
-      broken.set(reason, [...(broken.get(reason) ?? []), cert.host]);
-      continue;
-    }
-    const days = daysUntil(cert.validTo, now);
-    found.push({
-      tone,
-      text:
-        days < 0
-          ? `${cert.host} expired`
-          : !cert.trusted
-            ? `${cert.host} isn't trusted`
-            : `${cert.host} expires in ${plural(days, "day")}`,
-      section: "certificates",
-      count: 1,
-    });
-  }
-  for (const [reason, hosts] of broken) {
-    found.push({
-      tone: "bad",
-      text: hosts.length === 1 ? `${reason}: ${hosts[0]}` : `${reason} for ${plural(hosts.length, "domain")}`,
-      section: "certificates",
-      count: hosts.length,
-    });
-  }
-  return byTone(found);
-}
-
-export function uptimeFindings(sites: Uptime[]): Finding[] {
-  const down = sites.filter((site) => siteDown(site.status));
-  if (down.length === 0) return [];
-  if (down.length > 3)
-    return [{ tone: "bad", text: `${plural(down.length, "site")} not answering`, section: "certificates", count: down.length }];
-  return down.map((site) => ({
-    tone: "bad" as const,
-    text: `${site.host} ${site.status ? `answers ${site.status}` : "is down"}`,
-    section: "certificates" as const,
-    count: 1,
-  }));
 }

@@ -75,6 +75,7 @@ export function Gauge({
   tone,
   detail,
   icon,
+  stats,
 }: {
   label: string;
   value: string;
@@ -82,6 +83,7 @@ export function Gauge({
   tone: Level;
   detail: ReactNode;
   icon: IconSvgElement;
+  stats?: Array<{ label: string; hint?: string; value: ReactNode; tone?: Level }>;
 }) {
   const color = toneColor(tone);
   return (
@@ -101,8 +103,31 @@ export function Gauge({
           {value}
         </span>
       </div>
-      <Meter value={fraction} color={color} />
-      <div className="truncate text-[0.8125rem] text-faint">{detail}</div>
+      <div className="flex flex-col gap-2">
+        <Meter value={fraction} color={color} />
+        <div className="truncate text-[0.8125rem] text-faint">{detail}</div>
+      </div>
+      {stats && stats.length > 0 && (
+        <dl className="flex flex-col gap-1.5 text-[0.8125rem]">
+          {stats.map((stat) => (
+            <div key={stat.label} className="flex items-baseline justify-between gap-4">
+              <dt className="min-w-0 truncate text-faint">
+                {stat.label}
+                {stat.hint && <span className="text-faint/70"> ({stat.hint})</span>}
+              </dt>
+              <dd
+                className={cn(
+                  "shrink-0 tabular-nums",
+                  stat.tone === "warn" && "text-caution-ink",
+                  stat.tone === "bad" && "text-alert-ink",
+                )}
+              >
+                {stat.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }

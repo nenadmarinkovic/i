@@ -29,7 +29,7 @@ async function sitesAlerts(): Promise<OpsAlert[]> {
   for (const site of await uptimeFor(services).catch(() => [])) {
     if (siteDown(site.status)) down.add(projectOf.get(site.host) ?? site.host);
   }
-  if (down.size) alerts.push({ tone: "bad", text: `Not answering: ${[...down].join(", ")}`, href: "/server#certificates", count: down.size });
+  if (down.size) alerts.push({ tone: "bad", text: `Not answering: ${[...down].join(", ")}`, href: "/sites", count: down.size });
   const byReason = new Map<string, Set<string>>();
   for (const cert of await certificatesFor(services).catch(() => [])) {
     const reason = certIssue(cert, now);

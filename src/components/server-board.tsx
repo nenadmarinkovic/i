@@ -9,6 +9,7 @@ import {
   ServerStack02Icon,
 } from "@hugeicons/core-free-icons";
 import { format, formatDistanceStrict } from "date-fns";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ListPage, Panel } from "@/components/item-row";
@@ -16,32 +17,24 @@ import { Code, Dot, Facts, Gauge, Line, Section } from "@/components/ops-ui";
 import { Poll, RefreshButton } from "@/components/refresh-button";
 import {
   readBackups,
-  readCertificates,
   readDocker,
   readHetzner,
   readHost,
   readHostStatus,
-  readUptime,
   type Backups,
-  type Certificate,
   type Docker,
   type Hetzner,
   type Host,
   type HostCheck,
-  type Uptime,
 } from "@/lib/machine";
 import {
-  daysUntil,
   formatBytes,
   formatUptime,
   worst,
-  type Level,
 } from "@/lib/machine-parse";
 import {
   backupTone,
   byTone,
-  certificateFindings,
-  certTone,
   diskTone,
   dockerUnusedTone,
   hostCheckAge,
@@ -54,10 +47,9 @@ import {
   swapTone,
   trafficTone,
   unusedDocker,
-  uptimeFindings,
-  uptimeTone,
   type Finding,
 } from "@/lib/ops-findings";
+import { forecastMonth, formatMoney } from "@/lib/usage-parse";
 import { cn } from "@/lib/utils";
 
 const PRUNE_HINT = 1024 ** 3;
@@ -74,11 +66,20 @@ function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
+function loadTrend(host: Host) {
+  const [one, , fifteen] = host.load;
+  if (one > fifteen * 1.25 && one - fifteen > 0.3) return "rising";
+  if (one < fifteen * 0.75 && fifteen - one > 0.3) return "easing";
+  return "steady";
+}
+
+function Resources({ host, hetzner, now }: { host: Host; hetzner: Hetzner | null; now: number }) {
   const mem = 1 - host.memory.available / host.memory.total;
+  const dataDisk = host.disks.find((d) => d.label === "Data") ?? host.disks[0];
   const gauges = [
     ...host.disks.map((d) => {
       const used = 1 - d.free / d.total;
+      const holdsDatabase = d === dataDisk && host.database !== null;
       return (
         <Gauge
           key={d.path}
@@ -87,7 +88,15 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
           value={percent(used)}
           fraction={used}
           tone={diskTone(used)}
-          detail={`${formatBytes(d.free)} free of ${formatBytes(d.total)}`}
+          detail={[`${formatBytes(d.free)} free`, d.path, host.pressure.io !== null ? `waiting on I/O ${Math.round(host.pressure.io)}%` : null]
+            .filter(Boolean)
+            .join(" · ")}
+          stats={[
+            { label: "Used", hint: "taken by files", value: formatBytes(d.total - d.free) },
+            { label: "Free", hint: "room left to write", value: formatBytes(d.free), tone: diskTone(used) },
+            { label: "Size", hint: "whole disk", value: formatBytes(d.total) },
+            ...(holdsDatabase ? [{ label: "Database", hint: "this app's data", value: formatBytes(host.database ?? 0) }] : []),
+          ]}
         />
       );
     }),
@@ -98,12 +107,16 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
       value={percent(mem)}
       fraction={mem}
       tone={worst([memTone(mem), memPressureTone(host)])}
-      detail={[
-        `${formatBytes(host.memory.total - host.memory.available)} of ${formatBytes(host.memory.total)}`,
-        host.pressure.memory !== null ? `waiting ${Math.round(host.pressure.memory)}% of the time` : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")}
+      detail={
+        host.pressure.memory !== null
+          ? `Processes waited on memory ${Math.round(host.pressure.memory)}% of the time`
+          : `${formatBytes(host.memory.available)} ready for new work`
+      }
+      stats={[
+        { label: "Used", hint: "held by running apps", value: formatBytes(host.memory.total - host.memory.available), tone: memTone(mem) },
+        { label: "Available", hint: "free or quickly freed", value: formatBytes(host.memory.available) },
+        { label: "Total", hint: "installed RAM", value: formatBytes(host.memory.total) },
+      ]}
     />,
     <Gauge
       key="cpu"
@@ -112,7 +125,12 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
       value={host.cpu === null ? "—" : percent(host.cpu)}
       fraction={host.cpu ?? 0}
       tone={loadTone(host)}
-      detail={`Load ${host.load.map((n) => n.toFixed(1)).join(" · ")} on ${host.cores} cores`}
+      detail={`Load ${loadTrend(host)} · ${percent(host.load[0] / host.cores)} of ${host.cores} cores`}
+      stats={[
+        { label: "1 min", hint: "tasks running or waiting now", value: host.load[0].toFixed(2), tone: loadTone(host) },
+        { label: "5 min", hint: "average", value: host.load[1].toFixed(2) },
+        { label: "15 min", hint: "longer average", value: host.load[2].toFixed(2) },
+      ]}
     />,
   ];
   if (host.swap) {
@@ -125,14 +143,21 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
         value={percent(used)}
         fraction={used}
         tone={swapTone(host)}
-        detail={`${formatBytes(host.swap.total - host.swap.free)} of ${formatBytes(host.swap.total)} · ${
-          swapTone(host) !== "ok" ? "memory is tight too" : used >= 0.9 ? "full but memory is fine" : used < 0.01 ? "not in use" : "in use"
-        }`}
+        detail={
+          swapTone(host) !== "ok" ? "Memory is tight too" : used >= 0.9 ? "Full, but memory is fine" : used < 0.01 ? "Not in use" : "In use, memory is fine"
+        }
+        stats={[
+          { label: "Used", hint: "memory moved to disk", value: formatBytes(host.swap.total - host.swap.free), tone: swapTone(host) },
+          { label: "Free", hint: "spare overflow room", value: formatBytes(host.swap.free) },
+          { label: "Size", hint: "disk set aside for memory", value: formatBytes(host.swap.total) },
+        ]}
       />,
     );
   }
   if (hetzner?.ok && hetzner.traffic) {
     const { included, outgoing, incoming } = hetzner.traffic;
+    const pace = forecastMonth(outgoing, new Date(now));
+    const over = Math.max(0, pace - included);
     gauges.push(
       <Gauge
         key="traffic"
@@ -141,7 +166,16 @@ function Resources({ host, hetzner }: { host: Host; hetzner: Hetzner | null }) {
         value={percent(outgoing / included)}
         fraction={outgoing / included}
         tone={trafficTone(hetzner)}
-        detail={`${formatBytes(outgoing)} out of ${formatBytes(included)}, ${formatBytes(incoming)} in`}
+        detail={
+          over > 0
+            ? `On pace to go ${formatBytes(over)} over${hetzner.cost?.perTb ? `, about ${formatMoney((over / 1024 ** 4) * hetzner.cost.perTb, "EUR")}` : ""}`
+            : `On pace for ${formatBytes(pace)} by the end of the month`
+        }
+        stats={[
+          { label: "Out", hint: "sent to visitors, counts to the limit", value: formatBytes(outgoing), tone: trafficTone(hetzner) },
+          { label: "In", hint: "received, free", value: formatBytes(incoming) },
+          { label: "Included", hint: "monthly allowance", value: formatBytes(included) },
+        ]}
       />,
     );
   }
@@ -186,6 +220,11 @@ function BackupSection({ backups, hetzner, host, now }: { backups: Backups; hetz
           />
         )}
       </ul>
+      {cloud?.backups && cloud.cost?.backups ? (
+        <Link href="/usage#hetzner" className="self-start px-4 text-[0.8125rem] text-faint transition-colors hover:text-foreground">
+          Hetzner backups cost {formatMoney(cloud.cost.backups, "EUR")} a month · on Usage
+        </Link>
+      ) : null}
       {!backups.latest && (
         <p className="px-4 text-[0.8125rem] text-faint">
           Run <Code>npm run backup</Code> nightly from cron, or point BACKUP_DIR at where they are.
@@ -249,65 +288,6 @@ function DockerSection({ docker }: { docker: Docker | null }) {
             value={formatBytes(docker.buildCache.size)}
           />
         )}
-      </ul>
-    </Section>
-  );
-}
-
-function certRank(cert: Certificate, now: number) {
-  return cert.validTo ? daysUntil(cert.validTo, now) : -Infinity;
-}
-
-type DomainRow = { host: string; cert: Certificate | null; site: Uptime | null };
-
-function siteDetail(site: Uptime | null) {
-  if (!site) return null;
-  if (site.status === null) return site.error ?? "No answer";
-  if (site.status >= 500) return `Answers ${site.status}`;
-  return `Up · ${site.ms} ms`;
-}
-
-function DomainSection({ certificates, uptime, now }: { certificates: Certificate[] | null; uptime: Uptime[] | null; now: number }) {
-  const rows = new Map<string, DomainRow>();
-  for (const cert of certificates ?? []) rows.set(cert.host, { host: cert.host, cert, site: null });
-  for (const site of uptime ?? []) rows.set(site.host, { host: site.host, cert: rows.get(site.host)?.cert ?? null, site });
-  if (rows.size === 0) return null;
-  const tone = (row: DomainRow) => worst([row.cert ? certTone(row.cert, now) : "ok", row.site ? uptimeTone(row.site) : "ok"]);
-  const rank: Record<Level, number> = { bad: 0, warn: 1, ok: 2 };
-  const sorted = [...rows.values()].sort(
-    (a, b) =>
-      rank[tone(a)] - rank[tone(b)] ||
-      (a.cert ? certRank(a.cert, now) : Infinity) - (b.cert ? certRank(b.cert, now) : Infinity) ||
-      a.host.localeCompare(b.host),
-  );
-  const down = (uptime ?? []).filter((site) => uptimeTone(site) !== "ok").length;
-  return (
-    <Section
-      id="certificates"
-      title="Domains"
-      note={[plural(rows.size, "domain"), uptime ? (down ? `${down} down` : "all up") : null].filter(Boolean).join(" · ")}
-      aside="Certificate expires in"
-    >
-      <ul className="flex flex-col">
-        {sorted.map((row) => {
-          const days = row.cert?.validTo ? daysUntil(row.cert.validTo, now) : null;
-          return (
-            <Line
-              key={row.host}
-              tone={tone(row)}
-              href={row.site?.url ?? `https://${row.host}`}
-              label={row.host}
-              detail={[
-                siteDetail(row.site),
-                row.cert?.validTo ? row.cert.issuer : null,
-                row.cert?.error,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              value={!row.cert ? "No HTTPS" : days === null ? "None" : days < 0 ? "Expired" : `${days} days`}
-            />
-          );
-        })}
       </ul>
     </Section>
   );
@@ -419,6 +399,13 @@ function MachinePanel({ host, hetzner, now }: { host: Host; hetzner: Hetzner | n
   if (cloud) {
     items.push(["Backups", cloud.backups ? "On" : <span key="b" className="font-medium text-alert-ink">Off</span>]);
     if (cloud.latestImage) items.push([`Last ${cloud.latestImage.kind}`, ago(cloud.latestImage.created, now)]);
+    if (cloud.monthly)
+      items.push([
+        "Cost",
+        <Link key="cost" href="/usage#hetzner" className="underline decoration-foreground/20 underline-offset-4 transition-colors hover:decoration-foreground/60">
+          {formatMoney(cloud.monthly, "EUR")} a month
+        </Link>,
+      ]);
   }
   return (
     <Panel title={host.local ? `This ${host.local.kind}` : "Machine"} icon={ComputerIcon}>
@@ -434,21 +421,15 @@ function MachinePanel({ host, hetzner, now }: { host: Host; hetzner: Hetzner | n
 }
 
 export async function ServerBoard() {
-  const [host, docker, certificates, hetzner, backups, check, uptime] = await Promise.all([
+  const [host, docker, hetzner, backups, check] = await Promise.all([
     readHost(),
     readDocker(),
-    readCertificates().catch(() => null),
     readHetzner(),
     readBackups(),
     readHostStatus(),
-    readUptime().catch(() => null),
   ]);
   const now = host.checkedAt;
-  const issues = byTone([
-    ...machineFindings(host, docker, hetzner, backups, now, check),
-    ...certificateFindings(certificates ?? [], now),
-    ...uptimeFindings(uptime ?? []),
-  ]);
+  const issues = byTone(machineFindings(host, docker, hetzner, backups, now, check));
 
   const summary = [
     host.local ? `Dev on this ${host.local.kind}` : null,
@@ -478,15 +459,13 @@ export async function ServerBoard() {
       }
     >
       <>
-        <Resources host={host} hetzner={hetzner} />
+        <Resources host={host} hetzner={hetzner} now={now} />
         <SystemSection check={check} now={now} />
         <BackupSection backups={backups} hetzner={hetzner} host={host} now={now} />
         <DockerSection docker={docker} />
-        <DomainSection certificates={certificates} uptime={uptime} now={now} />
-        {docker === null && !hetzner && certificates === null && (
+        {docker === null && !hetzner && (
           <p className="px-4 text-[0.8125rem] text-faint">
-            More appears when Docker is reachable (mount /var/run/docker.sock), Dokploy is connected (certificates) or
-            HETZNER_API_TOKEN is set.
+            More appears when Docker is reachable (mount /var/run/docker.sock) or HETZNER_API_TOKEN is set.
           </p>
         )}
       </>
