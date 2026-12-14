@@ -7,14 +7,16 @@ Personal start page and daily organizer at i.nenadmarinkovic.com: today and weat
 - `cli/`: `i`, the dashboard in the terminal: a full-screen app plus plain commands
 - `docs/about.md`: what i is and how the parts fit together
 
-<p>
-  <img src="docs/screenshots/web-today.png" width="49%" alt="The Today page in the web app">
-  <img src="docs/screenshots/web-server.png" width="49%" alt="The Server page with disk, memory, CPU, backups and Docker">
-</p>
-<p>
-  <img src="docs/screenshots/tui-sites.png" width="49%" alt="Sites in the terminal app, with a preview pane">
-  <img src="docs/screenshots/tui-server.png" width="49%" alt="Server health in the terminal app">
-</p>
+<table>
+  <tr>
+    <td><img src="docs/screenshots/web-today.png" alt="The Today page in the web app"></td>
+    <td><img src="docs/screenshots/web-server.png" alt="The Server page with disk, memory, CPU, backups and Docker"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/tui-sites.png" alt="Sites in the terminal app, with a preview pane"></td>
+    <td><img src="docs/screenshots/tui-server.png" alt="Server health in the terminal app"></td>
+  </tr>
+</table>
 
 Screenshots use made-up demo data.
 
