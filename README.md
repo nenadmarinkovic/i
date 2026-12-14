@@ -3,24 +3,20 @@
 Personal start page and daily organizer at i.nenadmarinkovic.com: today and weather, focus time, tasks, notes, mail, the sites and server it all runs on, and what the services behind every project cost.
 
 - `src/`: the Next.js web app
-- `mac/Focus/`: the Mac menu bar app that blocks distracting sites and logs focus sessions
 - `cli/`: `i`, the dashboard in the terminal: a full-screen app plus plain commands
+- `mac/Focus/`: the Mac menu bar app that blocks distracting sites and logs focus sessions
 - `docs/about.md`: what i is and how the parts fit together
+
+Screenshots use made-up demo data.
+
+## Web
 
 <table>
   <tr>
     <td><img src="docs/screenshots/web-today.png" alt="The Today page in the web app"></td>
     <td><img src="docs/screenshots/web-server.png" alt="The Server page with disk, memory, CPU, backups and Docker"></td>
   </tr>
-  <tr>
-    <td><img src="docs/screenshots/tui-sites.png" alt="Sites in the terminal app, with a preview pane"></td>
-    <td><img src="docs/screenshots/tui-server.png" alt="Server health in the terminal app"></td>
-  </tr>
 </table>
-
-Screenshots use made-up demo data.
-
-## Web
 
 ```bash
 npm install
@@ -30,6 +26,72 @@ npm test
 ```
 
 `.env.example` lists every setting. In production the app won't start without `AUTH_SECRET` (32+ characters), `ADMIN_PASSWORD` and `FOCUS_TOKEN`. `TZ` defaults to `Europe/Vienna`. Login pauses after a few wrong passwords; behind a reverse proxy, make sure it sets `X-Forwarded-For`.
+
+## CLI
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/tui-sites.png" alt="Sites in the terminal app, with a preview pane"></td>
+    <td><img src="docs/screenshots/tui-server.png" alt="Server health in the terminal app"></td>
+  </tr>
+</table>
+
+```bash
+cd cli && go install .
+i login
+```
+
+`i login` asks for the server address and the token (`CLI_TOKEN` on the server, made with `openssl rand -hex 32`). It saves them to `~/.config/i/config.json`.
+
+Plain `i` opens a full-screen app with nine sections: Today, Focus, Tasks, Notes, Links, Mail, Sites, Server and Usage. Press 1–9 or Tab to switch, j/k to move, Enter to open, / to filter, r to refresh, ? for every key and q to quit. Notes and Sites show a preview pane next to the list: p hides it, < and > resize it. Narrow terminals get tabs instead of the sidebar. Colors follow the web app: blue for focus and the current selection, orange only for problems. In Tasks, `a` adds, `x` marks done and `e` renames; in Notes, `e` edits in `$EDITOR`; in Focus, ←/→ pick a length and Enter starts.
+
+```text
+i                        full-screen app, opens on Today
+i login                  save the server address and token
+
+i today                  weather, what's due, focus
+i tasks [-d]             open tasks (-d also shows ones finished today)
+i tasks add <text>       add a task: "pay rent fri 9:00 #home !high"
+i tasks done [search]    tick tasks off
+i tasks undo [search]    reopen tasks finished today
+i tasks rm [search] [-y] delete tasks (-y skips the question)
+i notes                  list notes
+i notes show [search]    print a whole note
+i notes add [text]       add a note from text, from stdin or in $EDITOR
+i notes rm [search] [-y] delete a note
+i focus [-w]             focus time today (-w shows a live countdown)
+i focus 25|50|120        start focus on the Mac
+i focus stop             stop focus
+
+i links                  open the app on Links
+i mail                   open the app on Mail
+i sites                  open the app on Sites
+i server                 open the app on Server
+i usage                  open the app on Usage
+```
+
+Short names work too: `i t`, `i n`, `i f`, `i day`, and for the subcommands `a`/`new`, `x`/`check` (done), `reopen` (undo), `delete`/`remove` and `cat`/`open`. `i get tasks` and `i set focus 25` are the same as the plain commands. Without a search, `done`, `undo`, `rm` and `show` let you pick from a list.
+
+`cli/demo.tape` records a GIF of the app with [VHS](https://github.com/charmbracelet/vhs): `brew install vhs`, then `cd cli && vhs demo.tape`.
+
+Every command takes `--json`. When the output is piped, plain `i` prints today as text, and the section commands print their JSON.
+
+## Mac app
+
+```bash
+cd mac/Focus
+./install.sh
+```
+
+`install.sh` builds the app, installs it in `~/Applications`, and sets up the helper that blocks sites. `./build.sh` only builds it.
+
+Connect it to i in `~/Library/Application Support/focus/sync.json`, using the same token as `FOCUS_TOKEN`:
+
+```json
+{ "url": "https://i.nenadmarinkovic.com", "token": "..." }
+```
+
+Without this file the app works on its own and nothing syncs.
 
 ## Backups
 
@@ -89,65 +151,6 @@ The round button at the bottom right opens a chat (Claude) that knows your tasks
 - **Notes** are sticky notes: the first line is the title, they save as you type, and they can be dragged into order. The first eight show on Today.
 - **Goals**: set a daily focus goal and a scroll budget at the bottom of the Focus page.
 - **⌘K** opens a command palette: go to a page, find a note, add a task or note, start focus, switch theme or ask the chat.
-
-## CLI
-
-```bash
-cd cli && go install .
-i login
-```
-
-`i login` asks for the server address and the token (`CLI_TOKEN` on the server, made with `openssl rand -hex 32`). It saves them to `~/.config/i/config.json`.
-
-Plain `i` opens a full-screen app with nine sections: Today, Focus, Tasks, Notes, Links, Mail, Sites, Server and Usage. Press 1–9 or Tab to switch, j/k to move, Enter to open, / to filter, r to refresh, ? for every key and q to quit. Notes and Sites show a preview pane next to the list: p hides it, < and > resize it. Narrow terminals get tabs instead of the sidebar. Colors follow the web app: blue for focus and the current selection, orange only for problems. In Tasks, `a` adds, `x` marks done and `e` renames; in Notes, `e` edits in `$EDITOR`; in Focus, ←/→ pick a length and Enter starts.
-
-```text
-i                        full-screen app, opens on Today
-i login                  save the server address and token
-
-i today                  weather, what's due, focus
-i tasks [-d]             open tasks (-d also shows ones finished today)
-i tasks add <text>       add a task: "pay rent fri 9:00 #home !high"
-i tasks done [search]    tick tasks off
-i tasks undo [search]    reopen tasks finished today
-i tasks rm [search] [-y] delete tasks (-y skips the question)
-i notes                  list notes
-i notes show [search]    print a whole note
-i notes add [text]       add a note from text, from stdin or in $EDITOR
-i notes rm [search] [-y] delete a note
-i focus [-w]             focus time today (-w shows a live countdown)
-i focus 25|50|120        start focus on the Mac
-i focus stop             stop focus
-
-i links                  open the app on Links
-i mail                   open the app on Mail
-i sites                  open the app on Sites
-i server                 open the app on Server
-i usage                  open the app on Usage
-```
-
-Short names work too: `i t`, `i n`, `i f`, `i day`, and for the subcommands `a`/`new`, `x`/`check` (done), `reopen` (undo), `delete`/`remove` and `cat`/`open`. `i get tasks` and `i set focus 25` are the same as the plain commands. Without a search, `done`, `undo`, `rm` and `show` let you pick from a list.
-
-`cli/demo.tape` records a GIF of the app with [VHS](https://github.com/charmbracelet/vhs): `brew install vhs`, then `cd cli && vhs demo.tape`.
-
-Every command takes `--json`. When the output is piped, plain `i` prints today as text, and the section commands print their JSON.
-
-## Mac app
-
-```bash
-cd mac/Focus
-./install.sh
-```
-
-`install.sh` builds the app, installs it in `~/Applications`, and sets up the helper that blocks sites. `./build.sh` only builds it.
-
-Connect it to i in `~/Library/Application Support/focus/sync.json`, using the same token as `FOCUS_TOKEN`:
-
-```json
-{ "url": "https://i.nenadmarinkovic.com", "token": "..." }
-```
-
-Without this file the app works on its own and nothing syncs.
 
 ## Scroll
 
