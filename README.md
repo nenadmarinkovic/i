@@ -62,25 +62,9 @@ Anything past a limit turns orange and appears in the summary at the top, for ex
 
 ## Usage
 
-`/usage` shows what the paid services behind your projects cost and how much is left, so a project doesn't stop working because a credit ran out. Each service appears once its key is set, and a service without a key shows which variable to set. These keys are only for reading usage; the projects keep their own.
+`/usage` shows what the paid services behind your projects cost and how much is left, so nothing stops working because a credit ran out. Each service appears once its key is set; `.env.example` lists the keys and the optional limits that turn on warnings. These keys are only for reading usage.
 
-| Service | Shows | Set | Warns |
-| --- | --- | --- | --- |
-| Claude | Spending this month, per day, per model and per API key, and where the month is heading | `ANTHROPIC_ADMIN_KEY` | `CLAUDE_BUDGET` (dollars a month): at 80%, or when the month is heading over |
-| ElevenLabs | Characters used of the plan, and when they reset | `ELEVENLABS_API_KEY` | At 80% |
-| Deepgram | Credit left per project | `DEEPGRAM_API_KEY` | Under `DEEPGRAM_LOW` dollars (default 5) |
-| Brevo | Email and SMS credits left | `BREVO_API_KEY` | Under `BREVO_LOW` email credits (default 100) |
-| Migadu | Mail sent and received today and storage, per domain | `MIGADU_API_KEY` | `MIGADU_DAILY_OUT`, `MIGADU_DAILY_IN`: at 80% |
-| Stripe | Active subscriptions, monthly recurring revenue and balance (income, not cost) | `STRIPE_API_KEY` | — |
-| Hetzner | Traffic this month and the server's monthly price | `HETZNER_API_TOKEN` | At 80% of included traffic |
-
-- **Claude** needs an Admin API key (`sk-ant-admin…`) from the Claude Console; a normal key is refused. Every project's spending shows as long as its key is in the same Console organization. Name keys after their project in the Console, because that name is what the page shows. The data runs a few hours behind.
-- **Migadu** logs in with the account email from `MIGADU_USER`, or `MAIL_USER` when that's the same address. Create the key under My Account → API Keys. All domains are checked unless `MIGADU_DOMAINS` lists some, comma-separated. The API doesn't know the plan, so the daily limits have to be set by hand.
-- **Stripe** only needs a restricted key with read access to balance and subscriptions. Monthly recurring revenue is before discounts and fees.
-
-Results are cached for an hour (Migadu for 15 minutes), the page reloads itself every 15 minutes, and Refresh fetches everything again. Warnings appear under Needs attention on the page, as pills on Today and as a badge on Usage in the menu. A service that can't be reached shows as a warning too.
-
-Mistral, Groq, Gladia, fal, Bunny Stream, Google Maps and Mapbox have no usage API worth using, so they're listed as links to their dashboards.
+Results are cached for up to an hour, the page reloads itself every 15 minutes, and Refresh fetches everything again. Warnings appear under Needs attention on the page, as pills on Today and as a badge on Usage in the menu. A service that can't be reached shows as a warning too. Services without a usage API are listed as links to their dashboards.
 
 ## Chat
 
