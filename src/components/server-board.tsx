@@ -42,7 +42,6 @@ import {
   offsiteTone,
   swapTone,
   trafficTone,
-  unusedDocker,
   type Finding,
 } from "@/lib/ops-findings";
 import { forecastMonth, formatMoney } from "@/lib/usage-parse";
@@ -341,12 +340,24 @@ function containerProblem(c: {
   status: string;
   exit: number | null;
 }) {
-  if (c.state === "restarting") return "Restarting";
-  if (c.status.includes("(unhealthy)")) return "Unhealthy";
-  return `Exit ${c.exit}`;
+  if (c.state === "restarting")
+    return {
+      value: "Crash loop",
+      detail: "Keeps crashing on start, Docker keeps trying again",
+    };
+  if (c.status.includes("(unhealthy)"))
+    return {
+      value: "Unhealthy",
+      detail: "Running, but its own health check says it isn't working",
+    };
+  const when = /\)\s+(.+)$/.exec(c.status)?.[1]?.toLowerCase();
+  return {
+    value: "Stopped",
+    detail: `Stopped with an error${when ? ` ${when}` : ""} and nothing has taken its place · exit code ${c.exit}`,
+  };
 }
 
-function DockerSection({ docker }: { docker: Docker | null }) {
+function DockerSection({ docker, now }: { docker: Docker | null; now: number }) {
   if (docker === null) return null;
   if (!docker.ok)
     return (
@@ -361,45 +372,52 @@ function DockerSection({ docker }: { docker: Docker | null }) {
         </ul>
       </Section>
     );
+  const unusedImages = docker.images?.reclaimable ?? 0;
+  const unusedCache = docker.buildCache?.reclaimable ?? 0;
   return (
     <Section
       id="docker"
       title="Docker"
-      note={
+      note={`Your apps and databases${
         docker.snapshotAt === null
-          ? `${docker.running} running`
-          : `${docker.running} running · as of ${format(docker.snapshotAt, "HH:mm")}`
-      }
+          ? ""
+          : ` · checked ${ago(new Date(docker.snapshotAt).toISOString(), now)}`
+      }`}
     >
       <ul className="flex flex-col">
-        {docker.problems.map((c, i) => (
-          <Line
-            key={`${c.name}-${i}`}
-            tone="bad"
-            label={c.name}
-            detail={c.status}
-            value={containerProblem(c)}
-          />
-        ))}
-        {docker.problems.length === 0 && (
-          <Line
-            label="Containers"
-            detail="None restarting, unhealthy or crashed today"
-            value={`${docker.running} running`}
-          />
-        )}
+        {docker.problems.map((c, i) => {
+          const problem = containerProblem(c);
+          return (
+            <Line
+              key={`${c.name}-${i}`}
+              tone="bad"
+              label={c.name}
+              detail={problem.detail}
+              value={problem.value}
+            />
+          );
+        })}
+        <Line
+          label="Containers"
+          detail={
+            docker.problems.length === 0
+              ? "Each app and database runs in its own container, none crashed today"
+              : "Each app and database runs in its own container"
+          }
+          value={`${docker.running} running`}
+        />
         {docker.images && (
           <Line
             tone={dockerUnusedTone(docker)}
             label="Images"
             detail={
-              docker.images.reclaimable >= PRUNE_HINT ? (
+              unusedImages >= PRUNE_HINT ? (
                 <>
-                  {formatBytes(unusedDocker(docker))} unused ·{" "}
+                  {formatBytes(unusedImages)} is from old deploys and can go ·{" "}
                   <Code>docker image prune -a</Code>
                 </>
               ) : (
-                plural(docker.images.count, "image")
+                `${plural(docker.images.count, "saved app version")}, each deploy adds one`
               )
             }
             value={formatBytes(docker.images.size)}
@@ -409,12 +427,14 @@ function DockerSection({ docker }: { docker: Docker | null }) {
           <Line
             label="Build cache"
             detail={
-              docker.buildCache.reclaimable >= PRUNE_HINT ? (
+              unusedCache >= PRUNE_HINT ? (
                 <>
-                  {formatBytes(docker.buildCache.reclaimable)} can go ·{" "}
+                  {formatBytes(unusedCache)} left over from builds can go ·{" "}
                   <Code>docker builder prune</Code>
                 </>
-              ) : undefined
+              ) : (
+                "Leftovers from building apps, safe to clear any time"
+              )
             }
             value={formatBytes(docker.buildCache.size)}
           />
@@ -622,17 +642,6 @@ function MachinePanel({
         `Last ${cloud.latestImage.kind}`,
         ago(cloud.latestImage.created, now),
       ]);
-    if (cloud.monthly)
-      items.push([
-        "Cost",
-        <Link
-          key="cost"
-          href="/usage#hetzner"
-          className="underline decoration-foreground/20 underline-offset-4 transition-colors hover:decoration-foreground/60"
-        >
-          {formatMoney(cloud.monthly, "EUR")} a month
-        </Link>,
-      ]);
   }
   return (
     <Panel
@@ -704,7 +713,7 @@ export async function ServerBoard() {
           host={host}
           now={now}
         />
-        <DockerSection docker={docker} />
+        <DockerSection docker={docker} now={now} />
         {docker === null && !hetzner && (
           <p className="px-4 text-[0.8125rem] text-faint">
             More appears when the host check runs on the server or

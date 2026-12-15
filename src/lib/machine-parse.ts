@@ -191,6 +191,7 @@ export type Container = {
   status: string;
   exit: number | null;
   created: number;
+  image: string | null;
 };
 
 export type Docker =
@@ -209,6 +210,7 @@ export type RawContainer = {
   State?: string;
   Status?: string;
   Created?: number;
+  ImageID?: string;
   Labels?: Record<string, string>;
 };
 
@@ -242,7 +244,18 @@ export function summarizeDocker(
     status: c.Status ?? "",
     exit: exitCode(c.Status ?? ""),
     created: (c.Created ?? 0) * 1000,
+    image: c.ImageID ?? null,
   }));
+  const replaced = (c: Container) =>
+    c.image !== null &&
+    list.some(
+      (other) =>
+        other.name === c.name &&
+        other.state === "running" &&
+        other.created > c.created &&
+        other.image !== null &&
+        other.image !== c.image,
+    );
   const problems = list.filter(
     (c) =>
       c.state === "restarting" ||
@@ -250,7 +263,8 @@ export function summarizeDocker(
       (c.state === "exited" &&
         c.exit !== null &&
         !STOPPED_ON_PURPOSE.has(c.exit) &&
-        now - c.created < 86_400_000),
+        now - c.created < 86_400_000 &&
+        !replaced(c)),
   );
   const images = df?.Images
     ? {

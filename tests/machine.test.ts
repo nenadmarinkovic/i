@@ -160,6 +160,37 @@ describe("docker", () => {
     assert.equal(docker.images, null);
   });
 
+  it("ignores containers replaced by a deploy but not crashes on the same image", () => {
+    const app = (state: string, status: string, hoursAgo: number, image: string) => ({
+      Labels: { "com.docker.swarm.service.name": "app" },
+      State: state,
+      Status: status,
+      Created: created(hoursAgo),
+      ImageID: image,
+    });
+    const deployed = summarizeDocker(
+      [
+        app("running", "Up 1 hour", 1, "sha256:new"),
+        app("exited", "Exited (1) 1 hour ago", 3, "sha256:old"),
+        app("exited", "Exited (1) 3 hours ago", 4, "sha256:older"),
+      ],
+      null,
+      now,
+    );
+    assert.ok(deployed.ok && deployed.problems.length === 0);
+    const crashed = summarizeDocker(
+      [
+        app("running", "Up 5 minutes", 0.1, "sha256:same"),
+        app("exited", "Exited (1) 5 minutes ago", 2, "sha256:same"),
+      ],
+      null,
+      now,
+    );
+    assert.ok(crashed.ok && crashed.problems.length === 1);
+    const down = summarizeDocker([app("exited", "Exited (1) 1 hour ago", 2, "sha256:old")], null, now);
+    assert.ok(down.ok && down.problems.length === 1);
+  });
+
   it("counts unused images and build cache", () => {
     const docker = summarizeDocker(
       [],
