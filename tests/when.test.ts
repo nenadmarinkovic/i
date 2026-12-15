@@ -52,6 +52,13 @@ describe("parseWhen", () => {
     assert.equal(parseWhen("Lunch at 12", now).day, "2026-12-11");
   });
 
+  it("uses the fallback day when the text names no date", () => {
+    assert.equal(parseWhen("Coffee 8:00", now, "2026-12-20").day, "2026-12-20");
+    assert.equal(parseWhen("Stretch daily", now, "2026-12-20").day, "2026-12-20");
+    assert.equal(parseWhen("Call bank tomorrow 9:30", now, "2026-12-20").day, "2026-12-12");
+    assert.equal(parseWhen("Call bank", now, "2026-12-20").day, null);
+  });
+
   it("reads am/pm and noon", () => {
     assert.equal(parseWhen("Meet 3pm", now).time, "15:00");
     assert.equal(parseWhen("Meet 12am", now).time, "00:00");

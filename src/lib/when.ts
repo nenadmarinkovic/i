@@ -63,7 +63,7 @@ function clock(hours: number, minutes: number, meridiem?: string) {
   return `${pad(h)}:${pad(minutes)}`;
 }
 
-export function parseWhen(input: string, now: Date): When {
+export function parseWhen(input: string, now: Date, fallback: string | null = null): When {
   let text = ` ${input} `;
   let day = null as string | null;
   let time = null as string | null;
@@ -141,8 +141,8 @@ export function parseWhen(input: string, now: Date): When {
   if (!time) take("(noon)", () => !!(time = "12:00"));
   if (!time) take("(?:at)\\s+(\\d{1,2})", (m) => !!(time = clock(Number(m[1]), 0)));
 
-  if (time && !day) day = time > hm(now) ? localDay(now) : localDay(addDays(now, 1));
-  if (repeat && !day) day = localDay(now);
+  if (time && !day) day = fallback ?? (time > hm(now) ? localDay(now) : localDay(addDays(now, 1)));
+  if (repeat && !day) day = fallback ?? localDay(now);
   if (repeat && day === localDay(now) && time && time <= hm(now)) day = nextDue(day, repeat, localDay(now));
 
   return { text: text.replace(/\s+/g, " ").trim().replace(/[\s,]+$/, ""), day, time, repeat };

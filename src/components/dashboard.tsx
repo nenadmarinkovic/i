@@ -20,7 +20,7 @@ import { focusStreak, goals } from "@/lib/goals";
 import { notes } from "@/lib/notes";
 import { SITES, scrollSince, type Site } from "@/lib/scroll";
 import { rankTasks } from "@/lib/task-order";
-import { projects, tasks } from "@/lib/tasks";
+import { datedTasks, projects, tasks } from "@/lib/tasks";
 import { cn } from "@/lib/utils";
 import { minutesWithin, week } from "@/lib/week";
 import { clockNow } from "@/lib/when";
@@ -244,7 +244,8 @@ export async function Dashboard({
         <div className="surface-soft p-6 md:max-lg:row-span-2 md:max-lg:flex md:max-lg:flex-col md:max-lg:justify-center">
           <TimeCard
             today={today}
-            due={[...new Set(openTasks.flatMap((t) => (t.day ? [t.day] : [])))]}
+            tasks={datedTasks(`${now.getFullYear() - 1}${today.slice(4)}`)}
+            projects={projects()}
           />
         </div>
         <div className="surface-soft flex flex-col gap-5 p-6 md:max-lg:justify-between">

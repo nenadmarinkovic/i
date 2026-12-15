@@ -21,6 +21,48 @@ const SHORTCUT = "n";
 
 export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean; projects?: string[] }) {
   const [open, setOpen] = useState(false);
+
+  useShortcut(SHORTCUT, () => setOpen(true));
+
+  return (
+    <>
+      {compact ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setOpen(true)}
+          aria-label="New task"
+          className="h-8 gap-1.5 rounded-full bg-tint pr-3.5 pl-3 text-[0.8125rem] text-foreground transition-[background-color,scale] duration-200 hover:bg-tint-strong active:scale-[0.96]"
+        >
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.25} className="size-3.5 text-live-ink" />
+          Add
+        </Button>
+      ) : (
+        <Button
+          size="lg"
+          onClick={() => setOpen(true)}
+          className="h-11 gap-2 rounded-full pr-5 pl-4 text-[0.9375rem] transition-[background-color,scale] duration-200 hover:bg-primary/85 active:scale-[0.97]"
+        >
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4.5" />
+          New task
+        </Button>
+      )}
+      <TaskDialog open={open} onOpenChange={setOpen} projects={projects} />
+    </>
+  );
+}
+
+export function TaskDialog({
+  open,
+  onOpenChange,
+  projects = [],
+  presetDay = null,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  projects?: string[];
+  presetDay?: string | null;
+}) {
   const [text, setText] = useState("");
   const [day, setDay] = useState<string | null | undefined>(undefined);
   const [time, setTime] = useState<string | null | undefined>(undefined);
@@ -30,8 +72,6 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
   const [added, setAdded] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useShortcut(SHORTCUT, () => setOpen(true));
 
   function reset() {
     setText("");
@@ -47,7 +87,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
       reset();
       setAdded(null);
     }
-    setOpen(value);
+    onOpenChange(value);
   }
 
   const now = new Date();
@@ -72,11 +112,11 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
         (known.length > 0 && name.toLowerCase() === typing.replace(/[_-]+/g, " ").toLowerCase() ? guess : undefined) ??
         name);
   const flagged = parsePriority(tagged.text);
-  const when = parseWhen(flagged.text, now);
+  const when = parseWhen(flagged.text, now, presetDay);
   const trimmed = (when.text || tagged.text).trim();
 
   const values = {
-    day: day !== undefined ? day : when.day,
+    day: day !== undefined ? day : (when.day ?? presetDay),
     time: time !== undefined ? time : when.time,
     repeat: repeat !== undefined ? repeat : when.repeat,
     priority: priority ?? flagged.priority ?? 0,
@@ -96,7 +136,7 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
         setAdded(label);
         inputRef.current?.focus();
       } else {
-        setOpen(false);
+        onOpenChange(false);
         setAdded(null);
       }
     });
@@ -109,27 +149,6 @@ export function QuickAdd({ compact = false, projects = [] }: { compact?: boolean
 
   return (
     <Dialog open={open} onOpenChange={show}>
-      {compact ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => show(true)}
-          aria-label="New task"
-          className="h-8 gap-1.5 rounded-full bg-tint pr-3.5 pl-3 text-[0.8125rem] text-foreground transition-[background-color,scale] duration-200 hover:bg-tint-strong active:scale-[0.96]"
-        >
-          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.25} className="size-3.5 text-live-ink" />
-          Add
-        </Button>
-      ) : (
-      <Button
-        size="lg"
-        onClick={() => show(true)}
-        className="h-11 gap-2 rounded-full pr-5 pl-4 text-[0.9375rem] transition-[background-color,scale] duration-200 hover:bg-primary/85 active:scale-[0.97]"
-      >
-        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4.5" />
-        New task
-      </Button>
-      )}
       <DialogContent
         showCloseButton={false}
         className="gap-0 overflow-hidden p-0 sm:top-[22%] sm:max-w-2xl sm:translate-y-0"

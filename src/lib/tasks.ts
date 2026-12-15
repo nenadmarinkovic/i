@@ -32,6 +32,19 @@ export function tasks(doneSince: Date): Task[] {
   }));
 }
 
+const dated = db.prepare(`
+  SELECT id, text, due_day AS day, due_time AS time, done_at IS NOT NULL AS done FROM tasks
+  WHERE due_day >= ?
+  ORDER BY due_day, due_time IS NULL, due_time, created_at
+`);
+
+export function datedTasks(from: string) {
+  return (dated.all(from) as Array<{ id: string; text: string; day: string; time: string | null; done: number }>).map((row) => ({
+    ...row,
+    done: row.done === 1,
+  }));
+}
+
 const insert = db.prepare(
   "INSERT INTO tasks (id, text, due_day, due_time, repeat, priority, project, anchor_day, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 );
