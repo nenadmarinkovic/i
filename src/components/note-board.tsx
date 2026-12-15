@@ -108,7 +108,7 @@ export function Sticky({
           <motion.span
             layoutId={linked ? `note-title-${note.id}` : undefined}
             layoutCrossfade={false}
-            layout="position"
+            layout={sorting.active ? false : "position"}
             transition={MORPH}
             className={cn(
               "font-medium text-pretty wrap-break-word",
@@ -124,7 +124,7 @@ export function Sticky({
           <motion.span
             layoutId={linked ? `note-body-${note.id}` : undefined}
             layoutCrossfade={false}
-            layout="position"
+            layout={sorting.active ? false : "position"}
             transition={MORPH}
             className={cn(
               "font-normal leading-relaxed whitespace-pre-line wrap-break-word",
