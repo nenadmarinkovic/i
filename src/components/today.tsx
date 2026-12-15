@@ -1,10 +1,9 @@
 import { UmbrellaIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { connection } from "next/server";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Clock } from "@/components/clock";
-import { ambient } from "@/lib/ambient";
 import { skyIcon } from "@/lib/sky";
 import { cn } from "@/lib/utils";
 import { PLACE, rainNote, weather } from "@/lib/weather";
@@ -38,7 +37,6 @@ export async function Today({
   });
 
   const rain = forecast ? rainNote(forecast, now) : null;
-  const tint = ambient(forecast, now);
   const stats = forecast
     ? [
         { label: "High", value: `${forecast.high}°` },
@@ -50,7 +48,6 @@ export async function Today({
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-6", centered && "items-center text-center")}>
-      {tint && <div aria-hidden className="ambient" style={{ "--ambient": tint } as CSSProperties} />}
       <div className={cn("flex min-w-0 items-center gap-12", centered ? "justify-center" : "justify-between")}>
         <div className={cn("flex min-w-0 flex-col gap-6", centered && "items-center")}>
           <div className="flex min-w-0 flex-col gap-2.5">

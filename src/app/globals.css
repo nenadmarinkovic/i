@@ -727,32 +727,3 @@ select:-webkit-autofill {
     animation: none;
   }
 }
-
-.ambient {
-  display: none;
-}
-
-.dark .ambient {
-  display: block;
-  position: fixed;
-  inset: 0 0 auto 0;
-  z-index: -1;
-  height: 70svh;
-  pointer-events: none;
-  background:
-    radial-gradient(60% 80% at 12% -10%, color-mix(in oklab, var(--ambient) 18%, transparent), transparent 70%),
-    radial-gradient(50% 60% at 95% -20%, color-mix(in oklab, var(--ambient) 10%, transparent), transparent 70%);
-  animation: ambient-in 1.6s ease-out both;
-}
-
-@keyframes ambient-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-contrast: more) {
-  .dark .ambient {
-    display: none;
-  }
-}
