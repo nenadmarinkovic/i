@@ -1,7 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
+
+const ENTER = { "nav-forward": "nav-forward", "nav-back": "nav-back", default: "page-in" };
+const EXIT = { "nav-forward": "nav-forward", "nav-back": "nav-back", default: "page-out" };
 
 export function PageTransition({
   className,
@@ -12,11 +15,8 @@ export function PageTransition({
 }) {
   const pathname = usePathname();
   return (
-    <div
-      key={pathname}
-      className={`animate-in fade-in slide-in-from-bottom-1 duration-300 ease-out motion-reduce:animate-none ${className ?? ""}`}
-    >
-      {children}
-    </div>
+    <ViewTransition key={pathname} enter={ENTER} exit={EXIT} default="none">
+      <div className={`page-fallback ${className ?? ""}`}>{children}</div>
+    </ViewTransition>
   );
 }

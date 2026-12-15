@@ -643,3 +643,116 @@ select:-webkit-autofill {
   caret-color: var(--foreground);
   transition: background-color 100000s ease-out 0s;
 }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(.nav-forward),
+::view-transition-old(.nav-back),
+::view-transition-old(.page-out) {
+  animation: 150ms ease-in both vt-fade reverse, 220ms var(--ease-mac) both vt-shift reverse;
+}
+
+::view-transition-old(.nav-forward) {
+  --vt-x: -24px;
+  --vt-y: 0px;
+}
+
+::view-transition-old(.nav-back) {
+  --vt-x: 24px;
+  --vt-y: 0px;
+}
+
+::view-transition-old(.page-out) {
+  --vt-x: 0px;
+  --vt-y: -6px;
+}
+
+::view-transition-new(.nav-forward),
+::view-transition-new(.nav-back),
+::view-transition-new(.page-in) {
+  animation: 240ms ease-out 90ms both vt-fade, 420ms var(--ease-mac) both vt-shift;
+}
+
+::view-transition-new(.nav-forward) {
+  --vt-x: 32px;
+  --vt-y: 0px;
+}
+
+::view-transition-new(.nav-back) {
+  --vt-x: -32px;
+  --vt-y: 0px;
+}
+
+::view-transition-new(.page-in) {
+  --vt-x: 0px;
+  --vt-y: 8px;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes vt-shift {
+  from {
+    transform: translate(var(--vt-x), var(--vt-y));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@supports not (view-transition-name: none) {
+  .page-fallback {
+    animation: login-rise 300ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .page-fallback {
+    animation: none;
+  }
+}
+
+.ambient {
+  display: none;
+}
+
+.dark .ambient {
+  display: block;
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: -1;
+  height: 70svh;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 80% at 12% -10%, color-mix(in oklab, var(--ambient) 18%, transparent), transparent 70%),
+    radial-gradient(50% 60% at 95% -20%, color-mix(in oklab, var(--ambient) 10%, transparent), transparent 70%);
+  animation: ambient-in 1.6s ease-out both;
+}
+
+@keyframes ambient-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .dark .ambient {
+    display: none;
+  }
+}

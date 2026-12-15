@@ -47,6 +47,11 @@ const ICONS: Record<NavHref, IconSvgElement> = {
 
 const OPS: NavHref[] = ["/sites", "/server", "/usage"];
 
+export function navDirection(from: string, to: string) {
+  const index = (path: string) => NAV.findIndex((item) => isCurrent(item.href, path));
+  return index(to) < index(from) ? "nav-back" : "nav-forward";
+}
+
 function isCurrent(href: NavHref, pathname: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -74,10 +79,10 @@ function BadgeLabel({ badge, current }: { badge: NavBadge; current: boolean }) {
   );
 }
 
-function MenuItem({ item, badge, current }: { item: (typeof NAV)[number]; badge?: NavBadge; current: boolean }) {
+function MenuItem({ item, badge, current, from }: { item: (typeof NAV)[number]; badge?: NavBadge; current: boolean; from: string }) {
   return (
     <DropdownMenuItem
-      render={<Link href={item.href} aria-current={current ? "page" : undefined} />}
+      render={<Link href={item.href} transitionTypes={[navDirection(from, item.href)]} aria-current={current ? "page" : undefined} />}
       className={cn(
         "h-10 cursor-pointer gap-3 rounded-xl px-2.5 text-[0.9375rem] focus:bg-tint",
         current && "bg-tint font-medium",
@@ -128,14 +133,14 @@ function CompactNav({ badges, pathname }: { badges: Badges; pathname: string }) 
       >
         <DropdownMenuGroup>
           {personal.map((item) => (
-            <MenuItem key={item.href} item={item} badge={badges[item.href]} current={item.href === current?.href} />
+            <MenuItem key={item.href} item={item} badge={badges[item.href]} current={item.href === current?.href} from={pathname} />
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator className="mx-2.5 my-2 bg-border/70" />
         <DropdownMenuGroup>
           <DropdownMenuLabel className="px-2.5 pt-1 pb-1.5 text-xs font-normal text-faint">Ops</DropdownMenuLabel>
           {ops.map((item) => (
-            <MenuItem key={item.href} item={item} badge={badges[item.href]} current={item.href === current?.href} />
+            <MenuItem key={item.href} item={item} badge={badges[item.href]} current={item.href === current?.href} from={pathname} />
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator className="mx-2.5 my-2 bg-border/70" />
@@ -172,6 +177,7 @@ export function NavMenu({ badges = {} }: { badges?: Badges }) {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  transitionTypes={[navDirection(pathname, item.href)]}
                   aria-current={current ? "page" : undefined}
                   className={cn(
                     "group/link relative isolate flex h-8 items-center gap-2 rounded-full px-3 text-sm whitespace-nowrap outline-none transition-[background-color,color,opacity] duration-200 focus-visible:ring-3 focus-visible:ring-ring/35 active:opacity-70",
