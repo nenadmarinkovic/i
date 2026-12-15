@@ -17,7 +17,7 @@ Across every page: **⌘K** to jump anywhere, find a note or bookmark, add a tas
 
 ## Around it
 
-- **Focus (Mac)**: starts and stops focus sessions, shows the countdown in the menu bar, blocks sites through a root helper that edits a managed section of `/etc/hosts`, logs sessions and sends them to i. It also measures **Scroll**, time spent on X, Reddit and N1, by checking the front browser window every few seconds while you are active. Due tasks and new mail arrive as macOS notifications through it.
+- **Focus (Mac)**: starts and stops focus sessions, shows the countdown in the menu bar, blocks sites through a root helper that edits a managed section of `/etc/hosts`, logs sessions and sends them to i. It also measures **Scroll**, time spent on X, Reddit, N1 and Bluesky, by checking the front browser window every few seconds while you are active. Due tasks and new mail arrive as macOS notifications through it.
 - **i Bookmarks (Chrome extension)**: in `extension/`, sends Chrome bookmarks to i whenever they change, one way, using `BOOKMARKS_TOKEN`.
 - **`i` CLI (Go)**: the same tasks, notes and focus from the terminal.
 

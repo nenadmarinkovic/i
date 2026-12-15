@@ -7,6 +7,7 @@ enum SocialSite {
         ("twitter.com", "x.com"),
         ("reddit.com", "reddit.com"),
         ("n1info.com", "n1info.com"),
+        ("bsky.app", "bsky.app"),
     ]
 
     static func site(forHost host: String) -> String? {
@@ -18,6 +19,7 @@ enum SocialSite {
         if title.range(of: #"(^|\s)/ X$|\son X: "#, options: .regularExpression) != nil { return "x.com" }
         if title.range(of: #"^Reddit - |(^|[\s:])r/[A-Za-z0-9_]+"#, options: .regularExpression) != nil { return "reddit.com" }
         if title.range(of: #"(^|\s[-|–—]\s)N1( Info)?($|\s[-|–—]\s)"#, options: .regularExpression) != nil { return "n1info.com" }
+        if title.range(of: #"(^|\s[-|–—]\s)Bluesky$|\son Bluesky(:\s|$)"#, options: .regularExpression) != nil { return "bsky.app" }
         return nil
     }
 }

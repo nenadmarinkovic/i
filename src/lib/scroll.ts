@@ -7,6 +7,7 @@ export const SITES = {
   "x.com": "X",
   "reddit.com": "Reddit",
   "n1info.com": "N1",
+  "bsky.app": "Bluesky",
 } as const;
 
 export type Site = keyof typeof SITES;

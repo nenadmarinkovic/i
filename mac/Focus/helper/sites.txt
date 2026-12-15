@@ -10,3 +10,5 @@ old.reddit.com
 new.reddit.com
 n1info.com
 www.n1info.com
+bsky.app
+www.bsky.app
