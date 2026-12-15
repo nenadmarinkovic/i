@@ -13,7 +13,15 @@ export function Colophon() {
 
   return (
     <p className="text-xs text-foreground/55">
-      Nenad’s Dashboard
+      {"Nenad’s "}
+      <a
+        href="https://github.com/nenadmarinkovic/i"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="transition-colors hover:text-foreground"
+      >
+        open-source dashboard
+      </a>
       {year ? ` · © ${year}` : ""}
     </p>
   );
