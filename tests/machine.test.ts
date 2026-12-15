@@ -16,7 +16,9 @@ import {
   parseMeminfo,
   parseSwapUsage,
   parseVmStat,
+  parseDockerSnapshot,
   sameDisk,
+  summarizeDocker,
   worst,
 } from "@/lib/machine-parse";
 
@@ -114,5 +116,70 @@ describe("backups", () => {
     assert.ok(backupDue(null, now));
     assert.ok(!backupDue(now - 3 * 3_600_000, now));
     assert.ok(backupDue(now - 24 * 3_600_000, now));
+  });
+});
+
+describe("docker", () => {
+  const now = Date.parse("2026-12-15T09:00:00Z");
+  const created = (hoursAgo: number) => Math.floor((now - hoursAgo * 3_600_000) / 1000);
+
+  it("reads the host check snapshot", () => {
+    const snap = parseDockerSnapshot(
+      JSON.stringify({ checkedAt: "2026-12-15T08:30:00Z", containers: [{ State: "running" }], df: null }),
+    );
+    assert.equal(snap?.checkedAt, Date.parse("2026-12-15T08:30:00Z"));
+    assert.equal(snap?.containers.length, 1);
+    assert.equal(snap?.df, null);
+    assert.equal(parseDockerSnapshot("{"), null);
+    assert.equal(parseDockerSnapshot(JSON.stringify({ checkedAt: "x", containers: [] })), null);
+    assert.equal(parseDockerSnapshot(JSON.stringify({ checkedAt: "2026-12-15T08:30:00Z", containers: {} })), null);
+  });
+
+  it("flags crashes from today but not old or deliberate stops", () => {
+    const docker = summarizeDocker(
+      [
+        { Names: ["/web"], State: "running", Status: "Up 2 days", Created: created(48) },
+        { Labels: { "com.docker.swarm.service.name": "nomos" }, State: "exited", Status: "Exited (1) 3 hours ago", Created: created(4) },
+        { Names: ["/old"], State: "exited", Status: "Exited (1) 3 days ago", Created: created(80) },
+        { Names: ["/stopped"], State: "exited", Status: "Exited (137) 1 hour ago", Created: created(2) },
+        { Names: ["/loop"], State: "restarting", Status: "Restarting (1) 5 seconds ago", Created: created(1) },
+        { Names: ["/sick"], State: "running", Status: "Up 1 hour (unhealthy)", Created: created(1) },
+      ],
+      null,
+      now,
+      now - 1_800_000,
+    );
+    assert.ok(docker.ok);
+    if (!docker.ok) return;
+    assert.equal(docker.running, 2);
+    assert.deepEqual(
+      docker.problems.map((c) => c.name),
+      ["nomos", "loop", "sick"],
+    );
+    assert.equal(docker.snapshotAt, now - 1_800_000);
+    assert.equal(docker.images, null);
+  });
+
+  it("counts unused images and build cache", () => {
+    const docker = summarizeDocker(
+      [],
+      {
+        LayersSize: 900,
+        Images: [
+          { Size: 500, SharedSize: 100, Containers: 0 },
+          { Size: 400, SharedSize: 0, Containers: 1 },
+        ],
+        BuildCache: [
+          { Size: 50, InUse: false, Shared: false },
+          { Size: 70, InUse: true, Shared: false },
+        ],
+      },
+      now,
+    );
+    assert.ok(docker.ok);
+    if (!docker.ok) return;
+    assert.deepEqual(docker.images, { count: 2, size: 900, reclaimable: 400 });
+    assert.deepEqual(docker.buildCache, { size: 120, reclaimable: 50 });
+    assert.equal(docker.snapshotAt, null);
   });
 });

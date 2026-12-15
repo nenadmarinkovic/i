@@ -49,7 +49,7 @@ export async function serverStatus(): Promise<string> {
       : `Database backups: none found in ${backups.dir}.`,
   );
 
-  if (docker === null) lines.push("Docker: not connected (socket not mounted).");
+  if (docker === null) lines.push("Docker: not connected (no host check snapshot or socket).");
   else if (!docker.ok) lines.push(`Docker: unreachable (${docker.error}).`);
   else {
     lines.push(`Docker: ${docker.running} containers running.`);

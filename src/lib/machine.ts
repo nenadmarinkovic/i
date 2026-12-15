@@ -16,15 +16,19 @@ import type { DokployService } from "@/lib/dokploy";
 import {
   cpuBusy,
   cpuTimes,
-  exitCode,
   isBackupFile,
+  parseDockerSnapshot,
   parseHostStatus,
   parseMeminfo,
   parsePressure,
   parseSwapUsage,
   parseVmStat,
   sameDisk,
+  summarizeDocker,
+  type Docker,
   type HostStatus,
+  type RawContainer,
+  type RawDf,
 } from "@/lib/machine-parse";
 
 const run = promisify(execFile);
@@ -48,23 +52,7 @@ export type Host = {
   local: { kind: "Mac" | "computer" } | null;
 };
 
-export type Container = {
-  name: string;
-  state: string;
-  status: string;
-  exit: number | null;
-  created: number;
-};
-
-export type Docker =
-  | {
-      ok: true;
-      running: number;
-      problems: Container[];
-      images: { size: number; reclaimable: number; count: number } | null;
-      buildCache: { size: number; reclaimable: number } | null;
-    }
-  | { ok: false; error: string };
+export type { Container, Docker } from "@/lib/machine-parse";
 
 export type Certificate = {
   host: string;
@@ -220,83 +208,43 @@ function dockerGet<T>(socketPath: string, path: string): Promise<T> {
   });
 }
 
-type RawContainer = {
-  Names?: string[];
-  State?: string;
-  Status?: string;
-  Created?: number;
-  Labels?: Record<string, string>;
-};
+export const DOCKER_SNAPSHOT_STALE = 2 * 3_600_000;
 
-type RawDf = {
-  LayersSize?: number;
-  Images?: Array<{ Size?: number; SharedSize?: number; Containers?: number }>;
-  BuildCache?: Array<{ Size?: number; InUse?: boolean; Shared?: boolean }>;
-};
-
-function containerName(c: RawContainer): string {
-  const labels = c.Labels ?? {};
-  return (
-    labels["com.docker.swarm.service.name"] ??
-    labels["com.docker.compose.service"] ??
-    c.Names?.[0]?.replace(/^\//, "") ??
-    "container"
-  );
+function hostStatusPath(): string | null {
+  const configured = process.env.HOST_STATUS_FILE?.trim();
+  if (configured) return configured;
+  return process.env.NODE_ENV === "production" ? "/host/status.json" : null;
 }
 
-const STOPPED_ON_PURPOSE = new Set([0, 137, 143]);
+async function readDockerSnapshot(): Promise<Docker | null> {
+  const status = hostStatusPath();
+  if (!status) return null;
+  let text: string;
+  try {
+    text = await readFile(/*turbopackIgnore: true*/ join(dirname(status), "docker.json"), "utf8");
+  } catch {
+    return null;
+  }
+  const snapshot = parseDockerSnapshot(text);
+  if (!snapshot) return { ok: false, error: "The Docker snapshot from the host check isn't valid" };
+  const now = Date.now();
+  if (now - snapshot.checkedAt > DOCKER_SNAPSHOT_STALE)
+    return {
+      ok: false,
+      error: `Last Docker snapshot is ${Math.round((now - snapshot.checkedAt) / 3_600_000)} hours old, is the host check still running?`,
+    };
+  return summarizeDocker(snapshot.containers, snapshot.df, now, snapshot.checkedAt);
+}
 
 export async function readDocker(): Promise<Docker | null> {
   const socket = dockerSocket();
-  if (!socket) return null;
+  if (!socket) return readDockerSnapshot();
   try {
     const [containers, df] = await Promise.all([
       dockerGet<RawContainer[]>(socket, "/containers/json?all=1"),
       dockerGet<RawDf>(socket, "/system/df?type=image&type=build-cache").catch(() => null),
     ]);
-    const now = Date.now() / 1000;
-    const list: Container[] = containers.map((c) => ({
-      name: containerName(c),
-      state: c.State ?? "unknown",
-      status: c.Status ?? "",
-      exit: exitCode(c.Status ?? ""),
-      created: (c.Created ?? 0) * 1000,
-    }));
-    const problems = list.filter(
-      (c) =>
-        c.state === "restarting" ||
-        c.status.includes("(unhealthy)") ||
-        (c.state === "exited" &&
-          c.exit !== null &&
-          !STOPPED_ON_PURPOSE.has(c.exit) &&
-          now * 1000 - c.created < 86_400_000),
-    );
-    const images = df?.Images
-      ? {
-          count: df.Images.length,
-          size: df.LayersSize ?? df.Images.reduce((sum, i) => sum + (i.Size ?? 0), 0),
-          reclaimable: df.Images.filter((i) => (i.Containers ?? 0) === 0).reduce(
-            (sum, i) => sum + Math.max(0, (i.Size ?? 0) - Math.max(0, i.SharedSize ?? 0)),
-            0,
-          ),
-        }
-      : null;
-    const buildCache = df?.BuildCache
-      ? {
-          size: df.BuildCache.reduce((sum, b) => sum + (b.Size ?? 0), 0),
-          reclaimable: df.BuildCache.filter((b) => !b.InUse && !b.Shared).reduce(
-            (sum, b) => sum + (b.Size ?? 0),
-            0,
-          ),
-        }
-      : null;
-    return {
-      ok: true,
-      running: list.filter((c) => c.state === "running").length,
-      problems,
-      images,
-      buildCache,
-    };
+    return summarizeDocker(containers, df, Date.now());
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Couldn't reach Docker" };
   }
@@ -484,8 +432,8 @@ export async function readBackups(): Promise<Backups> {
 export type HostCheck = { status: HostStatus | null; path: string; error: string | null };
 
 export async function readHostStatus(): Promise<HostCheck | null> {
-  const path = process.env.HOST_STATUS_FILE?.trim() || "/host/status.json";
-  if (process.env.NODE_ENV !== "production" && !process.env.HOST_STATUS_FILE) return null;
+  const path = hostStatusPath();
+  if (!path) return null;
   try {
     const status = parseHostStatus(await readFile(/*turbopackIgnore: true*/ path, "utf8"));
     return { status, path, error: status ? null : "The file isn't valid" };

@@ -362,7 +362,15 @@ function DockerSection({ docker }: { docker: Docker | null }) {
       </Section>
     );
   return (
-    <Section id="docker" title="Docker" note={`${docker.running} running`}>
+    <Section
+      id="docker"
+      title="Docker"
+      note={
+        docker.snapshotAt === null
+          ? `${docker.running} running`
+          : `${docker.running} running · as of ${format(docker.snapshotAt, "HH:mm")}`
+      }
+    >
       <ul className="flex flex-col">
         {docker.problems.map((c, i) => (
           <Line
@@ -699,8 +707,8 @@ export async function ServerBoard() {
         <DockerSection docker={docker} />
         {docker === null && !hetzner && (
           <p className="px-4 text-[0.8125rem] text-faint">
-            More appears when Docker is reachable (mount /var/run/docker.sock)
-            or HETZNER_API_TOKEN is set.
+            More appears when the host check runs on the server or
+            HETZNER_API_TOKEN is set.
           </p>
         )}
       </>

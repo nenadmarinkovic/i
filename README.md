@@ -120,10 +120,10 @@ Set `MAIL_USER` (the full address) and `MAIL_PASSWORD`, plus `MAIL_NAME` if you 
 `/server` shows the machine i runs on: disk, memory, CPU, load, uptime and the last database backup. When it can reach them, it also shows:
 
 - **Certificates**: days until each HTTPS certificate expires.
-- **Docker**: containers, crashes, and space used by images and build cache. Mount `/var/run/docker.sock` into the container; that gives i full control over Docker, so only do it if you're fine with that.
+- **Docker**: containers, crashes, and space used by images and build cache. The host check below collects it every 30 minutes, so i never touches Docker itself. Mounting `/var/run/docker.sock` into the container makes it live instead, but that gives i full control over Docker.
 - **Hetzner**: plan, monthly price, traffic and backups. Set `HETZNER_API_TOKEN` (read-only).
 - **Domains**: each one is checked every couple of minutes and shows as down if it doesn't answer.
-- **System**: pending restarts, updates and log size, from `scripts/host-status.sh` running on the server. To set it up there:
+- **System**: pending restarts, updates and log size, from `scripts/host-status.sh` running on the server. It also writes `docker.json` next to `status.json` for the Docker section. To set it up there:
 
   ```bash
   install -m 755 host-status.sh /usr/local/bin/i-host-status

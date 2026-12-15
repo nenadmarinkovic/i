@@ -184,3 +184,113 @@ export function parseHostStatus(text: string): HostStatus | null {
 export function siteDown(status: number | null): boolean {
   return status === null || status >= 500;
 }
+
+export type Container = {
+  name: string;
+  state: string;
+  status: string;
+  exit: number | null;
+  created: number;
+};
+
+export type Docker =
+  | {
+      ok: true;
+      running: number;
+      problems: Container[];
+      images: { size: number; reclaimable: number; count: number } | null;
+      buildCache: { size: number; reclaimable: number } | null;
+      snapshotAt: number | null;
+    }
+  | { ok: false; error: string };
+
+export type RawContainer = {
+  Names?: string[];
+  State?: string;
+  Status?: string;
+  Created?: number;
+  Labels?: Record<string, string>;
+};
+
+export type RawDf = {
+  LayersSize?: number;
+  Images?: Array<{ Size?: number; SharedSize?: number; Containers?: number }>;
+  BuildCache?: Array<{ Size?: number; InUse?: boolean; Shared?: boolean }>;
+};
+
+function containerName(c: RawContainer): string {
+  const labels = c.Labels ?? {};
+  return (
+    labels["com.docker.swarm.service.name"] ??
+    labels["com.docker.compose.service"] ??
+    c.Names?.[0]?.replace(/^\//, "") ??
+    "container"
+  );
+}
+
+const STOPPED_ON_PURPOSE = new Set([0, 137, 143]);
+
+export function summarizeDocker(
+  containers: RawContainer[],
+  df: RawDf | null,
+  now: number,
+  snapshotAt: number | null = null,
+): Docker {
+  const list: Container[] = containers.map((c) => ({
+    name: containerName(c),
+    state: c.State ?? "unknown",
+    status: c.Status ?? "",
+    exit: exitCode(c.Status ?? ""),
+    created: (c.Created ?? 0) * 1000,
+  }));
+  const problems = list.filter(
+    (c) =>
+      c.state === "restarting" ||
+      c.status.includes("(unhealthy)") ||
+      (c.state === "exited" &&
+        c.exit !== null &&
+        !STOPPED_ON_PURPOSE.has(c.exit) &&
+        now - c.created < 86_400_000),
+  );
+  const images = df?.Images
+    ? {
+        count: df.Images.length,
+        size: df.LayersSize ?? df.Images.reduce((sum, i) => sum + (i.Size ?? 0), 0),
+        reclaimable: df.Images.filter((i) => (i.Containers ?? 0) === 0).reduce(
+          (sum, i) => sum + Math.max(0, (i.Size ?? 0) - Math.max(0, i.SharedSize ?? 0)),
+          0,
+        ),
+      }
+    : null;
+  const buildCache = df?.BuildCache
+    ? {
+        size: df.BuildCache.reduce((sum, b) => sum + (b.Size ?? 0), 0),
+        reclaimable: df.BuildCache.filter((b) => !b.InUse && !b.Shared).reduce(
+          (sum, b) => sum + (b.Size ?? 0),
+          0,
+        ),
+      }
+    : null;
+  return {
+    ok: true,
+    running: list.filter((c) => c.state === "running").length,
+    problems,
+    images,
+    buildCache,
+    snapshotAt,
+  };
+}
+
+export type DockerSnapshot = { checkedAt: number; containers: RawContainer[]; df: RawDf | null };
+
+export function parseDockerSnapshot(text: string): DockerSnapshot | null {
+  try {
+    const data = JSON.parse(text) as { checkedAt?: unknown; containers?: unknown; df?: unknown };
+    const checkedAt = typeof data.checkedAt === "string" ? Date.parse(data.checkedAt) : NaN;
+    if (!Number.isFinite(checkedAt) || !Array.isArray(data.containers)) return null;
+    const df = data.df && typeof data.df === "object" && !Array.isArray(data.df) ? (data.df as RawDf) : null;
+    return { checkedAt, containers: data.containers as RawContainer[], df };
+  } catch {
+    return null;
+  }
+}
