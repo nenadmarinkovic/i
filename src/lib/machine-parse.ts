@@ -199,7 +199,7 @@ export type Docker =
       ok: true;
       running: number;
       problems: Container[];
-      images: { size: number; reclaimable: number; count: number } | null;
+      images: { size: number; reclaimable: number; count: number; inUse: number } | null;
       buildCache: { size: number; reclaimable: number } | null;
       snapshotAt: number | null;
     }
@@ -269,6 +269,7 @@ export function summarizeDocker(
   const images = df?.Images
     ? {
         count: df.Images.length,
+        inUse: df.Images.filter((i) => (i.Containers ?? 0) > 0).length,
         size: df.LayersSize ?? df.Images.reduce((sum, i) => sum + (i.Size ?? 0), 0),
         reclaimable: df.Images.filter((i) => (i.Containers ?? 0) === 0).reduce(
           (sum, i) => sum + Math.max(0, (i.Size ?? 0) - Math.max(0, i.SharedSize ?? 0)),

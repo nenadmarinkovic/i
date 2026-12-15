@@ -417,7 +417,7 @@ function DockerSection({ docker, now }: { docker: Docker | null; now: number }) 
                   <Code>docker image prune -a</Code>
                 </>
               ) : (
-                `${plural(docker.images.count, "saved app version")}, each deploy adds one`
+                `${plural(docker.images.count, "image")}, ${docker.images.inUse} in use · old deploys show up here as unused`
               )
             }
             value={formatBytes(docker.images.size)}

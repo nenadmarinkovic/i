@@ -209,7 +209,7 @@ describe("docker", () => {
     );
     assert.ok(docker.ok);
     if (!docker.ok) return;
-    assert.deepEqual(docker.images, { count: 2, size: 900, reclaimable: 400 });
+    assert.deepEqual(docker.images, { count: 2, inUse: 1, size: 900, reclaimable: 400 });
     assert.deepEqual(docker.buildCache, { size: 120, reclaimable: 50 });
     assert.equal(docker.snapshotAt, null);
   });
