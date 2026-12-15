@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { PRESS, SPRING } from "@/components/motion";
+import { MORPH, PRESS } from "@/components/motion";
 import type { Note, SaveStatus } from "@/components/use-notes";
 import {
   COLOR_NAMES,
@@ -22,6 +22,12 @@ import {
 import { joinNote, noteParts, noteTime, splitNote } from "@/lib/note-text";
 import { useMounted } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+
+const LATE = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.25, delay: 0.12, ease: "easeOut" } },
+  exit: { opacity: 0, transition: { duration: 0.06 } },
+} as const;
 
 const FOOT_BUTTON =
   "-mr-2 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm opacity-70 outline-none transition hover:bg-tint hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current";
@@ -153,16 +159,23 @@ function NotePanel({
         aria-label={note.body.trim() ? noteParts(note.body).title : "New note"}
         initial={shared ? undefined : fallback}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={shared && hasSticky(note.id) ? undefined : fallback}
-        transition={SPRING}
+        exit={
+          shared && hasSticky(note.id)
+            ? { opacity: 0, transition: { duration: 0.12, ease: "easeIn" } }
+            : fallback
+        }
+        transition={MORPH}
         style={{ borderRadius: 24 }}
         className={cn(
           "pointer-events-auto w-full max-w-xl overflow-hidden",
           NOTE_COLORS[color].note,
         )}
       >
-        <motion.div layout transition={SPRING} className="flex flex-col">
-          <div className="flex items-center justify-between gap-4 px-6 pt-5 sm:px-8 sm:pt-6">
+        <motion.div layout transition={MORPH} className="flex flex-col">
+          <motion.div
+            {...LATE}
+            className="flex items-center justify-between gap-4 px-6 pt-5 sm:px-8 sm:pt-6"
+          >
             <Swatches
               value={color}
               onChange={(next) => onChange({ color: next })}
@@ -175,11 +188,19 @@ function NotePanel({
             >
               <HugeiconsIcon icon={Cancel01Icon} size={17} strokeWidth={2} />
             </button>
-          </div>
+          </motion.div>
           {note && (
-            <NoteFields key={note.id} body={note.body} onChange={onChange} />
+            <NoteFields
+              key={note.id}
+              id={shared ? note.id : null}
+              body={note.body}
+              onChange={onChange}
+            />
           )}
-          <div className="flex items-center justify-between gap-4 px-6 pb-5 text-xs sm:px-8 sm:pb-6">
+          <motion.div
+            {...LATE}
+            className="flex items-center justify-between gap-4 px-6 pb-5 text-xs sm:px-8 sm:pb-6"
+          >
             {status === "failed" && !isDraft ? (
               <span role="alert" className="flex items-center gap-2">
                 <span className="opacity-80">Not saved</span>
@@ -226,7 +247,7 @@ function NotePanel({
                 }
               />
             )}
-          </div>
+          </motion.div>
         </motion.div>
       </motion.div>
     </div>
@@ -248,7 +269,7 @@ export function NoteDialog(props: DialogProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
             className="fixed inset-0 z-50 bg-black/25 supports-backdrop-filter:backdrop-blur-xs dark:bg-black/60"
           />
         )}
@@ -260,9 +281,11 @@ export function NoteDialog(props: DialogProps) {
 }
 
 function NoteFields({
+  id,
   body,
   onChange,
 }: {
+  id: string | null;
   body: string;
   onChange: (patch: { body: string }) => void;
 }) {
@@ -270,6 +293,12 @@ function NoteFields({
   const { title, text } = splitNote(body);
   return (
     <div className="flex flex-col gap-2 px-6 pt-5 pb-5 sm:px-8">
+      <motion.div
+        layoutId={id ? `note-title-${id}` : undefined}
+        layoutCrossfade={false}
+        layout="position"
+        transition={MORPH}
+      >
       <input
         autoFocus={!title}
         value={title}
@@ -286,6 +315,13 @@ function NoteFields({
         aria-label="Title"
         className="w-full bg-transparent text-[1.25rem] leading-snug font-medium outline-none placeholder:text-current placeholder:opacity-40"
       />
+      </motion.div>
+      <motion.div
+        layoutId={id ? `note-body-${id}` : undefined}
+        layoutCrossfade={false}
+        layout="position"
+        transition={MORPH}
+      >
       <textarea
         ref={textRef}
         autoFocus={!!title}
@@ -298,6 +334,7 @@ function NoteFields({
         aria-label="Note"
         className="field-sizing-content max-h-[60vh] min-h-72 w-full resize-none bg-transparent text-[1.0625rem] leading-relaxed font-normal outline-none placeholder:text-current placeholder:opacity-40"
       />
+      </motion.div>
     </div>
   );
 }

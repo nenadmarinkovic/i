@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { PRESS, SPRING } from "@/components/motion";
+import { MORPH, PRESS } from "@/components/motion";
 import { NoteDialog } from "@/components/note-dialog";
 import { AddButton, PageHeader } from "@/components/page-header";
 import {
@@ -56,13 +56,18 @@ export function Sticky({
   const title = parts.title.trim();
   const rest = parts.text.trim();
   const small = size === "small";
+  const linked = shared && !sorting.active;
+  const [lifted, setLifted] = useState(false);
   return (
     <motion.button
       type="button"
       {...drag?.props}
-      layoutId={shared && !sorting.active ? `note-${note.id}` : undefined}
+      layoutId={linked ? `note-${note.id}` : undefined}
+      layoutCrossfade={false}
+      onLayoutAnimationStart={() => setLifted(true)}
+      onLayoutAnimationComplete={() => setLifted(false)}
       data-note-id={note.id}
-      transition={SPRING}
+      transition={MORPH}
       whileHover={{ y: -3, transition: PRESS }}
       whileTap={{ y: 1, scale: 0.97, transition: PRESS }}
       animate={
@@ -77,6 +82,7 @@ export function Sticky({
         NOTE_COLORS[noteColor(note)][size === "large" ? "note" : "soft"],
         small ? "h-32" : "aspect-square",
         drag && "cursor-grab active:cursor-grabbing",
+        lifted && "z-10",
         open && "invisible",
       )}
     >
@@ -92,14 +98,18 @@ export function Sticky({
       )}
       <motion.span
         layout={!sorting.active}
-        transition={SPRING}
+        transition={MORPH}
         className={cn(
           "flex flex-1 flex-col",
           small ? "gap-1.5 p-4" : "gap-3 p-5 sm:p-6",
         )}
       >
         {(title || !rest) && (
-          <span
+          <motion.span
+            layoutId={linked ? `note-title-${note.id}` : undefined}
+            layoutCrossfade={false}
+            layout="position"
+            transition={MORPH}
             className={cn(
               "font-medium text-pretty wrap-break-word",
               small
@@ -108,17 +118,21 @@ export function Sticky({
             )}
           >
             {title || "Untitled"}
-          </span>
+          </motion.span>
         )}
         {rest && (
-          <span
+          <motion.span
+            layoutId={linked ? `note-body-${note.id}` : undefined}
+            layoutCrossfade={false}
+            layout="position"
+            transition={MORPH}
             className={cn(
               "font-normal leading-relaxed whitespace-pre-line wrap-break-word",
               small ? "line-clamp-2 text-sm" : "line-clamp-8 text-[0.9375rem] opacity-85",
             )}
           >
             {rest}
-          </span>
+          </motion.span>
         )}
         <span
           className={cn(
