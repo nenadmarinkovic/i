@@ -156,7 +156,8 @@ function SiteIcon({ url, large = false }: { url: string; large?: boolean }) {
           className={cn(
             "rounded-[3px] object-contain",
             large ? "size-7 rounded-md" : "size-4",
-            backed && "dark:box-content dark:rounded-[4px] dark:bg-white/90 dark:p-0.5",
+            backed &&
+              "dark:box-content dark:rounded-sm dark:bg-white/90 dark:p-0.5",
           )}
         />
       )}
@@ -331,7 +332,10 @@ function TreeItem({
         </Button>
       </div>
       {branch && (
-        <CollapsibleContent render={<ul />} className="flex flex-col gap-1 pt-1">
+        <CollapsibleContent
+          render={<ul />}
+          className="flex flex-col gap-1 pt-1"
+        >
           {folder.children.map((child) => (
             <TreeItem
               key={child.path}
@@ -368,7 +372,11 @@ function FolderSection({
 }) {
   const expanded = open.has(folder.path);
   return (
-    <Collapsible render={<li />} open={expanded} onOpenChange={() => onToggle(folder.path)}>
+    <Collapsible
+      render={<li />}
+      open={expanded}
+      onOpenChange={() => onToggle(folder.path)}
+    >
       <CollapsibleTrigger
         render={
           <button
@@ -381,7 +389,10 @@ function FolderSection({
           icon={ArrowRight01Icon}
           size={14}
           strokeWidth={2}
-          className={cn("shrink-0 text-faint transition-transform duration-150", expanded && "rotate-90")}
+          className={cn(
+            "shrink-0 text-faint transition-transform duration-150",
+            expanded && "rotate-90",
+          )}
         />
         <HugeiconsIcon
           icon={Folder01Icon}
@@ -389,8 +400,12 @@ function FolderSection({
           strokeWidth={1.75}
           className="shrink-0 text-muted-foreground transition-colors group-hover/section:text-foreground"
         />
-        <span className="truncate text-[0.9375rem] font-medium">{folder.name}</span>
-        <span className="text-[0.8125rem] text-faint tabular-nums">{folder.total}</span>
+        <span className="truncate text-[0.9375rem] font-medium">
+          {folder.name}
+        </span>
+        <span className="text-[0.8125rem] text-faint tabular-nums">
+          {folder.total}
+        </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-1 pt-1 pb-3 pl-6">
         {folder.own.length > 0 && (
@@ -403,7 +418,13 @@ function FolderSection({
         {folder.children.length > 0 && (
           <ul className="flex flex-col gap-1">
             {folder.children.map((child) => (
-              <FolderSection key={child.path} folder={child} open={open} onToggle={onToggle} onEdit={onEdit} />
+              <FolderSection
+                key={child.path}
+                folder={child}
+                open={open}
+                onToggle={onToggle}
+                onEdit={onEdit}
+              />
             ))}
           </ul>
         )}
@@ -443,13 +464,19 @@ function FolderCard({
         className="shrink-0 text-faint transition-colors group-hover/folder:text-foreground"
       />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[0.9375rem] font-medium">{folder.name}</span>
+        <span className="truncate text-[0.9375rem] font-medium">
+          {folder.name}
+        </span>
         <span className="truncate text-[0.8125rem] text-faint tabular-nums">
           {folder.total} {folder.total === 1 ? "bookmark" : "bookmarks"}
-          {subfolders > 0 && ` · ${subfolders} ${subfolders === 1 ? "folder" : "folders"}`}
+          {subfolders > 0 &&
+            ` · ${subfolders} ${subfolders === 1 ? "folder" : "folders"}`}
         </span>
       </span>
-      <span aria-hidden className="flex shrink-0 items-center gap-1.5 opacity-80 transition-opacity group-hover/folder:opacity-100">
+      <span
+        aria-hidden
+        className="flex shrink-0 items-center gap-1.5 opacity-80 transition-opacity group-hover/folder:opacity-100"
+      >
         {[...hosts.values()].map((url) => (
           <SiteIcon key={url} url={url} />
         ))}
@@ -493,8 +520,7 @@ function BookmarkDialog({
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
 
-  const field =
-    "h-10 rounded-xl px-3.5 hover:border-foreground/15";
+  const field = "h-10 rounded-xl px-3.5 hover:border-foreground/15";
 
   function save() {
     setError(null);
@@ -655,7 +681,11 @@ export function BookmarksBoard({
     (folder) => folder !== pinned || folder.children.length > 0,
   );
   const current = selected ? (byPath.get(selected) ?? null) : null;
-  const nested = current ? flatten(current).slice(1).map((folder) => folder.path) : [];
+  const nested = current
+    ? flatten(current)
+        .slice(1)
+        .map((folder) => folder.path)
+    : [];
   const allOpen = nested.length > 0 && nested.every((path) => shown.has(path));
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -762,7 +792,8 @@ export function BookmarksBoard({
                   strokeWidth={1.75}
                   className="mt-0.5 shrink-0"
                 />
-                Install the i Bookmarks extension to bring in your Chrome bookmarks.
+                Install the i Bookmarks extension to bring in your Chrome
+                bookmarks.
               </p>
             )}
           </Panel>
@@ -813,14 +844,22 @@ export function BookmarksBoard({
                 }}
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full pr-3.5 pl-2.5 text-[0.875rem] text-muted-foreground outline-none transition-colors hover:bg-tint hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35"
               >
-                <HugeiconsIcon icon={ArrowLeft01Icon} size={17} strokeWidth={1.75} />
+                <HugeiconsIcon
+                  icon={ArrowLeft01Icon}
+                  size={17}
+                  strokeWidth={1.75}
+                />
                 {(() => {
                   const trail = ancestors(current.path);
-                  return trail.length > 1 ? byPath.get(trail[trail.length - 2])?.name : "All bookmarks";
+                  return trail.length > 1
+                    ? byPath.get(trail[trail.length - 2])?.name
+                    : "All bookmarks";
                 })()}
               </button>
               <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
-              <span className="truncate px-2 text-[0.9375rem] font-medium">{current.name}</span>
+              <span className="truncate px-2 text-[0.9375rem] font-medium">
+                {current.name}
+              </span>
               {nested.length > 0 && (
                 <button
                   type="button"
@@ -840,7 +879,10 @@ export function BookmarksBoard({
                     icon={ArrowRight01Icon}
                     size={14}
                     strokeWidth={2}
-                    className={cn("transition-transform duration-150", allOpen ? "-rotate-90" : "rotate-90")}
+                    className={cn(
+                      "transition-transform duration-150",
+                      allOpen ? "-rotate-90" : "rotate-90",
+                    )}
                   />
                   {allOpen ? "Collapse all" : "Open all"}
                 </button>
@@ -860,7 +902,9 @@ export function BookmarksBoard({
                     key={child.path}
                     folder={child}
                     open={shown}
-                    onToggle={(path) => setShown((before) => flip(before, path))}
+                    onToggle={(path) =>
+                      setShown((before) => flip(before, path))
+                    }
                     onEdit={edit}
                   />
                 ))}
@@ -888,11 +932,17 @@ export function BookmarksBoard({
             {cards.length > 0 && (
               <section className="flex flex-col gap-2">
                 {pinned && pinned.own.length > 0 && (
-                  <h2 className="px-4 text-sm text-muted-foreground">Folders</h2>
+                  <h2 className="px-4 text-sm text-muted-foreground">
+                    Folders
+                  </h2>
                 )}
                 <div className="grid gap-x-4 gap-y-1 px-1 sm:grid-cols-2 xl:grid-cols-3">
                   {cards.map((folder) => (
-                    <FolderCard key={folder.path} folder={folder} onSelect={select} />
+                    <FolderCard
+                      key={folder.path}
+                      folder={folder}
+                      onSelect={select}
+                    />
                   ))}
                 </div>
               </section>
