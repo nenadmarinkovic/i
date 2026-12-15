@@ -279,7 +279,7 @@ type RawBox = {
   name?: string;
   location?: { name?: string; city?: string } | null;
   stats?: { size?: number; size_snapshots?: number };
-  storage_box_type?: { name?: string; size?: number; prices?: Array<{ location?: string; price_monthly?: { gross?: string } }> };
+  storage_box_type?: { name?: string; size?: number; prices?: Array<{ location?: string; price_monthly?: { net?: string } }> };
 };
 
 async function loadStorageBoxes(token: string): Promise<StorageBoxes> {
@@ -287,7 +287,7 @@ async function loadStorageBoxes(token: string): Promise<StorageBoxes> {
   return (data.storage_boxes ?? []).map((box) => {
     const prices = box.storage_box_type?.prices ?? [];
     const price = prices.find((p) => p.location === box.location?.name) ?? prices[0];
-    const monthly = Number.parseFloat(price?.price_monthly?.gross ?? "");
+    const monthly = Number.parseFloat(price?.price_monthly?.net ?? "");
     return {
       name: box.name || "Storage Box",
       type: (box.storage_box_type?.name ?? "").toUpperCase(),

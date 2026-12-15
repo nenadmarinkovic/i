@@ -708,7 +708,7 @@ export async function UsageBoard() {
   const now = new Date();
   const issues = usageFindings(report);
   const claude = report.claude?.ok ? report.claude.data : null;
-  const connected = Object.values(report).filter(Boolean).length + (hetzner ? 1 : 0);
+  const connected = Object.values(report).filter((read) => read?.ok).length + (hetzner?.ok ? 1 : 0);
 
   const summary = [
     claude ? `${formatMoney(claude.month)} on the Claude API this month` : null,
