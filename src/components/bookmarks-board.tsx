@@ -56,6 +56,7 @@ type Draft = {
 };
 
 const UNSORTED = "Unsorted";
+const PINNED = "everyday";
 
 type Folder = {
   path: string;
@@ -121,7 +122,7 @@ function syncedLabel(value: string | null) {
   });
 }
 
-function SiteIcon({ url }: { url: string }) {
+function SiteIcon({ url, large = false }: { url: string; large?: boolean }) {
   const [failed, setFailed] = useState(false);
   const { backed, onLoad } = useFaviconTone();
   let host = "";
@@ -129,11 +130,16 @@ function SiteIcon({ url }: { url: string }) {
     host = new URL(url).hostname;
   } catch {}
   return (
-    <span className="flex size-5 shrink-0 items-center justify-center">
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center",
+        large ? "size-8" : "size-5",
+      )}
+    >
       {failed || !host ? (
         <HugeiconsIcon
           icon={Globe02Icon}
-          size={16}
+          size={large ? 24 : 16}
           strokeWidth={1.75}
           className="text-faint"
         />
@@ -141,19 +147,55 @@ function SiteIcon({ url }: { url: string }) {
         <Image
           src={faviconSrc(host)}
           alt=""
-          width={16}
-          height={16}
+          width={large ? 28 : 16}
+          height={large ? 28 : 16}
           unoptimized
           loading="lazy"
           onLoad={onLoad}
           onError={() => setFailed(true)}
           className={cn(
-            "size-4 rounded-[3px] object-contain",
+            "rounded-[3px] object-contain",
+            large ? "size-7 rounded-md" : "size-4",
             backed && "dark:box-content dark:rounded-[4px] dark:bg-white/90 dark:p-0.5",
           )}
         />
       )}
     </span>
+  );
+}
+
+function Tile({
+  bookmark,
+  onEdit,
+}: {
+  bookmark: BookmarkItem;
+  onEdit: (bookmark: BookmarkItem) => void;
+}) {
+  return (
+    <li className="group/tile relative min-w-0">
+      <a
+        href={bookmark.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`${bookmark.title} · ${hostOf(bookmark.url)}`}
+        className="flex h-24 min-w-0 flex-col items-center justify-center gap-2.5 rounded-2xl px-2 outline-none transition-colors duration-150 hover:bg-tint focus-visible:bg-tint"
+      >
+        <SiteIcon url={bookmark.url} large />
+        <span className="w-full truncate text-center text-sm text-foreground">
+          {bookmark.title}
+        </span>
+      </a>
+      {bookmark.source === "manual" && (
+        <button
+          type="button"
+          aria-label={`Edit ${bookmark.title}`}
+          onClick={() => onEdit(bookmark)}
+          className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full text-muted-foreground opacity-0 outline-none transition-[opacity,background-color] group-hover/tile:opacity-100 hover:bg-tint-strong hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/35"
+        >
+          <HugeiconsIcon icon={PencilEdit02Icon} size={13} strokeWidth={1.75} />
+        </button>
+      )}
+    </li>
   );
 }
 
@@ -607,6 +649,11 @@ export function BookmarksBoard({
         .map((folder) => folder.path),
     [byPath],
   );
+  const pinned =
+    roots.find((folder) => folder.name.toLowerCase() === PINNED) ?? null;
+  const cards = roots.filter(
+    (folder) => folder !== pinned || folder.children.length > 0,
+  );
   const current = selected ? (byPath.get(selected) ?? null) : null;
   const nested = current ? flatten(current).slice(1).map((folder) => folder.path) : [];
   const allOpen = nested.length > 0 && nested.every((path) => shown.has(path));
@@ -825,10 +872,31 @@ export function BookmarksBoard({
             Add one, or connect Chrome to bring in your bookmarks.
           </Empty>
         ) : (
-          <div className="grid gap-x-4 gap-y-1 px-1 sm:grid-cols-2 xl:grid-cols-3">
-            {roots.map((folder) => (
-              <FolderCard key={folder.path} folder={folder} onSelect={select} />
-            ))}
+          <div className="flex flex-col gap-10">
+            {pinned && pinned.own.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <h2 className="px-4 text-sm text-muted-foreground">
+                  {pinned.name}
+                </h2>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1 px-1">
+                  {pinned.own.map((bookmark) => (
+                    <Tile key={bookmark.id} bookmark={bookmark} onEdit={edit} />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {cards.length > 0 && (
+              <section className="flex flex-col gap-2">
+                {pinned && pinned.own.length > 0 && (
+                  <h2 className="px-4 text-sm text-muted-foreground">Folders</h2>
+                )}
+                <div className="grid gap-x-4 gap-y-1 px-1 sm:grid-cols-2 xl:grid-cols-3">
+                  {cards.map((folder) => (
+                    <FolderCard key={folder.path} folder={folder} onSelect={select} />
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </ListPage>
